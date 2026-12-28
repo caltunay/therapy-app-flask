@@ -1,0 +1,10 @@
+{% extends "exercise.html" %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block heading %}{{ heading }}{% endblock %}
+
+{% block stage %}<p class="exercise-name">{{ text }}</p>{% endblock %}
+
+{% block buttons %}
+<a class="exercise-button is-main" href="{{ url_for('exercises') }}">Egzersizlere dön</a>
+{% endblock %}

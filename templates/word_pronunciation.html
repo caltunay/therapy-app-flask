@@ -1,440 +1,57 @@
-{% extends "layout.html" %}
+{% extends "word_exercise.html" %}
 
-{% block title %}Kelime Telaffuzu - Terapi Uygulaması{% endblock %}
+{% block heading %}Bunu söyle{% endblock %}
 
-{% block head %}
-{{ super() }}
+{% block task %}
+<p class="task-text">{{ text }}</p>
+<p class="exercise-name" id="speak-help">Düğmeye bas ve söyle</p>
 {% endblock %}
 
-{% block content %}
-<div class="pronunciation-container">
-    <!-- Header Card -->
-    <div class="card shadow-sm mb-4 fade-in">
-        <div class="card-body text-center header-bg">
-            <h1 class="card-title mb-0">
-                <i class="bi bi-mic me-2"></i>Telaffuzunu Değerlendir
-            </h1>
-        </div>
-    </div>
-    
-    <!-- Mode Slider Card -->
-    <div class="card shadow-sm mb-4">
-        <div class="card-body">
-            <div class="row align-items-center">
-                <div class="col-3 text-center">
-                    <small class="text-muted">Kelime</small>
-                </div>
-                <div class="col-6">
-                    <input type="range" min="0" max="1" 
-                           value="{% if mode == 'kelime' %}0{% else %}1{% endif %}" 
-                           id="mode-slider" class="form-range">
-                </div>
-                <div class="col-3 text-center">
-                    <small class="text-muted">Cümle</small>
-                </div>
-            </div>
-        </div>
-    </div>
-    
-    <!-- Content Card -->
-    <div class="sentence-card">
-        <div class="sentence-text" id="currentContent">{{ content }}</div>
-        <!-- <small class="text-light mb-2 d-block">
-            {% if content_type == 'word' %}Kelimeyi telaffuz edin{% else %}Cümleyi telaffuz edin{% endif %}
-        </small> -->
-        <button class="btn btn-outline-light btn-sm" onclick="getNewContent()">
-            🎲 {% if content_type == 'word' %}Sonraki Kelimeyi Getir{% else %}Sonraki Cümleyi Getir{% endif %}
-        </button>
-    </div>
-    
-    <!-- Recording Section -->
-    <div class="recording-section">
-        <div class="text-center">
-            <button class="record-button" id="recordButton" onclick="toggleRecording()">
-                <i class="bi bi-mic-fill"></i>
-            </button>
-            <div id="recordingStatus" class="text-muted">Kayda başlamak için tıklayın</div>
-        </div>
-        
-        <!-- Audio Player (hidden initially) -->
-        <div id="audioSection" class="audio-controls hidden">
-            <audio id="audioPlayer" controls class="mb-3" style="width: 100%;"></audio>
-        </div>
-        
-        <!-- Loading Spinner -->
-        <div class="loading-spinner" id="loadingSpinner">
-            <div class="spinner-border text-primary" role="status">
-                <span class="visually-hidden">İşleniyor...</span>
-            </div>
-            <p class="mt-2">Telaffuzunuz analiz ediliyor...</p>
-        </div>
-    </div>
-    
-    <!-- Results Section -->
-    <div id="resultsSection" class="results-section hidden">
-        <div id="scoreDisplay" class="score-display">
-            <!-- Score will be populated by JavaScript -->
-        </div>
-        
-        <div id="comparisonSection" class="comparison-section">
-            <!-- Comparison will be populated by JavaScript -->
-        </div>
-        
-        <div id="tipsSection" class="tips-section hidden">
-            <h5 style="color: #2c3e50;">💡 Destekleyici ipuçları:</h5>
-            <ul>
-                <li>Kendi hızınızda konuşabilirsiniz</li>
-                <li>Her hece önemli, acelesi yok</li>
-                <li>Rahat bir ortamda kayıt yapabilirsiniz</li>
-                <li>İstediğiniz kadar pratik yapabilirsiniz</li>
-            </ul>
-        </div>
-    </div>
-</div>
+{% block buttons %}
+<a class="exercise-button" href="{{ next_url }}">Geç</a>
+<button type="button" class="exercise-button is-main" id="speak-button">
+    <i class="bi bi-mic-fill" aria-hidden="true"></i><span>Konuş</span>
+</button>
+{% endblock %}
 
+{% block scripts %}
+{{ super() }}
 <script>
-let mediaRecorder;
-let audioChunks = [];
-let isRecording = false;
-let currentMode = '{{ mode }}';
+    const buttons = document.getElementById('buttons');
+    const speakHelp = document.getElementById('speak-help');
 
-// Mode slider functionality
-document.addEventListener('DOMContentLoaded', function() {
-    const modeSlider = document.getElementById('mode-slider');
-    
-    modeSlider.addEventListener('change', function() {
-        const newMode = this.value == '0' ? 'kelime' : 'cumle';
-        if (newMode !== currentMode) {
-            currentMode = newMode;
-            getNewContent();
-            // Update URL to reflect mode change
-            const url = new URL(window.location);
-            url.searchParams.set('mode', newMode);
-            window.history.pushState({}, '', url);
-        }
-    });
-});
-
-function getNewContent() {
-    sendInOrder('/word-pronunciation/get-random-content', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
+    setUpRecording(document.getElementById('speak-button'), {
+        onStart: function () {
+            showMessage('');
+            speakHelp.textContent = 'Seni dinliyorum...';
         },
-        body: JSON.stringify({ mode: currentMode })
-    })
-    .then(response => response.json())
-    .then(data => {
-        document.getElementById('currentContent').textContent = data.content;
-        currentMode = data.mode;
-        
-        // Update button text based on content type
-        const button = document.querySelector('.sentence-card button');
-        const instruction = document.querySelector('.sentence-card small');
-        
-        if (data.content_type === 'word') {
-            button.innerHTML = '🎲 Sonraki Kelimeyi Getir';
-            if (instruction) {
-                instruction.textContent = 'Kelimeyi telaffuz edin';
-            }
-        } else {
-            button.innerHTML = '🎲 Sonraki Cümleyi Getir';
-            if (instruction) {
-                instruction.textContent = 'Cümleyi telaffuz edin';
-            }
+        onDone: function (sound) {
+            speakHelp.textContent = 'Bir saniye...';
+            const form = new FormData();
+            form.append('audio', sound, 'ses');
+            // The next item must wait: a late reply would bring the old one back
+            buttons.inert = true;
+            sendForReply(ANSWER_URL, { method: 'POST', body: form })
+                .then(function (reply) {
+                    // The page then says that Telaffuz is closed for today
+                    if (reply.is_closed && !reply.is_right) {
+                        location.reload();
+                        return;
+                    }
+                    if (reply.is_right) {
+                        speakHelp.hidden = true;
+                        // The word is already on screen
+                        showSolved({ message: reply.message });
+                        return;
+                    }
+                    showMessage(reply.message);
+                })
+                .catch(showNoConnection)
+                .finally(function () {
+                    buttons.inert = false;
+                    speakHelp.textContent = 'Düğmeye bas ve söyle';
+                });
         }
-        
-        // Hide results when getting new content
-        document.getElementById('resultsSection').classList.add('hidden');
-        document.getElementById('audioSection').classList.add('hidden');
-    })
-    .catch(error => {
-        console.error('Error:', error);
-        alert('Yeni içerik alırken hata oluştu');
     });
-}
-
-function toggleRecording() {
-    if (isRecording) {
-        stopRecording();
-    } else {
-        startRecording();
-    }
-}
-
-function startRecording() {
-    // Hide any previous results when starting a new recording
-    document.getElementById('resultsSection').classList.add('hidden');
-    
-    navigator.mediaDevices.getUserMedia({ 
-        audio: {
-            sampleRate: 16000,
-            channelCount: 1,
-            volume: 1.0
-        } 
-    })
-        .then(stream => {
-            // Try to use specific MIME types that work better with Google Speech API
-            let options = {};
-            
-            if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
-                options = { mimeType: 'audio/webm;codecs=opus' };
-            } else if (MediaRecorder.isTypeSupported('audio/ogg;codecs=opus')) {
-                options = { mimeType: 'audio/ogg;codecs=opus' };
-            } else if (MediaRecorder.isTypeSupported('audio/wav')) {
-                options = { mimeType: 'audio/wav' };
-            }
-            
-            mediaRecorder = new MediaRecorder(stream, options);
-            audioChunks = [];
-            
-            console.log('Using MIME type:', mediaRecorder.mimeType);
-            
-            mediaRecorder.ondataavailable = event => {
-                if (event.data.size > 0) {
-                    audioChunks.push(event.data);
-                }
-            };
-            
-            mediaRecorder.onstop = () => {
-                const audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType });
-                const audioUrl = URL.createObjectURL(audioBlob);
-                
-                console.log('Audio blob size:', audioBlob.size, 'bytes');
-                console.log('Audio blob type:', audioBlob.type);
-                
-                const audioPlayer = document.getElementById('audioPlayer');
-                audioPlayer.src = audioUrl;
-                
-                // Store the audio blob for submission
-                window.currentAudioBlob = audioBlob;
-                
-                // Show audio section
-                document.getElementById('audioSection').classList.remove('hidden');
-                
-                // Stop all tracks to release microphone
-                stream.getTracks().forEach(track => track.stop());
-                
-                // Automatically assess pronunciation after recording
-                setTimeout(() => {
-                    assessPronunciation();
-                }, 500); // Small delay to ensure UI updates complete
-            };
-            
-            mediaRecorder.start(1000); // Collect data every 1 second
-            isRecording = true;
-            
-            const recordButton = document.getElementById('recordButton');
-            recordButton.classList.add('recording');
-            recordButton.innerHTML = '<i class="bi bi-stop-fill"></i>';
-            
-            document.getElementById('recordingStatus').textContent = 'Kaydediliyor... Durdurmak için tıklayın';
-        })
-        .catch(error => {
-            console.error('Error accessing microphone:', error);
-            alert('Mikrofona erişim hatası. Lütfen mikrofon iznini verdiğinizden emin olun.');
-        });
-}
-
-function stopRecording() {
-    if (mediaRecorder && isRecording) {
-        mediaRecorder.stop();
-        isRecording = false;
-        
-        const recordButton = document.getElementById('recordButton');
-        recordButton.classList.remove('recording');
-        recordButton.innerHTML = '<i class="bi bi-mic-fill"></i>';
-        
-        // Clear the recording status while analysis is happening
-        document.getElementById('recordingStatus').textContent = '';
-    }
-}
-
-function assessPronunciation() {
-    if (!window.currentAudioBlob) {
-        alert('Lütfen önce ses kaydedin');
-        return;
-    }
-    
-    const formData = new FormData();
-    formData.append('audio', window.currentAudioBlob, 'recording.wav');
-    
-    // The next item must wait: a late reply would bring the old one back
-    const nextButton = document.querySelector('.sentence-card button');
-    const modeSlider = document.getElementById('mode-slider');
-    nextButton.disabled = modeSlider.disabled = true;
-    
-    // Show loading spinner
-    document.getElementById('loadingSpinner').style.display = 'block';
-    document.getElementById('resultsSection').classList.add('hidden');
-    
-    sendInOrder('/word-pronunciation/assess-pronunciation', {
-        method: 'POST',
-        body: formData
-    })
-    .then(response => {
-        console.log('Response status:', response.status);
-        console.log('Response ok:', response.ok);
-        console.log('Response headers:', response.headers);
-        
-        if (!response.ok && response.status !== 400) { // 400 carries a message for the patient
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        
-        return response.text(); // Get text first to see raw response
-    })
-    .then(text => {
-        console.log('Raw response text:', text);
-        
-        // Check if we got redirected to login (response contains HTML)
-        if (text.includes('<!doctype html>') || text.includes('<html')) {
-            console.warn('Received HTML response, likely redirected to login');
-            alert('Oturumunuzun süresi doldu. Lütfen sayfayı yenileyin ve tekrar giriş yapın.');
-            window.location.reload();
-            return;
-        }
-        
-        // Try to parse as JSON
-        let data;
-        try {
-            data = JSON.parse(text);
-        } catch (e) {
-            console.error('Failed to parse JSON:', e);
-            console.error('Response text:', text);
-            alert('Hata: Sunucu geçersiz JSON döndürdü');
-            return;
-        }
-        
-        // Hide loading spinner
-        document.getElementById('loadingSpinner').style.display = 'none';
-        
-        console.log('Assessment response data:', data);
-        
-        if (data.error) {
-            console.error('Server returned error:', data.error);
-            alert('Hata: ' + data.error);
-            // Reset recording status on error
-            document.getElementById('recordingStatus').textContent = 'Tekrar kayıt yapmak için tıklayın';
-            return;
-        }
-        
-        try {
-            displayResults(data);
-        } catch (error) {
-            console.error('Error in displayResults:', error);
-            console.error('Error stack:', error.stack);
-            alert('Sonuçları gösterirken hata: ' + error.message);
-        }
-    })
-    .catch(error => {
-        // Hide loading spinner
-        document.getElementById('loadingSpinner').style.display = 'none';
-        console.error('Error:', error);
-        alert('Ses işlenirken hata');
-        // Reset recording status on error
-        document.getElementById('recordingStatus').textContent = 'Tekrar kayıt yapmak için tıklayın';
-    })
-    .finally(() => {
-        nextButton.disabled = modeSlider.disabled = false;
-    });
-}
-
-function displayResults(data) {
-    console.log('displayResults called with:', data);
-    
-    const score = data.score;
-    console.log('Score:', score);
-    
-    // First, show results section to ensure elements are available
-    const resultsSection = document.getElementById('resultsSection');
-    if (!resultsSection) {
-        console.error('resultsSection not found!');
-        alert('Hata: Sonuç bölümü bulunamadı');
-        return;
-    }
-    resultsSection.classList.remove('hidden');
-    
-    let scoreClass, scoreIcon;
-    
-    if (data.result === 'right') {
-        scoreClass = 'score-excellent';
-        scoreIcon = '🎉';
-    } else if (data.result === 'close') {
-        scoreClass = 'score-good';
-        scoreIcon = '👍';
-    } else if (score >= 60) {
-        scoreClass = 'score-fair';
-        scoreIcon = '👌';
-    } else {
-        scoreClass = 'score-poor';
-        scoreIcon = '💪';
-    }
-    
-    const scoreDisplay = document.getElementById('scoreDisplay');
-    if (!scoreDisplay) {
-        console.error('scoreDisplay element not found!');
-        alert('Hata: Puan gösterge öğesi bulunamadı');
-        return;
-    }
-    
-    scoreDisplay.innerHTML = `
-        <div class="score-circle ${scoreClass}">
-            %${Math.round(score)}
-        </div>
-        <h4 style="color: #2c3e50;">${scoreIcon} ${data.message}</h4>
-    `;
-    
-    const comparisonSection = document.getElementById('comparisonSection');
-    if (!comparisonSection) {
-        console.error('comparisonSection element not found!');
-        alert('Hata: Karşılaştırma bölümü öğesi bulunamadı');
-        return;
-    }
-    
-    comparisonSection.innerHTML = `
-        <div class="row">
-            <div class="col-md-6">
-                <div class="text-comparison">
-                    <span class="comparison-label">Beklenen:</span><br>
-                    <span class="comparison-word">${data.expected.charAt(0).toUpperCase() + data.expected.slice(1)}</span>
-                </div>
-            </div>
-            <div class="col-md-6">
-                <div class="text-comparison">
-                    <span class="comparison-label">Söylediğiniz:</span><br>
-                    <span class="comparison-word">${data.transcript.charAt(0).toUpperCase() + data.transcript.slice(1)}</span>
-                </div>
-            </div>
-        </div>
-    `;
-    
-    // Show tips if score is low
-    const tipsSection = document.getElementById('tipsSection');
-    if (tipsSection) {
-        if (score < 75) {
-            tipsSection.classList.remove('hidden');
-        } else {
-            tipsSection.classList.add('hidden');
-        }
-    } else {
-        console.warn('tipsSection not found, skipping tips display');
-    }
-    
-    // Trigger balloons effect for excellent scores
-    if (data.result === 'right') {
-        // Add balloons effect if you have it in your CSS/JS framework
-        setTimeout(() => {
-            // Simple celebration effect
-            document.body.style.animation = 'celebration 2s ease-in-out';
-        }, 500);
-    }
-    
-    console.log('displayResults completed successfully');
-    
-    // Update recording status after evaluation
-    document.getElementById('recordingStatus').textContent = 'Tekrar kayıt yapmak için tıklayın';
-}
-
-
 </script>
 {% endblock %}

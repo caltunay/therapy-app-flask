@@ -1,0 +1,79 @@
+{#
+An exercise where the patient types the answer. Set has_hints to offer letters of the word,
+and is_sentence for a taller answer box.
+#}
+{% extends "word_exercise.html" %}
+
+{% block stage_class %}is-fitted{% endblock %}
+
+{% block buttons %}
+<form class="exercise-buttons typing" id="typing">
+    {% if has_hints %}
+    <button type="button" class="exercise-button is-hint" id="hint-button">
+        <i class="bi bi-lightbulb-fill" aria-hidden="true"></i>İpucu
+    </button>
+    {% endif %}
+    <textarea id="typed" rows="{{ 2 if is_sentence else 1 }}" placeholder="Buraya yaz" aria-label="Cevabın"
+              maxlength="300" enterkeyhint="done" autocomplete="off" autocapitalize="off"
+              autocorrect="off" spellcheck="false"></textarea>
+    <a class="exercise-button" href="{{ next_url }}">Geç</a>
+    <button type="submit" class="exercise-button is-main">Kontrol et</button>
+</form>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+    const typed = document.getElementById('typed');
+    const typing = document.getElementById('typing');
+
+    // Taps on the buttons leave the keyboard open, so nothing moves under the finger
+    typing.addEventListener('mousedown', function (event) {
+        if (event.target !== typed) event.preventDefault();
+    });
+
+    typed.addEventListener('keydown', function (event) {
+        if (event.key !== 'Enter' || event.isComposing) return;
+        event.preventDefault();
+        typing.requestSubmit(typing.querySelector('[type=submit]'));
+    });
+
+    let isChecking = false;
+    typing.addEventListener('submit', function (event) {
+        event.preventDefault();
+        const text = typed.value.trim();
+        if (!text) {
+            showMessage('Önce bir şey yaz.');
+            return;
+        }
+        // One try at a time, so a double tap is not a second try
+        if (isChecking) return;
+        isChecking = true;
+        sendText(text)
+            .then(function (reply) {
+                if (!reply.is_right) {
+                    showMessage(reply.message);
+                    return;
+                }
+                typed.blur();
+                showSolved(reply);
+            })
+            .catch(showNoConnection)
+            .finally(function () { isChecking = false; });
+    });
+
+    {% if has_hints %}
+    const hintButton = document.getElementById('hint-button');
+    hintButton.addEventListener('click', function () {
+        sendForReply({{ url_for(request.blueprint ~ '.hint') | tojson }}, { method: 'POST' })
+            .then(function (reply) {
+                const letters = document.getElementById('letters');
+                letters.textContent = reply.letters;
+                letters.hidden = false;
+                hintButton.hidden = !reply.has_more;
+            })
+            .catch(showNoConnection);
+    });
+    {% endif %}
+</script>
+{% endblock %}

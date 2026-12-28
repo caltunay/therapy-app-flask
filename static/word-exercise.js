@@ -1,0 +1,112 @@
+// What the word, sentence and speech exercises share. See templates/word_exercise.html.
+function sendForReply(url, options) {
+    return sendInOrder(url, options).then(function (response) {
+        if (!response.ok) throw new Error(response.status);
+        return response.json();
+    });
+}
+
+function sendText(text) {
+    return sendForReply(ANSWER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text: text })
+    });
+}
+
+function showNoConnection() {
+    showMessage('Bağlantı kurulamadı. Bir daha dene.');
+}
+
+function showSolved(reply) {
+    player.pause();
+    document.getElementById('practice').hidden = false;
+    const letters = document.getElementById('letters');
+    if (letters) letters.hidden = true;
+    showRight(reply.answer ? reply.message + ' ' + reply.answer : reply.message);
+}
+
+// One player, so two sounds never overlap
+const player = new Audio();
+let playingButton = null;
+
+function play(url, button) {
+    if (playingButton) playingButton.classList.remove('is-playing');
+    playingButton = button;
+    button.classList.add('is-playing');
+    // Set only when it changes, so a replay does not wait for the server again
+    if (player.src !== url) player.src = url;
+    player.currentTime = 0;
+    player.play().catch(function (error) {
+        // Stopped by a newer sound or by the next step
+        if (error.name === 'AbortError') return;
+        button.classList.remove('is-playing');
+        showMessage('Ses açılamadı. Bir daha dene.');
+        player.removeAttribute('src');
+    });
+}
+
+player.addEventListener('pause', function () {
+    if (playingButton) playingButton.classList.remove('is-playing');
+});
+
+document.querySelectorAll('[data-listen]').forEach(function (button) {
+    button.addEventListener('click', function () {
+        play(new URL(button.dataset.listen, location.href).href, button);
+    });
+});
+
+// Google takes at most one minute of speech
+const MAX_RECORDING_MS = 55000;
+const RECORDING_TYPES = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus'];
+
+// The first tap starts recording and the second one ends it
+function setUpRecording(button, { onStart, onDone }) {
+    const label = button.querySelector('span');
+    const startLabel = label.textContent;
+    let recorder = null;
+    let isStarting = false;
+
+    button.addEventListener('click', async function () {
+        if (recorder) {
+            recorder.stop();
+            return;
+        }
+        if (isStarting) return;
+        isStarting = true;
+        player.pause();
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } });
+            const type = RECORDING_TYPES.find((name) => MediaRecorder.isTypeSupported(name));
+            const pieces = [];
+            recorder = new MediaRecorder(stream, type ? { mimeType: type } : {});
+            const timer = setTimeout(() => recorder.stop(), MAX_RECORDING_MS);
+            recorder.addEventListener('dataavailable', (event) => pieces.push(event.data));
+            recorder.addEventListener('stop', function () {
+                const sound = new Blob(pieces, { type: recorder.mimeType });
+                clearTimeout(timer);
+                stream.getTracks().forEach((track) => track.stop());
+                recorder = null;
+                button.classList.remove('is-recording');
+                label.textContent = startLabel;
+                onDone(sound);
+            });
+            recorder.start();
+            button.classList.add('is-recording');
+            label.textContent = 'Bitti';
+            onStart();
+        } catch (error) {
+            recorder = null;
+            showMessage('Mikrofon açılamadı. Mikrofon iznini kontrol et.');
+        } finally {
+            isStarting = false;
+        }
+    });
+}
+
+// Sen söyle: the patient hears their own voice. It stays on the device.
+const sayButton = document.getElementById('say-button');
+setUpRecording(sayButton, {
+    onStart: function () {},
+    onDone: function (sound) { play(URL.createObjectURL(sound), sayButton); }
+});

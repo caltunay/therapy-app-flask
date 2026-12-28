@@ -55,6 +55,14 @@ def get_random_sentence(difficulty=None):
         return call_random_picker('random_sentence', ease_degrees=EASE_DEGREES[difficulty])
     return call_random_picker('random_sentence')
 
+def get_word_or_sentence(level):
+    """Get the text of a random sentence for the level 'cumle', and of a random word for any other"""
+    if level == 'cumle':
+        entry = get_random_sentence()
+        return entry['sentence'] if entry else None
+    entry = get_random_entry()
+    return entry['tr_word'] if entry else None
+
 def get_random_dictionary_entry():
     """Get one random word with its description"""
     return call_random_picker('random_dictionary_entry')

@@ -1,0 +1,41 @@
+{#
+What the word, sentence and speech exercises add to the shared screen: after a right answer the
+patient can hear it (Dinle) and record their own voice (Sen söyle). That recording only plays
+back. It is not sent or saved.
+
+Blocks: heading, task, buttons, and scripts (call super() first).
+Any button with data-listen plays the sound at that address. item_id in the address makes it
+new for each item, so the browser cannot replay an old one.
+#}
+{% extends "exercise.html" %}
+
+{% macro listen_circle(url) %}
+<button type="button" class="listen" data-listen="{{ url }}">
+    <i class="bi bi-volume-up-fill" aria-hidden="true"></i>Dinle
+</button>
+{% endmacro %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block stage %}
+{% block task %}{% endblock %}
+<div class="exercise-buttons" id="practice" hidden>
+    <button type="button" class="exercise-button" data-listen="{{ url_for(request.blueprint ~ '.listen', item=item_id) }}">
+        <i class="bi bi-volume-up-fill" aria-hidden="true"></i>Dinle
+    </button>
+    <button type="button" class="exercise-button" id="say-button">
+        <i class="bi bi-mic-fill" aria-hidden="true"></i><span>Sen söyle</span>
+    </button>
+</div>
+{% endblock %}
+
+{% block buttons_after %}
+<a class="exercise-button is-main" href="{{ next_url }}">{{ 'Sonraki' if item_number < item_count else 'Bitir' }}</a>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const ANSWER_URL = {{ url_for(request.blueprint ~ '.answer') | tojson }};
+</script>
+<script src="{{ url_for('static', filename='word-exercise.js') }}"></script>
+{% endblock %}

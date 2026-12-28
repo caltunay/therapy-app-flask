@@ -1,117 +1,97 @@
-from flask import Blueprint, render_template, request, session, jsonify, send_file
 import random
-from data_services import get_random_sentence
-from gtts import gTTS
-from io import BytesIO
-from answers import record_choice, start_item
+
+from flask import Blueprint, abort, jsonify, session
+
+from answers import MESSAGES, RIGHT, WRONG, current_item, is_solved, record_choice, sent_text
 from auth_service import login_required
+from data_services import get_random_sentence
+from exercise_run import ExerciseRun
+from read_aloud import read_aloud
 from text_utils import turkish_lower
 
 bosluk_bp = Blueprint('bosluk_bp', __name__, url_prefix='/bosluk')
 
+EXERCISE = 'bosluk'
+CHOICES = 5
 PUNCTUATION = '.,;:!?"\'()[]…“”‘’«»-–—'
+run = ExerciseRun(EXERCISE, 'bosluk_bp', title='Boşluk Doldurma',
+                  levels={'kolay': 'Kolay', 'zor': 'Zor'})
+
 
 def pick_word(sentence):
     """Pick a random word to hide.
 
-    Returns the word without its punctuation, and its position in sentence.split().
+    Returns the word without its punctuation, and the text before and after it. None if no word fits.
     """
+    tokens = sentence.split()
     candidates = []
-    for position, token in enumerate(sentence.split()):
+    for position, token in enumerate(tokens):
         word = token.strip(PUNCTUATION)
         if word.isalpha() and len(word) > 1:
-            candidates.append((word, position))
-    return random.choice(candidates) if candidates else ('', 0)
+            candidates.append((position, word))
+    if not candidates:
+        return None
+    position, word = random.choice(candidates)
+    start, end = tokens[position].split(word, 1)
+    return word, ' '.join(tokens[:position] + [start]), ' '.join([end] + tokens[position + 1:])
 
-def blank_word(token, censored):
-    """Swap the word inside a token for its censored form, keeping the punctuation"""
-    return token.replace(token.strip(PUNCTUATION), censored, 1)
+
+def split_word(word, level, is_first_half_hidden):
+    """Return the part to show before the gap, the part to hide, and the part to show after it"""
+    if level == 'zor':
+        return '', word, ''
+    half = len(word) // 2
+    if is_first_half_hidden:
+        return '', word[:half], word[half:]
+    return word[:half], word[half:], ''
+
 
 @bosluk_bp.route('/')
 @login_required
 def index():
-    difficulty = request.args.get('difficulty', 'kolay')
-    items = [get_random_sentence(difficulty) for _ in range(5)]
-    sentences = [item.get('sentence', '') if item else '' for item in items]
-    words = []
-    hide_indices = []
-    for s in sentences:
-        word, position = pick_word(s)
-        words.append(turkish_lower(word))
-        hide_indices.append(position)
-    main_sentence = sentences[0]
-    main_words = main_sentence.split()
-    main_idx = hide_indices[0]
-    hidden_word = words[0] if words else ''
-    original_sentence = main_sentence  # Save the original, uncensored sentence
-    start_item('bosluk', hidden_word, difficulty, asked_for_next='next' in request.args,
-               data={'sentence': main_sentence})
+    level = run.choose_level()
+    if run.is_over():
+        return run.finish()
+    # The first sentence is the item. The others only give wrong choices.
+    entries = [get_random_sentence(level) for _ in range(CHOICES)]
+    sentences = [entry['sentence'] for entry in entries if entry]
+    picks = [(sentence, pick) for sentence in sentences if (pick := pick_word(sentence))]
+    if not picks:
+        return run.unavailable()
 
-    if difficulty == 'zor':
-        # Zor: hide the whole word in the sentence and show whole words in boxes
-        session['bosluk_right_choice'] = hidden_word
-        if hidden_word:
-            main_words[main_idx] = blank_word(main_words[main_idx], '_' * len(hidden_word))
-        censored_sentence = ' '.join(main_words)
-        # Shuffle the word boxes so the correct answer is not always first
-        word_boxes = words.copy()
-        random.shuffle(word_boxes)
-        return render_template('bosluk.html', sentence=censored_sentence, difficulty=difficulty, word_boxes=word_boxes, original_sentence=original_sentence)
-    else:
-        # Kolay: randomly hide either first or second half of the word
-        hide_first_half = random.choice([True, False])
-        if hidden_word:
-            word = main_words[main_idx].strip(PUNCTUATION)
-            half = len(word) // 2
-            if hide_first_half:
-                censored = '_' * half + word[half:]
-            else:
-                censored = word[:half] + '_' * (len(word) - half)
-            main_words[main_idx] = blank_word(main_words[main_idx], censored)
-        censored_sentence = ' '.join(main_words)
-        half = len(hidden_word) // 2
-        session['bosluk_right_choice'] = hidden_word[:half] if hide_first_half else hidden_word[half:]
-        # Prepare word halves for word boxes based on what was hidden
-        word_halves = []
-        for w in words:
-            if w:
-                half = len(w) // 2
-                if hide_first_half:
-                    word_halves.append(w[:half])
-                else:
-                    word_halves.append(w[half:])
-            else:
-                word_halves.append('')
-        # Shuffle the word boxes so the correct answer is not always first
-        word_boxes = word_halves.copy()
-        random.shuffle(word_boxes)
-        return render_template('bosluk.html', sentence=censored_sentence, difficulty=difficulty, word_boxes=word_boxes, original_sentence=original_sentence)
+    is_first_half_hidden = random.choice([True, False])
+    sentence, (word, before, after) = picks[0]
+    word_start, hidden, word_end = split_word(word, level, is_first_half_hidden)
+    # Two sentences can hide the same word, so repeats are dropped
+    choices = list(dict.fromkeys(
+        turkish_lower(split_word(pick[0], level, is_first_half_hidden)[1]) for _, pick in picks))
+    random.shuffle(choices)
+
+    run.open_item(turkish_lower(word), data={'sentence': sentence})
+    session['bosluk_right_choice'] = turkish_lower(hidden)
+    return run.render('bosluk.html', before=before + word_start, after=word_end + after, choices=choices)
+
 
 @bosluk_bp.route('/answer', methods=['POST'])
 @login_required
 def answer():
-    """Check and save the tapped word box"""
-    choice = (request.get_json(silent=True) or {}).get('choice')
-    right_choice = session.get('bosluk_right_choice')
-    if not choice or not right_choice:
-        return jsonify({'error': 'Karşılaştırılacak kelime yok'}), 400
-    is_right = choice == right_choice
-    record_choice('bosluk', choice, is_right)
-    return jsonify({'is_correct': is_right})
+    """Check and save the tapped choice"""
+    item = current_item(EXERCISE)
+    choice = sent_text()
+    if not item or not choice:
+        abort(400)
+    is_right = choice == session['bosluk_right_choice']
+    record_choice(EXERCISE, choice, is_right)
+    if not is_right:
+        return jsonify({'is_right': False, 'message': MESSAGES[WRONG]})
+    return jsonify({'is_right': True, 'message': f"{MESSAGES[RIGHT]} {item['expected']}",
+                    'sentence': item['data']['sentence']})
 
-@bosluk_bp.route('/pronounce_sentence')
+
+@bosluk_bp.route('/listen')
 @login_required
-def pronounce_sentence():
-    # Get the current sentence from the query or session (here, from the request args for simplicity)
-    sentence = request.args.get('sentence')
-    if not sentence:
-        # Try to get from referrer or fallback to a default
-        sentence = request.args.get('sentence') or ''
-    # If not provided, try to get from the rendered template context (not available here), so fallback to empty
-    if not sentence:
-        return ('', 404)
-    tts = gTTS(text=sentence, lang='tr', slow=True)
-    mp3_fp = BytesIO()
-    tts.write_to_fp(mp3_fp)
-    mp3_fp.seek(0)
-    return send_file(mp3_fp, mimetype='audio/mpeg')
+def listen():
+    # The sound gives the word away
+    if not is_solved(EXERCISE):
+        abort(404)
+    return read_aloud(current_item(EXERCISE)['data']['sentence'])

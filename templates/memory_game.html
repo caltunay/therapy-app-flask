@@ -45,11 +45,6 @@
     const places = document.getElementById('places');
     const choices = document.getElementById('choices');
 
-    // Going back can show an old round as it was. Its cards no longer match the login session.
-    window.addEventListener('pageshow', function (event) {
-        if (event.persisted) location.reload();
-    });
-
     choices.addEventListener('click', function (event) {
         const choice = event.target.closest('button');
         if (!choice) return;

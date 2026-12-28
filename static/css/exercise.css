@@ -294,6 +294,209 @@
     transform: scale(2.1);
 }
 
+/* Word, sentence and speech exercises */
+.exercise-button i {
+    margin-right: 8px;
+    line-height: 1;
+}
+
+/* As tall as the middle. The picture takes what the text leaves, and below its smallest size it scrolls. */
+.exercise-stage.is-fitted {
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    height: 100%;
+    margin: 0 auto;
+}
+
+.is-fitted > * {
+    flex: none;
+}
+
+.is-fitted .task-picture {
+    flex: 1 1 0;
+    width: 100%;
+    min-height: 100px;
+    max-height: 420px;
+    object-fit: contain;
+}
+
+.task-text {
+    margin: 0;
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.35;
+    text-align: center;
+    overflow-wrap: break-word;
+}
+
+.task-text.is-long {
+    font-size: 1.4rem;
+}
+
+.letters {
+    margin: 0;
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: .3em;
+    line-height: 1.3;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.exercise .listen {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    width: 170px;
+    height: 170px;
+    margin: 0 auto;
+    border: 0;
+    border-radius: 50%;
+    background: var(--home-blue);
+    color: #fff;
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.listen i {
+    font-size: 4rem;
+    line-height: 1;
+}
+
+.exercise .is-playing {
+    box-shadow: 0 0 0 6px #ffb703;
+}
+
+.exercise .is-recording {
+    border-color: #b42318;
+    background: #b42318;
+    color: #fff;
+}
+
+.gap {
+    display: inline-block;
+    min-width: 3.2em;
+    border-bottom: 5px solid var(--home-blue);
+}
+
+.text-choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.exercise .text-choices button {
+    min-height: 76px;
+    padding: 6px;
+    border: 0;
+    border-radius: 18px;
+    background: var(--home-blue-pale);
+    color: var(--home-blue-dark);
+    font-size: 1.5rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.exercise .text-choices .is-wrong {
+    background: #eef1f5;
+    color: #5f6b7a;
+    text-decoration: line-through;
+}
+
+.typing {
+    flex: 1;
+    min-width: 0;
+    flex-wrap: wrap;
+}
+
+.typing textarea {
+    flex: 1 0 100%;
+    min-width: 0;
+    padding: 12px 16px;
+    border: 3px solid #8a97a8;
+    border-radius: 16px;
+    font-size: 1.6rem;
+    line-height: 1.4;
+    resize: none;
+}
+
+.exercise .is-hint {
+    flex: 1 0 100%;
+    border-color: #d99a00;
+    background: #fff1c2;
+}
+
+/* The keyboard is open, or the phone is on its side */
+.is-short .exercise-top {
+    min-height: 50px;
+    padding: 0 12px;
+}
+
+.is-short .exercise-stage {
+    gap: 8px;
+    padding: 8px 20px;
+}
+
+/* The question was read before the keyboard opened. Still there for screen readers. */
+.is-short .is-fitted h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.is-short .is-fitted .task-picture {
+    min-height: 70px;
+}
+
+.is-short .exercise-bottom {
+    padding: 8px 12px;
+}
+
+.is-short .exercise-message {
+    margin-bottom: 6px;
+    padding: 4px;
+}
+
+.is-short .exercise-button {
+    min-height: 52px;
+    padding: 4px 12px;
+    font-size: 1.15rem;
+}
+
+.is-short .typing {
+    gap: 6px;
+}
+
+.is-short .typing textarea {
+    order: -1;
+    padding: 6px 14px;
+}
+
+.is-short .is-hint {
+    flex: 1 1 auto;
+}
+
+.exercise.is-short .listen {
+    grid-auto-flow: column;
+    justify-content: center;
+    gap: 10px;
+    width: 200px;
+    height: 68px;
+    border-radius: 34px;
+}
+
+.is-short .listen i {
+    font-size: 2rem;
+}
+
+.is-short .task-text,
+.is-short .letters {
+    font-size: 1.4rem;
+}
+
 @media (min-width: 700px) {
     .exercise {
         font-size: 1.4rem;
@@ -328,5 +531,14 @@
     .breath-circle {
         width: 190px;
         height: 190px;
+    }
+
+    .task-text {
+        font-size: 2.6rem;
+    }
+
+    .exercise:not(.is-short) .listen {
+        width: 210px;
+        height: 210px;
     }
 }
