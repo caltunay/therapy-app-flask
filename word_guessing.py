@@ -4,6 +4,7 @@ from gtts import gTTS
 from io import BytesIO
 from Levenshtein import distance as levenshtein_distance
 from auth_service import login_required
+from text_utils import turkish_lower
 from data_services import get_random_entry, get_image_url
 
 # Create blueprint
@@ -15,8 +16,8 @@ def calculate_word_guess_score(expected_text, guess_text):
         return {'similarity_percentage': 0, 'levenshtein_distance': len(expected_text) if expected_text else 0}
     
     # Normalize text (remove extra spaces, convert to lowercase)
-    expected_text = ' '.join(expected_text.lower().split())
-    guess_text = ' '.join(guess_text.lower().split())
+    expected_text = ' '.join(turkish_lower(expected_text).split())
+    guess_text = ' '.join(turkish_lower(guess_text).split())
     
     # Calculate Levenshtein distance
     distance = levenshtein_distance(expected_text, guess_text)
@@ -167,7 +168,7 @@ def guess():
     revealed_indices = session.get('revealed_indices', [])
     if idx < 0 or idx >= len(tr_word):
         return jsonify({'success': False})
-    if tr_word[idx].lower() == letter.lower():
+    if turkish_lower(tr_word[idx]) == turkish_lower(letter):
         if idx not in revealed_indices:
             revealed_indices.append(idx)
             session['revealed_indices'] = revealed_indices

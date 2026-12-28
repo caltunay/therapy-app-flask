@@ -118,7 +118,7 @@ def signup():
 @app.route('/logout')
 @login_required
 def logout():
-    auth_service.sign_out()
+    auth_service.sign_out(session['access_token'])
     session['posthog_reset'] = True  # Flag to trigger PostHog reset
     session.clear()
     flash('Başarıyla çıkış yaptınız.', 'success')
@@ -150,12 +150,6 @@ def reset_password():
         refresh_token = request.form.get('refresh_token')
         new_password = request.form.get('new_password')
         confirm_password = request.form.get('confirm_password')
-        
-        # Debug: Print what we received
-        print(f"DEBUG - access_token: {access_token}")
-        print(f"DEBUG - refresh_token: {refresh_token}")
-        print(f"DEBUG - new_password present: {bool(new_password)}")
-        print(f"DEBUG - confirm_password present: {bool(confirm_password)}")
         
         if not access_token or not new_password or not confirm_password:
             error_msg = 'Tüm alanlar gereklidir.'

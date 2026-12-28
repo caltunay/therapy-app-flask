@@ -4,6 +4,7 @@ from io import BytesIO
 import random
 from Levenshtein import distance as levenshtein_distance
 from auth_service import login_required
+from text_utils import turkish_lower
 from data_services import get_random_entry, get_random_sentence
 
 # Create blueprint
@@ -12,8 +13,8 @@ pronunciation_game_bp = Blueprint('pronunciation_game', __name__, url_prefix='/p
 def calculate_pronunciation_score(expected_text, transcribed_text):
     """Calculate pronunciation similarity using Levenshtein distance"""
     # Normalize texts (lowercase, strip whitespace)
-    expected = expected_text.lower().strip()
-    transcribed = transcribed_text.lower().strip()
+    expected = turkish_lower(expected_text).strip()
+    transcribed = turkish_lower(transcribed_text).strip()
     
     # Calculate Levenshtein distance
     distance = levenshtein_distance(expected, transcribed)

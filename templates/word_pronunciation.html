@@ -272,7 +272,7 @@ function assessPronunciation() {
         console.log('Response ok:', response.ok);
         console.log('Response headers:', response.headers);
         
-        if (!response.ok) {
+        if (!response.ok && response.status !== 400) { // 400 carries a message for the patient
             throw new Error(`HTTP error! status: ${response.status}`);
         }
         

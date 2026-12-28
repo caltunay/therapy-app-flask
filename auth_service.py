@@ -1,4 +1,4 @@
-from supabase import create_client, Client
+from supabase import create_client, Client, ClientOptions
 from dotenv import load_dotenv
 import os
 from flask import session
@@ -10,12 +10,19 @@ class AuthService:
     def __init__(self):
         self.url = os.getenv('SUPABASE_PROJECT_URL')
         self.key = os.getenv('SUPABASE_ANON_PUBLIC_KEY')
-        self.supabase: Client = create_client(self.url, self.key)
+
+    def _client(self) -> Client:
+        """Return a new client. Clients hold a login session, so users must never share one."""
+        return create_client(
+            self.url,
+            self.key,
+            options=ClientOptions(auto_refresh_token=False, persist_session=False)
+        )
     
     def sign_up(self, email: str, password: str) -> dict:
         """Sign up a new user"""
         try:
-            response = self.supabase.auth.sign_up({
+            response = self._client().auth.sign_up({
                 "email": email,
                 "password": password
             })
@@ -26,7 +33,7 @@ class AuthService:
     def sign_in(self, email: str, password: str) -> dict:
         """Sign in an existing user"""
         try:
-            response = self.supabase.auth.sign_in_with_password({
+            response = self._client().auth.sign_in_with_password({
                 "email": email,
                 "password": password
             })
@@ -34,20 +41,18 @@ class AuthService:
         except Exception as e:
             return {"success": False, "error": str(e)}
     
-    def sign_out(self) -> dict:
-        """Sign out the current user"""
+    def sign_out(self, access_token: str) -> dict:
+        """Sign out the user who owns this access token"""
         try:
-            response = self.supabase.auth.sign_out()
+            response = self._client().auth.admin.sign_out(access_token)
             return {"success": True, "data": response}
         except Exception as e:
             return {"success": False, "error": str(e)}
     
-    def get_user(self, access_token: str = None) -> dict:
+    def get_user(self, access_token: str) -> dict:
         """Get current user info"""
         try:
-            if access_token:
-                self.supabase.auth.set_session(access_token, "")
-            user = self.supabase.auth.get_user()
+            user = self._client().auth.get_user(access_token)
             return {"success": True, "user": user.user}
         except Exception as e:
             return {"success": False, "error": str(e)}
@@ -57,7 +62,7 @@ class AuthService:
         try:
             # Get base URL from environment or default to 127.0.0.1
             base_url = os.getenv('BASE_URL', 'http://127.0.0.1:5000')
-            response = self.supabase.auth.reset_password_for_email(
+            response = self._client().auth.reset_password_for_email(
                 email,
                 {
                     "redirect_to": f"{base_url}/reset-password"
@@ -70,21 +75,18 @@ class AuthService:
     def update_password(self, access_token: str, refresh_token: str, new_password: str) -> dict:
         """Update user password"""
         try:
-            print(f"DEBUG - Attempting to update password with access token: {access_token[:50]}...")
-            print(f"DEBUG - Refresh token: {refresh_token}")
-            
             # For password reset, we need to use both access token and refresh token
-            self.supabase.auth.set_session(access_token, refresh_token)
+            client = self._client()
+            client.auth.set_session(access_token, refresh_token)
             
             # Update the user's password
-            response = self.supabase.auth.update_user({
+            response = client.auth.update_user({
                 "password": new_password
             })
             
-            print(f"DEBUG - Password update response: {response}")
             return {"success": True, "data": response}
         except Exception as e:
-            print(f"DEBUG - Password update error: {str(e)}")
+            print(f"Password update error: {e}")
             return {"success": False, "error": str(e)}
 
 # Initialize auth service
