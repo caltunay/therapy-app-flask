@@ -18,7 +18,9 @@ from word_guessing import word_guessing_bp
 from reverse_dictionary import reverse_dictionary_bp
 from data_services import get_random_entry, get_image_url
 from auth_service import auth_service, login_required
+from consent import CONSENT_VERSION, new_consent
 from analytics_session_duration import get_user_session_analytics
+from weekly_minutes import last_seven_days
 
 # load env variables
 load_dotenv()
@@ -41,19 +43,13 @@ app.register_blueprint(reverse_dictionary_bp)
 # Context processor to make environment variables available to all templates
 @app.context_processor
 def inject_config():
-    user_email = session.get('user_email')
-    should_identify_new_login = session.pop('posthog_identify', False)
-    should_reset = session.pop('posthog_reset', False)
-    
-    # Always identify if user is logged in (either new login or existing session)
-    should_identify = should_identify_new_login or bool(user_email)
-    
+    has_consent = session.get('consent_version') == CONSENT_VERSION
     return {
         'POSTHOG_PROJECT_KEY': os.getenv('POSTHOG_PROJECT_KEY'),
-        'user_email': user_email,
-        'should_identify': should_identify,
-        'should_reset': should_reset
+        'posthog_account_id': session.get('user_id') if has_consent else None
     }
+
+CONSENT_MISSING_ERROR = 'Devam etmek için kutuyu işaretleyin.'
 
 def is_safe_redirect(target):
     """Allow only paths on this site. Browsers read '\\' as '/' and drop control characters."""
@@ -83,7 +79,7 @@ def login():
             session['access_token'] = user_data.session.access_token
             session['refresh_token'] = user_data.session.refresh_token
             session['user_email'] = user_data.user.email
-            session['posthog_identify'] = True  # Flag to trigger PostHog identify
+            session['consent_version'] = (user_data.user.user_metadata or {}).get('consent_version')
             
             # Redirect to original page or home
             next_page = request.args.get('next', '')
@@ -112,7 +108,10 @@ def signup():
         if len(password) < 6:
             return render_template('signup.html', error='Şifre en az 6 karakter olmalıdır.')
         
-        result = auth_service.sign_up(email, password)
+        if not request.form.get('consent'):
+            return render_template('signup.html', error=CONSENT_MISSING_ERROR)
+        
+        result = auth_service.sign_up(email, password, new_consent())
         
         if result['success']:
             return render_template('signup.html', 
@@ -127,12 +126,34 @@ def signup():
     
     return render_template('signup.html')
 
+@app.route('/privacy')
+def privacy():
+    return render_template('privacy.html')
+
+@app.route('/consent', methods=['GET', 'POST'])
+@login_required
+def consent():
+    """Ask signed-in users who have not agreed to the current privacy page"""
+    if request.method == 'POST':
+        if not request.form.get('consent'):
+            return render_template('consent.html', error=CONSENT_MISSING_ERROR)
+        
+        result = auth_service.save_consent(session['access_token'], new_consent())
+        if not result['success']:
+            return render_template('consent.html',
+                                error='Kaydedemedik. Lütfen çıkış yapıp tekrar giriş yapın.')
+        session['consent_version'] = CONSENT_VERSION
+    
+    if session.get('consent_version') == CONSENT_VERSION:
+        next_page = request.args.get('next', '')
+        return redirect(next_page if is_safe_redirect(next_page) else url_for('index'))
+    return render_template('consent.html')
+
 @app.route('/logout')
 @login_required
 def logout():
     auth_service.sign_out(session['access_token'])
     session.clear()
-    session['posthog_reset'] = True  # Flag to trigger PostHog reset, set after clear() so it survives
     flash('Başarıyla çıkış yaptınız.', 'success')
     return redirect(url_for('login'))
 
@@ -203,17 +224,38 @@ def breathing_start_redirect():
     # Forward any query parameters
     return redirect(url_for('breathing_bp.start') + '?' + request.query_string.decode())
 
+# (page, emoji, name) for each tile on the Egzersizler tab
+EXERCISES = [
+    ('word_guessing.index', '📖', 'Kelime Çalışması'),
+    ('pronunciation_game.index', '👂', 'Dinleme Egzersizi'),
+    ('bosluk_bp.index', '📝', 'Boşluk Doldurma'),
+    ('word_pronunciation.index', '🎤', 'Telaffuz Çalışması'),
+    ('memory_bp.index', '🧠', 'Hafıza Çalışması'),
+    ('image_memory_bp.index', '🖼️', 'Resim Hafızası'),
+    ('reverse_dictionary.index', '📚', 'Ters Sözlük'),
+    ('breathing_bp.index', '🫁', 'Nefes Egzersizi'),
+]
+
 @app.route('/', methods=['GET'])
 @login_required
 def index():
-    """Homepage with game menu"""
-    user_email = session.get('user_email')
-    analytics_data = None
-    
-    if user_email:
-        analytics_data = get_user_session_analytics(user_email)
-    
-    return render_template('index.html', analytics_data=analytics_data)
+    """Bugün tab"""
+    return render_template('index.html')
+
+@app.route('/egzersizler')
+@login_required
+def exercises():
+    """Egzersizler tab"""
+    return render_template('exercises.html', exercises=EXERCISES)
+
+@app.route('/ilerlemem')
+@login_required
+def progress():
+    """İlerlemem tab"""
+    analytics_data = get_user_session_analytics(session['user_id'])
+    # None means the minutes could not be loaded, which is not the same as 0 minutes
+    days = None if analytics_data is None else last_seven_days(analytics_data)
+    return render_template('progress.html', days=days)
 
 if __name__ == "__main__":
     app.run(debug=True, port=5001)

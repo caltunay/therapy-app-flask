@@ -402,49 +402,6 @@ audio {
     box-shadow: 0 4px 12px rgba(0,0,0,0.3);
 }
 
-/* === NAVIGATION === */
-.navbar {
-    backdrop-filter: blur(20px);
-    background: rgba(75, 85, 99, 0.92) !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
-    padding: 0.5rem 1rem;
-    white-space: nowrap;
-}
-
-.navbar-brand {
-    font-size: 1.5rem;
-    font-weight: 700;
-    padding-right: 0.5rem;
-}
-
-.nav-link {
-    font-weight: 500;
-    transition: all 0.3s ease;
-    padding: 0.5rem 0.75rem !important;
-}
-
-.nav-link:hover {
-    transform: translateY(-1px);
-}
-
-.nav-link.active {
-    background: rgba(255,255,255,0.2) !important;
-    border-radius: 8px;
-}
-
-.navbar-nav {
-    flex-wrap: nowrap !important;
-}
-
-.navbar .container-fluid {
-    padding: 0 0.75rem;
-}
-
-.navbar-toggler {
-    padding: 0.25rem 0.5rem;
-    margin-left: auto;
-}
-
 /* === FOOTER === */
 footer {
     background: linear-gradient(135deg, rgba(30, 41, 59, 0.95), rgba(73, 80, 87, 0.95)) !important;

@@ -80,19 +80,6 @@
         padding: 0.5rem;
         border-radius: 12px;
     }
-    
-    .navbar-brand {
-        font-size: 1.2rem !important;
-        font-weight: 600;
-    }
-    
-    .navbar {
-        padding: 0.25rem 0.5rem !important;
-    }
-    
-    .navbar .container-fluid {
-        padding: 0 0.25rem !important;
-    }
 }
 
 /* Small mobile breakpoint */
@@ -145,7 +132,8 @@
 
 /* Print styles */
 @media print {
-    .navbar,
+    .topbar,
+    .tabs,
     footer,
     .btn {
         display: none !important;

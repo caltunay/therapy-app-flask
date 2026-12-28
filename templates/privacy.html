@@ -1,0 +1,44 @@
+{% extends "layout.html" %}
+
+{% block title %}Bilgilerinizi Nasıl Kullanıyoruz?{% endblock %}
+
+{# When this text changes, change CONSENT_VERSION in consent.py too. #}
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-10 col-lg-8">
+        <div class="card shadow-sm">
+            <div class="card-body fs-5">
+                <h1 class="h2 mb-4">Bilgilerinizi Nasıl Kullanıyoruz?</h1>
+                
+                <h2 class="h4">Ne kaydediyoruz?</h2>
+                <ul>
+                    <li>E-posta adresiniz.</li>
+                    <li>Alıştırmalarda yazdığınız ve söylediğiniz cevapların metni, sonucu ve tarihi.</li>
+                    <li>Bu sayfayı kabul ettiğiniz tarih.</li>
+                </ul>
+                
+                <h2 class="h4">Sesiniz</h2>
+                <p>
+                    Konuşma alıştırmalarında sesiniz Google'a gider. Google sesi yazıya çevirir.
+                    Biz ses kaydınızı saklamayız.
+                </p>
+                
+                <h2 class="h4">Çalışma süreniz</h2>
+                <p>
+                    PostHog adlı bir hizmet, açtığınız sayfaları ve kaç dakika çalıştığınızı sayar.
+                    PostHog'a adınızı veya e-postanızı göndermeyiz. Yalnızca rastgele bir hesap numarası göndeririz.
+                </p>
+                
+                <h2 class="h4">Başkası adına kayıt</h2>
+                <p>Bir yakınınız için kayıt oluyorsanız, önce ona sorun. O da kabul etmelidir.</p>
+                
+                <h2 class="h4">Hesabınızı silmek</h2>
+                <p class="mb-0">
+                    Hesabınızı silmek için bize yazın:
+                    <a href="mailto:cenan.altunay@gmail.com">cenan.altunay@gmail.com</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

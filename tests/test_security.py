@@ -5,12 +5,14 @@ import pytest
 import analytics_session_duration
 from app import app
 from auth_service import auth_service
+from consent import CONSENT_VERSION
 
 
 @pytest.fixture
 def client(monkeypatch):
     user_data = SimpleNamespace(
-        user=SimpleNamespace(id='u1', email='a@example.com'),
+        user=SimpleNamespace(id='u1', email='a@example.com',
+                             user_metadata={'consent_version': CONSENT_VERSION}),
         session=SimpleNamespace(access_token='token-1', refresh_token='refresh-1'))
     monkeypatch.setattr(auth_service, 'sign_in',
                         lambda *args: {'success': True, 'data': user_data})
@@ -44,7 +46,7 @@ def test_login_returns_to_the_page_that_required_it(client, page):
     assert log_in(client, login_url).location == page
 
 
-def test_email_is_sent_as_a_query_value(monkeypatch):
+def test_account_id_is_sent_as_a_query_value(monkeypatch):
     calls = []
 
     class Response:
@@ -57,21 +59,19 @@ def test_email_is_sent_as_a_query_value(monkeypatch):
     monkeypatch.setattr(analytics_session_duration, 'POSTHOG_QUERY_API_KEY', 'key')
     monkeypatch.setattr(analytics_session_duration, 'POSTHOG_PROJECT_ID', '1')
     monkeypatch.setattr(analytics_session_duration.requests, 'post',
-                        lambda url, headers, data: calls.append(data) or Response())
-    email = "x' OR 1=1 --@example.com"
-    assert analytics_session_duration.get_user_session_analytics(email) == []
+                        lambda url, headers, data, timeout: calls.append(data) or Response())
+    account_id = "x' OR 1=1 --"
+    assert analytics_session_duration.get_user_session_analytics(account_id) == []
 
     query = analytics_session_duration.json.loads(calls[0])['query']
-    assert query['values'] == {'user_email': email}
-    assert 'person.properties.email = {user_email}\n' in query['query']
-    assert email not in query['query']
+    assert query['values'] == {'account_id': account_id}
+    assert 'WHERE distinct_id = {account_id}\n' in query['query']
+    assert account_id not in query['query']
 
 
-def test_logout_resets_posthog_once(client):
+def test_logout_ends_the_session(client):
     log_in(client)
-    response = client.get('/logout')
+    assert client.get('/logout').location == '/login'
     with client.session_transaction() as session:
         assert 'user_id' not in session
         assert 'access_token' not in session
-    assert 'posthog.reset()' in client.get(response.location).get_data(as_text=True)
-    assert 'posthog.reset()' not in client.get('/login').get_data(as_text=True)

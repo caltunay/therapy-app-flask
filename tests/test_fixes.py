@@ -8,6 +8,7 @@ import data_services
 import word_pronunciation
 from app import app
 from auth_service import auth_service
+from consent import CONSENT_VERSION
 from text_utils import turkish_lower
 
 
@@ -17,6 +18,7 @@ def client():
     with client.session_transaction() as session:
         session['user_id'] = 'u1'
         session['access_token'] = 'token-1'
+        session['consent_version'] = CONSENT_VERSION
         session['current_content'] = 'elma'
     return client
 
