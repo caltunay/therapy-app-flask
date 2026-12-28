@@ -1,0 +1,16 @@
+{% extends "layout.html" %}
+
+{% block title %}Egzersizler - Terapi Uygulaması{% endblock %}
+
+{% block content %}
+<div class="home">
+    <h1>Egzersizler</h1>
+    <div class="tiles">
+        {% for endpoint, emoji, name in exercises %}
+        <a class="tile" href="{{ url_for(endpoint) }}">
+            <span aria-hidden="true">{{ emoji }}</span>{{ name }}
+        </a>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

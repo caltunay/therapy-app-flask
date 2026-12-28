@@ -57,7 +57,7 @@ def test_email_is_sent_as_a_query_value(monkeypatch):
     monkeypatch.setattr(analytics_session_duration, 'POSTHOG_QUERY_API_KEY', 'key')
     monkeypatch.setattr(analytics_session_duration, 'POSTHOG_PROJECT_ID', '1')
     monkeypatch.setattr(analytics_session_duration.requests, 'post',
-                        lambda url, headers, data: calls.append(data) or Response())
+                        lambda url, headers, data, timeout: calls.append(data) or Response())
     email = "x' OR 1=1 --@example.com"
     assert analytics_session_duration.get_user_session_analytics(email) == []
 

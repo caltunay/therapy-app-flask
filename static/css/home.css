@@ -1,0 +1,194 @@
+/* Top bar, home tabs and the three home screens */
+:root {
+    --home-blue: #0d6efd;
+    --home-blue-dark: #0a3f94;
+    --home-blue-pale: #e8f1ff;
+    --home-ink: #1b2533;
+    --home-muted: #526071;
+    --home-grey: #f1f4f8;
+    --home-line: #d5dde8;
+    --tabs-height: calc(84px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Top bar */
+.topbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 16px;
+    background: var(--home-blue);
+}
+
+.topbar a {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    color: #fff;
+    text-decoration: none;
+}
+
+.topbar-brand {
+    margin-right: auto;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.topbar-link {
+    padding: 0 10px;
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+/* Tabs */
+.tabs {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 1030;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    height: var(--tabs-height);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    background: #fff;
+    border-top: 2px solid var(--home-line);
+}
+
+.tabs a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--home-ink);
+    font-size: 1.1rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: none;
+}
+
+.tabs span {
+    font-size: 1.6rem;
+}
+
+.tabs [aria-current] {
+    background: var(--home-blue-pale);
+    box-shadow: inset 0 5px 0 var(--home-blue);
+    color: var(--home-blue-dark);
+}
+
+/* Keeps the end of the page clear of the fixed tabs */
+.has-tabs {
+    height: auto;
+    padding-bottom: var(--tabs-height);
+}
+
+.topbar a:focus-visible,
+.tabs a:focus-visible,
+.home a:focus-visible {
+    outline: 4px solid #ffb703;
+    outline-offset: -4px;
+}
+
+/* Home screens */
+.home {
+    display: grid;
+    gap: 20px;
+    max-width: 700px;
+    margin: 0 auto;
+    color: var(--home-ink);
+}
+
+.home h1 {
+    margin: 0;
+    color: inherit;
+    font-size: 2.1rem;
+    line-height: 1.15;
+}
+
+.home-lead {
+    margin: 0;
+    color: var(--home-muted);
+    font-size: 1.3rem;
+}
+
+.home-go {
+    display: grid;
+    place-items: center;
+    min-height: 92px;
+    border-radius: 22px;
+    background: var(--home-blue);
+    box-shadow: 0 6px 0 var(--home-blue-dark);
+    color: #fff;
+    font-size: 1.9rem;
+    font-weight: 800;
+    text-decoration: none;
+}
+
+/* Exercise tiles: 2 per row on a phone, 3 on a tablet */
+.tiles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 132px;
+    padding: 14px 8px;
+    border: 2px solid var(--home-line);
+    border-radius: 18px;
+    background: #fff;
+    color: var(--home-ink);
+    font-size: 1.2rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+}
+
+.tile span {
+    margin-bottom: 6px;
+    font-size: 2.4rem;
+}
+
+@media (min-width: 700px) {
+    .tiles {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
+    }
+}
+
+/* Minutes per day */
+.bars {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 1rem;
+    text-align: center;
+}
+
+.bar-space {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    height: 190px;
+    font-weight: 700;
+}
+
+.bar {
+    min-height: 4px;
+    border-radius: 6px 6px 0 0;
+    background: #9ec3fb;
+}
+
+.bars li:last-child {
+    font-weight: 700;
+}
+
+.bars li:last-child .bar {
+    background: var(--home-blue);
+}
