@@ -9,9 +9,7 @@ import word_pronunciation
 from app import app
 from auth_service import auth_service
 from consent import CONSENT_VERSION
-from reverse_dictionary import calculate_guess_score
 from text_utils import turkish_lower
-from word_guessing import calculate_word_guess_score
 
 
 @pytest.fixture
@@ -30,12 +28,6 @@ def test_turkish_lower():
     assert turkish_lower('İNEK') == 'inek'
 
 
-@pytest.mark.parametrize('score', [calculate_word_guess_score, calculate_guess_score])
-def test_capital_i_scores_full_marks(score):
-    assert score('İnek', 'inek')['similarity_percentage'] == 100
-    assert score('Ispanak', 'ıspanak')['similarity_percentage'] == 100
-
-
 def test_failed_recording_is_not_scored(client, monkeypatch):
     monkeypatch.setattr(word_pronunciation, 'transcribe_audio', lambda audio: None)
     response = client.post('/word-pronunciation/assess-pronunciation',
@@ -51,7 +43,8 @@ def test_blank_hides_the_answer_and_keeps_punctuation(client, monkeypatch, diffi
     for _ in range(40):
         html = client.get(f'/bosluk/?difficulty={difficulty}').get_data(as_text=True)
         shown = re.search(r'<p class="fs-5 lh-lg">(.*?)</p>', html).group(1).replace('&#34;', '"')
-        answer = re.search(r'const hiddenWord = "(.*?)"', html).group(1)
+        with client.session_transaction() as session:
+            answer = session['item_bosluk']['expected']
         assert len(shown) == len(sentence)
         # Every blanked letter must belong to the answer
         start = turkish_lower(sentence).index(answer)
@@ -60,9 +53,9 @@ def test_blank_hides_the_answer_and_keeps_punctuation(client, monkeypatch, diffi
         assert shown.endswith('.')
 
 
-@pytest.mark.parametrize('difficulty, degrees', [('kolay', '12'), ('zor', '34')])
+@pytest.mark.parametrize('difficulty, degrees', [('kolay', [1, 2]), ('zor', [3, 4]), (None, None)])
 def test_difficulty_filters_sentences(monkeypatch, difficulty, degrees):
-    urls = []
+    bodies = []
 
     class Response:
         status_code = 200
@@ -70,11 +63,10 @@ def test_difficulty_filters_sentences(monkeypatch, difficulty, degrees):
         def json(self):
             return [{'sentence': 'x', 'ease_degree': 1}]
 
-    monkeypatch.setattr(data_services.requests, 'get',
-                        lambda url, headers: urls.append(url) or Response())
-    for _ in range(20):
-        data_services.get_random_sentence(difficulty)
-    assert all(url[-1] in degrees and 'ease_degree=eq.' in url for url in urls)
+    monkeypatch.setattr(data_services.requests, 'post',
+                        lambda url, json, **kwargs: bodies.append(json) or Response())
+    assert data_services.get_random_sentence(difficulty)['sentence'] == 'x'
+    assert bodies == [{'ease_degrees': degrees} if degrees else {}]
 
 
 def test_auth_clients_are_not_shared():

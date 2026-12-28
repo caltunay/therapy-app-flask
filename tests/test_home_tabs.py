@@ -53,7 +53,7 @@ def test_exercise_page_has_tabs_but_no_exercise_menu(client):
 def test_every_exercise_has_a_tile(client):
     html = client.get('/egzersizler').get_data(as_text=True)
     assert html.count('class="tile"') == len(EXERCISES)
-    assert {endpoint.split('.')[0] for endpoint, _, _ in EXERCISES} == set(app.blueprints)
+    assert {endpoint.split('.')[0] for endpoint, _, _ in EXERCISES} == set(app.blueprints) - {'answers'}  # saves, shows no page
 
 
 def test_today_links_to_the_exercises(client):

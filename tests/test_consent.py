@@ -26,7 +26,7 @@ class FakeAuth:
         return SimpleNamespace(
             user=SimpleNamespace(id='account-1', email=credentials['email'],
                                  user_metadata=dict(self.metadata)),
-            session=SimpleNamespace(access_token='token-1'))
+            session=SimpleNamespace(access_token='token-1', refresh_token='refresh-1'))
 
     def set_session(self, access_token, refresh_token):
         assert access_token == 'token-1'

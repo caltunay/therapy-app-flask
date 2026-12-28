@@ -126,7 +126,7 @@
     
     // Get new content
     function getNewContent(autoPlay = false) {
-        fetch('/pronunciation-game/get-new-content', {
+        sendInOrder('/pronunciation-game/get-new-content', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -187,7 +187,7 @@
             return;
         }
         
-        fetch('/pronunciation-game/guess', {
+        sendInOrder('/pronunciation-game/guess', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -218,10 +218,10 @@
         const score = data.score;
         let scoreClass, scoreIcon;
         
-        if (score >= 90) {
+        if (data.result === 'right') {
             scoreClass = 'score-excellent';
             scoreIcon = '🎉';
-        } else if (score >= 75) {
+        } else if (data.result === 'close') {
             scoreClass = 'score-good';
             scoreIcon = '👍';
         } else if (score >= 60) {

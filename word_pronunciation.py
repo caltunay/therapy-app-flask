@@ -1,11 +1,9 @@
 from flask import Blueprint, render_template, request, jsonify, session
 import os
-import random
 import base64
-from Levenshtein import distance as levenshtein_distance
 from google.cloud import speech
+from answers import feedback, record_text, start_item
 from auth_service import login_required
-from text_utils import turkish_lower
 from data_services import get_random_entry, get_random_sentence
 
 # Create blueprint
@@ -75,56 +73,26 @@ def transcribe_audio(audio_data):
 
     return None
 
-def normalize(text):
-    """Lowercase and drop punctuation, which cannot be heard"""
-    text = ''.join(char for char in turkish_lower(text) if char.isalnum() or char.isspace())
-    return ' '.join(text.split())
-
-def calculate_pronunciation_score(expected_text, transcribed_text):
-    """Calculate pronunciation similarity using Levenshtein distance"""
-    expected = normalize(expected_text)
-    transcribed = normalize(transcribed_text)
-    
-    # Calculate Levenshtein distance
-    distance = levenshtein_distance(expected, transcribed)
-    
-    # Calculate similarity as percentage
-    max_length = max(len(expected), len(transcribed))
-    if max_length == 0:
-        return {
-            'similarity_percentage': 100.0,
-            'levenshtein_distance': 0,
-            'expected_length': len(expected),
-            'transcribed_length': len(transcribed)
-        }
-    
-    similarity_percentage = (1 - distance / max_length) * 100
-    
-    return {
-        'similarity_percentage': round(similarity_percentage, 1),
-        'levenshtein_distance': distance,
-        'expected_length': len(expected),
-        'transcribed_length': len(transcribed)
-    }
-
 @word_pronunciation_bp.route('/')
 @login_required
 def index():
     """Main word pronunciation page"""
     # Get mode from query parameters (default to 'kelime')
-    mode = request.args.get('mode', 'kelime')
+    mode = 'cumle' if request.args.get('mode') == 'cumle' else 'kelime'
     
     # Get content based on mode
     if mode == 'cumle':
         # Get random sentence
-        sentence_data = get_random_sentence()
-        content = sentence_data.get('sentence', '') if sentence_data else 'Cümle bulunamadı'
+        item = get_random_sentence()
+        content = item.get('sentence', '') if item else 'Cümle bulunamadı'
         content_type = 'sentence'
     else:
         # Get random word (default mode)
-        word_data = get_random_entry()
-        content = word_data.get('tr_word', '') if word_data else 'Kelime bulunamadı'
+        item = get_random_entry()
+        content = item.get('tr_word', '') if item else 'Kelime bulunamadı'
         content_type = 'word'
+    
+    start_item('word_pronunciation', content if item else None, mode)
     
     # Store in session
     session['current_content'] = content
@@ -140,19 +108,21 @@ def index():
 @login_required
 def get_random_content():
     """Get new random content based on current mode"""
-    mode = (request.json or {}).get('mode', 'kelime')
+    mode = 'cumle' if (request.json or {}).get('mode') == 'cumle' else 'kelime'
     
     # Get content based on mode
     if mode == 'cumle':
         # Get random sentence
-        sentence_data = get_random_sentence()
-        content = sentence_data.get('sentence', '') if sentence_data else 'Cümle bulunamadı'
+        item = get_random_sentence()
+        content = item.get('sentence', '') if item else 'Cümle bulunamadı'
         content_type = 'sentence'
     else:
         # Get random word
-        word_data = get_random_entry()
-        content = word_data.get('tr_word', '') if word_data else 'Kelime bulunamadı'
+        item = get_random_entry()
+        content = item.get('tr_word', '') if item else 'Kelime bulunamadı'
         content_type = 'word'
+    
+    start_item('word_pronunciation', content if item else None, mode, asked_for_next=True)
     
     # Store in session
     session['current_content'] = content
@@ -198,31 +168,15 @@ def assess_pronunciation():
                 'error': 'Kayıt yapılamadı, lütfen tekrar deneyin'
             }), 400
         
-        # Calculate similarity score
-        score_data = calculate_pronunciation_score(expected_content, transcript)
-        
-        # Determine accuracy level
-        score = score_data['similarity_percentage']
-        if score >= 90:
-            accuracy_level = "Mükemmel"
-            message = "🎉 Harika! Çok güzel bir telaffuz!"
-        elif score >= 75:
-            accuracy_level = "İyi"
-            message = "👍 Çok iyi! Güzel ilerliyorsunuz!"
-        elif score >= 60:
-            accuracy_level = "Güzel"
-            message = "👌 Güzel! Her seferinde daha da iyileşiyorsunuz!"
-        else:
-            accuracy_level = "Devam edin"
-            message = "💪 Harika bir başlangıç! Her deneme sizi ileriye taşıyor!"
+        # Only the text is saved, never the audio
+        score, result = record_text('word_pronunciation', expected_content, transcript)
         
         return jsonify({
             'transcript': transcript,
             'expected': expected_content,
             'score': score,
-            'accuracy_level': accuracy_level,
-            'message': message,
-            'levenshtein_distance': score_data['levenshtein_distance']
+            'result': result,
+            'message': feedback(score, result)
         })
         
     except Exception as e:

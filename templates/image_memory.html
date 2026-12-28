@@ -148,7 +148,7 @@
     const SCRIPT_URL_PLAY = "{{ url_for('image_memory_bp.play') }}";
     const SCRIPT_URL_CHECK = "{{ url_for('image_memory_bp.check') }}";
     const SCRIPT_URL_INDEX_BASE = "{{ url_for('image_memory_bp.index') }}";
-    const SCRIPT_URL_REFRESH = "{{ url_for('image_memory_bp.index', difficulty=current_difficulty) }}";
+    const SCRIPT_URL_REFRESH = "{{ url_for('image_memory_bp.index', difficulty=current_difficulty, next=1) }}";
 
     const SCRIPT_DIFFICULTIES = JSON.parse('{{ difficulties | tojson | safe }}');
 
@@ -221,7 +221,10 @@
                     const trWord = this.dataset.trWord;
                     const imageUrl = this.dataset.imageUrl;
 
-                    fetch(SCRIPT_URL_CHECK, {
+                    // A box counts once, so a double tap is not a second try
+                    this.style.pointerEvents = 'none';
+
+                    sendInOrder(SCRIPT_URL_CHECK, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/x-www-form-urlencoded',
@@ -278,7 +281,6 @@
                                     this.classList.remove('incorrect');
                                 }, 1000);
                             }
-                            this.onclick = null; // Prevent multiple clicks on this choice
                         } else {
                             console.error("Error from /check:", data.message);
                             showMessage('<p class="error-message">' + (data.message || 'Bir hata oluştu.') + '</p>');
@@ -286,6 +288,7 @@
                     })
                     .catch(error => {
                         console.error("Fetch error:", error);
+                        this.style.pointerEvents = '';
                         showMessage('<p class="error-message">Sunucuyla iletişim kurulamadı.</p>');
                     });
                 });

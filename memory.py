@@ -1,5 +1,6 @@
 from flask import Blueprint, render_template, session, request, jsonify, redirect, url_for
 import random
+from answers import record_round_tap, start_item
 from auth_service import login_required
 
 memory_bp = Blueprint('memory_bp', __name__, url_prefix='/memory')
@@ -31,6 +32,8 @@ def index():
     
     # Store original numbers in session
     session['original_numbers'] = original_numbers
+    start_item('memory', ', '.join(map(str, original_numbers)), difficulty,
+               asked_for_next='next' in request.args)
     
     return render_template('memory.html', 
                           box_numbers=original_numbers, 
@@ -64,6 +67,9 @@ def play():
     
     # Shuffle the numbers
     random.shuffle(all_numbers)
+    
+    # Every number is back on screen, so none counts as found
+    session['found_numbers'] = []
     
     return render_template('memory.html',
                           box_numbers=original_numbers, # These are the ones to be guessed, shown as '?'
@@ -103,7 +109,8 @@ def check():
     
     # Check if all numbers have been found
     all_found = set(session['found_numbers']) == set(original_numbers)
-    print(f"Debug - All Found: {all_found}")
+    record_round_tap('memory', selected_number, is_correct, all_found,
+                     set_size=len(original_numbers))
     
     return jsonify({
         'valid': True,

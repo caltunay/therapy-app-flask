@@ -1,8 +1,8 @@
 from datetime import datetime, timezone
 
-# Date of the current text in templates/privacy.html. Change it with the text:
-# everyone is then asked to agree again at their next page.
-CONSENT_VERSION = '2026-12-28'
+# Date of the current text in templates/privacy.html, with a number for a second change on one day.
+# Change it with the text: everyone is then asked to agree again at their next page.
+CONSENT_VERSION = '2026-12-28-2'
 
 def new_consent():
     """Return the record to save when someone agrees now"""

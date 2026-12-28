@@ -13,7 +13,7 @@ def client(monkeypatch):
     user_data = SimpleNamespace(
         user=SimpleNamespace(id='u1', email='a@example.com',
                              user_metadata={'consent_version': CONSENT_VERSION}),
-        session=SimpleNamespace(access_token='token-1'))
+        session=SimpleNamespace(access_token='token-1', refresh_token='refresh-1'))
     monkeypatch.setattr(auth_service, 'sign_in',
                         lambda *args: {'success': True, 'data': user_data})
     monkeypatch.setattr(auth_service, 'sign_out', lambda *args: {'success': True})

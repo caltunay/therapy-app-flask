@@ -116,7 +116,7 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 function getNewContent() {
-    fetch('/word-pronunciation/get-random-content', {
+    sendInOrder('/word-pronunciation/get-random-content', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -259,11 +259,16 @@ function assessPronunciation() {
     const formData = new FormData();
     formData.append('audio', window.currentAudioBlob, 'recording.wav');
     
+    // The next item must wait: a late reply would bring the old one back
+    const nextButton = document.querySelector('.sentence-card button');
+    const modeSlider = document.getElementById('mode-slider');
+    nextButton.disabled = modeSlider.disabled = true;
+    
     // Show loading spinner
     document.getElementById('loadingSpinner').style.display = 'block';
     document.getElementById('resultsSection').classList.add('hidden');
     
-    fetch('/word-pronunciation/assess-pronunciation', {
+    sendInOrder('/word-pronunciation/assess-pronunciation', {
         method: 'POST',
         body: formData
     })
@@ -328,6 +333,9 @@ function assessPronunciation() {
         alert('Ses işlenirken hata');
         // Reset recording status on error
         document.getElementById('recordingStatus').textContent = 'Tekrar kayıt yapmak için tıklayın';
+    })
+    .finally(() => {
+        nextButton.disabled = modeSlider.disabled = false;
     });
 }
 
@@ -348,10 +356,10 @@ function displayResults(data) {
     
     let scoreClass, scoreIcon;
     
-    if (score >= 90) {
+    if (data.result === 'right') {
         scoreClass = 'score-excellent';
         scoreIcon = '🎉';
-    } else if (score >= 75) {
+    } else if (data.result === 'close') {
         scoreClass = 'score-good';
         scoreIcon = '👍';
     } else if (score >= 60) {
@@ -413,7 +421,7 @@ function displayResults(data) {
     }
     
     // Trigger balloons effect for excellent scores
-    if (score >= 90) {
+    if (data.result === 'right') {
         // Add balloons effect if you have it in your CSS/JS framework
         setTimeout(() => {
             // Simple celebration effect

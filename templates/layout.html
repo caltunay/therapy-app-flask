@@ -14,6 +14,7 @@
     
     <!-- Modular CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='main.css') }}">
+    <script src="{{ url_for('static', filename='send-in-order.js') }}"></script>
     {% block head %}
     {# Only for people who said yes. PostHog gets the account ID, page visits and time, nothing else. #}
     {% if POSTHOG_PROJECT_KEY and posthog_account_id %}
