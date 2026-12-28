@@ -24,7 +24,7 @@ The table does not exist until the build ticket creates it. Check Supabase first
 | `clue` | one clue |
 | `accepted` | other words that count as **Right**, may be empty |
 | `level` | 1 easy, 2 medium, 3 hard |
-| `is_approved` | false until the owner approves; patients see approved rows only |
+| `is_approved` | false until the row passes every check below; patients see approved rows only |
 
 ## Word rules
 
@@ -70,8 +70,8 @@ These cut-offs are a starting guess. Once **Answers** are saved, move words by h
    - A frequency list: `content/2018/tr/tr_50k.txt` in `hermitdave/FrequencyWords` on GitHub. It comes from film subtitles, so it is full of inflected forms and foreign names. Keep only forms that are also in `turkish-dictionary`. Household words rank low (`şemsiye` is about 19,000th), so rank is a hint, not a filter. Its content is CC BY-SA 4.0: use it to judge how common a word is, and do not copy it into the repo.
    - Your own list by theme, to fill gaps.
 3. **Write** clue, accepted words and level for each. Done when every row passes every word rule and clue rule.
-4. **Test blind.** Read only the clues, name each word, and rewrite any clue where you or the owner land on another word.
-5. **Ask the owner to approve.** Send batches of about 50 as a simple table: word, clue, accepted, level. The owner is a Turkish speaker and has the last word. Keep messages very short.
-6. **Save** approved rows with `is_approved` true. Done when the row count matches the number the owner approved.
+4. **Test blind.** Read only the clues, name each word, and rewrite any clue where you land on another word.
+5. **Check again.** The owner approved all content in advance on 2026-12-28 and does not review rows, so this check is the last one before patients see them. In a fresh pass, reread every row against the word rules and clue rules. Drop any row you are unsure about.
+6. **Save** the rows that passed with `is_approved` true. Done when the row count matches the number that passed.
 
 Adding words needs no code change. If the list passes 1,000 rows, check that the app does not fetch only the first 1,000: the Supabase API likely caps a request there.
