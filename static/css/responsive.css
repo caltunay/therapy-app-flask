@@ -6,10 +6,6 @@
         padding: 1.5rem;
     }
     
-    .card-body.word-container {
-        padding: 0.3rem !important;
-    }
-    
     .btn {
         font-size: 0.9rem;
         padding: 10px 20px;
@@ -24,20 +20,7 @@
         font-size: 1.8rem;
     }
     
-    .main-image {
-        max-height: 250px;
-    }
-    
-    .word-display {
-        gap: 4px;
-    }
-    
-    .word-group {
-        gap: 2px;
-    }
-    
-    .container .row .col-lg-8,
-    .container .row .col-xl-6 {
+    .container .row .col-lg-8 {
         padding: 0.8rem;
         border-radius: 15px;
     }
@@ -49,10 +32,6 @@
         padding: 1rem;
     }
     
-    .card-body.word-container {
-        padding: 0.2rem !important;
-    }
-    
     .btn {
         font-size: 0.85rem;
         padding: 8px 16px;
@@ -62,63 +41,9 @@
         font-size: 1.5rem;
     }
     
-    .main-image {
-        max-height: 200px;
-    }
-    
-    .word-display {
-        gap: 3px;
-        margin: 15px 0;
-    }
-    
-    .word-group {
-        gap: 2px;
-    }
-    
-    .container .row .col-lg-8,
-    .container .row .col-xl-6 {
+    .container .row .col-lg-8 {
         padding: 0.5rem;
         border-radius: 12px;
-    }
-}
-
-/* Small mobile breakpoint */
-@media (max-width: 480px) {
-    .word-display {
-        gap: 3px;
-        margin: 10px 0;
-    }
-    
-    .word-group {
-        gap: 2px;
-    }
-    
-    .word-display.font-xs .letter {
-        font-size: 0.9rem;
-        min-width: 0.4em !important;
-        height: 1.3em;
-        margin: 0 1px; /* Ensure spacing on small screens */
-    }
-
-    .word-display.font-sm .letter {
-        font-size: 1rem;
-        min-width: 0.45em !important;
-        height: 1.35em;
-        margin: 0 1px; /* Ensure spacing on small screens */
-    }
-
-    .word-display.font-md .letter {
-        font-size: 1.1rem;
-        min-width: 0.5em !important;
-        height: 1.4em;
-        margin: 0 1px; /* Ensure spacing on small screens */
-    }
-
-    .word-display.font-lg .letter {
-        font-size: 1.2rem;
-        min-width: 0.5em !important;
-        height: 1.45em;
-        margin: 0 1px; /* Ensure spacing on small screens */
     }
 }
 

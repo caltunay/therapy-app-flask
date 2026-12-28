@@ -8,7 +8,6 @@ from Levenshtein import distance as levenshtein_distance
 
 # Import the blueprints and services
 from account_deletion import account_deletion_bp
-from answers import answers_bp
 from breathing import breathing_bp
 from bosluk import bosluk_bp
 from memory import memory_bp
@@ -32,7 +31,6 @@ app.secret_key = os.getenv('SESSION_SECRET_KEY')
 
 # Register the blueprints
 app.register_blueprint(account_deletion_bp)
-app.register_blueprint(answers_bp)
 app.register_blueprint(breathing_bp)
 app.register_blueprint(bosluk_bp)
 app.register_blueprint(memory_bp)

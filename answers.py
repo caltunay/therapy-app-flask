@@ -6,15 +6,13 @@ closes the page. An item nobody tried is saved as skipped when the patient asks 
 """
 import os
 import uuid
+from datetime import datetime, timedelta, timezone
 
 import requests
-from flask import Blueprint, jsonify, request, session
+from flask import abort, jsonify, request, session
 from Levenshtein import distance as levenshtein_distance
 
-from auth_service import login_required
 from text_utils import normalize, turkish_lower
-
-answers_bp = Blueprint('answers', __name__, url_prefix='/answers')
 
 SUPABASE_ANON_PUBLIC_KEY = os.getenv('SUPABASE_ANON_PUBLIC_KEY')
 SUPABASE_PROJECT_URL = os.getenv('SUPABASE_PROJECT_URL')
@@ -25,7 +23,15 @@ CLOSE = 'close'
 WRONG = 'wrong'
 SKIPPED = 'skipped'
 
+# Shown after a try. None of them gives the word away.
+MESSAGES = {
+    RIGHT: 'Doğru!',
+    CLOSE: 'Çok yakın. Bir daha dene.',
+    WRONG: 'Henüz değil. Bir daha dene.',
+}
+
 CLOSE_SCORE = 75
+TURKISH_TIME = timezone(timedelta(hours=3))
 # The login session is a cookie of about 4 KB, so a long text cannot be kept whole
 MAX_TRY_LENGTH = 300
 
@@ -40,17 +46,6 @@ def score_text(expected, try_text):
     # Rounded down, so only an exact match can show 100
     score = int((longest - levenshtein_distance(expected, try_text)) * 100 / longest)
     return score, CLOSE if score >= CLOSE_SCORE else WRONG
-
-
-def feedback(score, result):
-    """The message shown after a typed or spoken try"""
-    if result == RIGHT:
-        return '🎉 Harika! Doğru cevap!'
-    if result == CLOSE:
-        return '👍 Çok yakın! Neredeyse oldu!'
-    if score >= 60:
-        return '👌 Güzel! Doğru yoldasınız!'
-    return '💪 Harika bir başlangıç! Tekrar deneyin!'
 
 
 def start_item(exercise, expected, level=None, asked_for_next=False, data=None):
@@ -78,16 +73,39 @@ def start_item(exercise, expected, level=None, asked_for_next=False, data=None):
         }
 
 
-def record_text(exercise, expected, try_text):
-    """Score and save a typed or spoken try. Returns the score and result of this try."""
-    score, result = score_text(expected, try_text)
-    _record_try(exercise, session.get(_key(exercise)), try_text, score, result)
-    return score, result
+def current_item(exercise):
+    """The item now on screen, or None"""
+    return session.get(_key(exercise))
+
+
+def is_solved(exercise):
+    item = current_item(exercise)
+    return bool(item) and item['result'] == RIGHT
+
+
+def sent_text():
+    """The typed text or tapped choice in a JSON request, or an empty string"""
+    body = request.get_json(silent=True)
+    text = body.get('text') if isinstance(body, dict) else None
+    return text.strip() if isinstance(text, str) else ''
+
+
+def reply_to_text(exercise, try_text, **extra):
+    """Score and save a typed or spoken try, and tell the page. Only a right reply holds the word."""
+    item = current_item(exercise)
+    if not item or not try_text:
+        abort(400)
+    score, result = score_text(item['expected'], try_text)
+    _record_try(exercise, item, try_text, score, result)
+    reply = {'is_right': result == RIGHT, 'message': MESSAGES[result], **extra}
+    if result == RIGHT:
+        reply['answer'] = item['expected']
+    return jsonify(reply)
 
 
 def record_choice(exercise, try_text, is_right):
     """Save a tap where one choice is right"""
-    item = session.get(_key(exercise))
+    item = current_item(exercise)
     _record_try(exercise, item, try_text, 100 if is_right else 0, RIGHT if is_right else WRONG)
 
 
@@ -96,7 +114,7 @@ def record_round_tap(exercise, try_text, is_right, all_found, set_size):
 
     The score is the share of right taps, and items not found yet count against it.
     """
-    item = session.get(_key(exercise))
+    item = current_item(exercise)
     if not item:
         return
     right_taps = item.get('right_taps', 0) + int(is_right)
@@ -109,7 +127,7 @@ def record_round_tap(exercise, try_text, is_right, all_found, set_size):
 
 def record_hint(exercise):
     """Count a hint on the item now on screen. Hints after the right answer do not count."""
-    item = session.get(_key(exercise))
+    item = current_item(exercise)
     if not item or item['result'] == RIGHT:
         return
     item['hints'] += 1
@@ -118,20 +136,37 @@ def record_hint(exercise):
         _save(exercise, item)
 
 
-@answers_bp.route('/listened', methods=['POST'])
-@login_required
-def listened():
-    """Count hearing the answer read aloud as a hint.
-
-    Kept apart from the audio request. That one takes seconds, and its late reply would
-    overwrite the session cookie of any try made in the meantime.
-    """
-    record_hint((request.get_json(silent=True) or {}).get('exercise'))
-    return jsonify({'success': True})
+def tries_today(exercise):
+    """How many tries the patient made since midnight in Turkey. 0 if it cannot be loaded."""
+    midnight = datetime.now(TURKISH_TIME).replace(hour=0, minute=0, second=0, microsecond=0)
+    try:
+        response = requests.get(
+            f'{SUPABASE_PROJECT_URL}/rest/v1/{ANSWER_TABLE}',
+            headers=_headers(),
+            params={
+                'select': 'tries',
+                'user_id': f"eq.{session['user_id']}",
+                'exercise_name': f'eq.{exercise}',
+                'timestamp': f'gte.{midnight.isoformat()}',
+            },
+            timeout=5)
+        response.raise_for_status()
+    except requests.RequestException as e:
+        print(f'Tries not counted: {type(e).__name__} {getattr(e.response, "status_code", "")}')
+        return 0
+    return sum(row['tries'] for row in response.json())
 
 
 def _key(exercise):
     return f'item_{exercise}'
+
+
+def _headers():
+    """Supabase then treats the request as the logged-in user"""
+    return {
+        'apikey': SUPABASE_ANON_PUBLIC_KEY,
+        'Authorization': f"Bearer {session['access_token']}",
+    }
 
 
 def _record_try(exercise, item, try_text, score, result):
@@ -153,11 +188,7 @@ def _save(exercise, item):
     try:
         response = requests.post(
             f'{SUPABASE_PROJECT_URL}/rest/v1/{ANSWER_TABLE}?on_conflict=id',
-            headers={
-                'apikey': SUPABASE_ANON_PUBLIC_KEY,
-                'Authorization': f"Bearer {session['access_token']}",
-                'Prefer': f'resolution={on_duplicate}-duplicates,return=minimal',
-            },
+            headers={**_headers(), 'Prefer': f'resolution={on_duplicate}-duplicates,return=minimal'},
             json={
                 'id': item['id'],
                 'user_id': session['user_id'],

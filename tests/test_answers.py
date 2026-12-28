@@ -3,6 +3,7 @@ import io
 import json
 import time
 import unicodedata
+from datetime import datetime, timezone
 from types import SimpleNamespace
 
 import pytest
@@ -10,8 +11,9 @@ import requests
 
 import answers
 import bosluk
+import data_services
 import image_memory
-import pronunciation_game
+import read_aloud
 import reverse_dictionary
 import word_guessing
 import word_pronunciation
@@ -34,7 +36,15 @@ def saved(monkeypatch):
             rows[json['id']] = json
         return SimpleNamespace(raise_for_status=lambda: None)
 
+    def get(url, headers, params, timeout):
+        assert headers['Authorization'] == 'Bearer token-1'
+        assert params['user_id'] == 'eq.u1'
+        tries = [{'tries': row['tries']} for row in rows.values()
+                 if params['exercise_name'] == f"eq.{row['exercise_name']}"]
+        return SimpleNamespace(raise_for_status=lambda: None, json=lambda: tries)
+
     monkeypatch.setattr(answers.requests, 'post', post)
+    monkeypatch.setattr(answers.requests, 'get', get)
     return rows
 
 
@@ -42,7 +52,7 @@ def saved(monkeypatch):
 def client(monkeypatch):
     words = iter({'s3_key': f'key{i}', 'eng_word': 'x', 'tr_word': word}
                  for i, word in enumerate(['masa', 'kedi', 'elma', 'araba', 'kitap', 'balık'] * 5))
-    for module in (word_guessing, image_memory, pronunciation_game, word_pronunciation):
+    for module in (word_guessing, image_memory, data_services):
         monkeypatch.setattr(module, 'get_random_entry', lambda: next(words))
     for module in (word_guessing, image_memory):
         monkeypatch.setattr(module, 'get_image_url', lambda key: f'https://example.com/{key}')
@@ -80,48 +90,108 @@ def test_only_an_exact_match_is_right(expected, guess, score, result):
     assert score_text(expected, guess) == (score, result)
 
 
-@pytest.mark.parametrize('exercise, page, guess_url, difficulty', [
-    ('word_guessing', '/word-guessing/', '/word-guessing/word-guess', None),
-    ('pronunciation_game', '/pronunciation-game/?mode=kelime', '/pronunciation-game/guess', 'kelime'),
-    ('reverse_dictionary', '/reverse-dictionary/?mode=zor', '/reverse-dictionary/guess', 'zor'),
-])
-def test_typed_tries_make_one_answer(client, saved, exercise, page, guess_url, difficulty):
-    client.get(page)
-    close = client.post(guess_url, json={'guess': 'kasa'}).get_json()
-    assert close['result'] == 'close'
-    assert not close.get('is_correct')
-    assert outcome(only(saved)) == ('close', 75, 1, 0, difficulty)
+def send_text(client, page, text):
+    return client.post(page + 'answer', json={'text': text}).get_json()
 
-    assert client.post(guess_url, json={'guess': 'Masa'}).get_json()['result'] == 'right'
-    client.post(guess_url, json={'guess': 'kedi'})  # practising after the right answer
+
+def speak(client, audio=b'x'):
+    return client.post('/word-pronunciation/answer', data={'audio': (io.BytesIO(audio), 'a.webm')})
+
+
+@pytest.mark.parametrize('exercise, page, level', [
+    ('word_guessing', '/word-guessing/', None),
+    ('pronunciation_game', '/pronunciation-game/', 'kelime'),
+    ('reverse_dictionary', '/reverse-dictionary/', 'zor'),
+])
+def test_typed_tries_make_one_answer(client, saved, exercise, page, level):
+    client.get(page + (f'?level={level}' if level else ''))
+    assert send_text(client, page, 'kasa') == {'is_right': False, 'message': 'Çok yakın. Bir daha dene.'}
+    assert outcome(only(saved)) == ('close', 75, 1, 0, level)
+    assert send_text(client, page, 'x') == {'is_right': False, 'message': 'Henüz değil. Bir daha dene.'}
+
+    assert send_text(client, page, 'Masa') == {'is_right': True, 'message': 'Doğru!', 'answer': 'masa'}
+    send_text(client, page, 'kedi')  # practising after the right answer
     row = only(saved)
-    assert outcome(row) == ('right', 100, 2, 0, difficulty)
+    assert outcome(row) == ('right', 100, 3, 0, level)
     assert (row['user_id'], row['exercise_name']) == ('u1', exercise)
     assert (row['to_be_guessed'], row['user_guess']) == ('masa', 'Masa')
+
+
+@pytest.mark.parametrize('body', [None, [], {'text': ' '}, {'text': 5}])
+def test_empty_text_is_refused(client, saved, body):
+    client.get('/word-guessing/')
+    assert client.post('/word-guessing/answer', json=body).status_code == 400
+    assert not saved
 
 
 def test_spoken_try_saves_text_and_never_audio(client, saved, monkeypatch):
     monkeypatch.setattr(word_pronunciation, 'transcribe_audio', lambda audio: 'kasa')
     client.get('/word-pronunciation/')
-    client.post('/word-pronunciation/assess-pronunciation',
-                data={'audio': (io.BytesIO(b'secret-audio'), 'a.webm')})
+    speak(client, b'secret-audio')
     row = only(saved)
     assert outcome(row) == ('close', 75, 1, 0, 'kelime')
     assert row['user_guess'] == 'kasa'
     assert 'secret-audio' not in str(row)
 
 
-@pytest.mark.parametrize('difficulty', ['kolay', 'zor'])
-def test_bosluk_saves_taps(client, saved, difficulty):
-    client.get(f'/bosluk/?difficulty={difficulty}')
+def test_telaffuz_closes_after_40_voice_tries_and_typing_goes_on(client, saved, monkeypatch):
+    heard = []
+    monkeypatch.setattr(word_pronunciation, 'transcribe_audio', lambda audio: heard.append(audio) or 'x')
+    client.get('/word-pronunciation/')
+    replies = [speak(client).get_json() for _ in range(41)]
+    assert [reply['is_closed'] for reply in replies] == [False] * 39 + [True] * 2
+    assert len(heard) == 40
+    assert only(saved)['tries'] == 40
+
+    page = client.get('/word-pronunciation/').get_data(as_text=True)
+    assert 'yarın yine açılacak' in page and 'speak-button' not in page
+    client.get('/word-guessing/')
+    assert send_text(client, '/word-guessing/', 'masa')['is_right'] is False
+    client.get('/pronunciation-game/')
+    assert client.post('/pronunciation-game/answer', json={'text': 'x'}).status_code == 200
+
+
+def test_voice_tries_are_counted_from_midnight_in_turkey(client, monkeypatch):
+    asked = []
+
+    class Clock(datetime):
+        @classmethod
+        def now(cls, tz):
+            return datetime(2026, 12, 28, 21, 30, tzinfo=timezone.utc).astimezone(tz)
+
+    monkeypatch.setattr(answers, 'datetime', Clock)
+    monkeypatch.setattr(answers.requests, 'get', lambda url, params, **kwargs: asked.append(params)
+                        or SimpleNamespace(raise_for_status=lambda: None, json=lambda: []))
+    client.get('/word-pronunciation/')
+    assert asked[0]['timestamp'] == 'gte.2026-12-29T00:00:00+03:00'
+
+
+def test_telaffuz_stays_open_when_tries_cannot_be_counted(client, monkeypatch):
+    def fail(*args, **kwargs):
+        raise requests.ConnectionError('x')
+
+    monkeypatch.setattr(answers.requests, 'get', fail)
+    assert 'speak-button' in client.get('/word-pronunciation/').get_data(as_text=True)
+
+
+def test_recording_after_the_right_answer_is_refused(client, saved, monkeypatch):
+    monkeypatch.setattr(word_pronunciation, 'transcribe_audio', lambda audio: 'masa')
+    client.get('/word-pronunciation/')
+    assert speak(client).get_json()['is_right']
+    assert speak(client).status_code == 400
+
+
+@pytest.mark.parametrize('level', ['kolay', 'zor'])
+def test_bosluk_saves_taps(client, saved, level):
+    client.get(f'/bosluk/?level={level}')
     with client.session_transaction() as session:
         right_choice = session['bosluk_right_choice']
-    assert client.post('/bosluk/answer', json={'choice': 'x'}).get_json() == {'is_correct': False}
-    assert outcome(only(saved)) == ('wrong', 0, 1, 0, difficulty)
-    client.post('/answers/listened', json={'exercise': 'bosluk'})
-    assert client.post('/bosluk/answer', json={'choice': right_choice}).get_json() == {'is_correct': True}
+    assert send_text(client, '/bosluk/', 'x') == {'is_right': False, 'message': 'Henüz değil. Bir daha dene.'}
+    assert outcome(only(saved)) == ('wrong', 0, 1, 0, level)
+    assert send_text(client, '/bosluk/', right_choice) == {
+        'is_right': True, 'message': 'Doğru! masa', 'sentence': 'Masa.'}
     row = only(saved)
-    assert outcome(row) == ('right', 100, 2, 1, difficulty)
+    assert outcome(row) == ('right', 100, 2, 0, level)
     assert (row['to_be_guessed'], row['exercise_data']) == ('masa', {'sentence': 'Masa.'})
 
 
@@ -170,8 +240,11 @@ def test_picture_round_saves_words(client, saved):
 
 
 @pytest.mark.parametrize('page, next_page', [
-    ('/word-guessing/', '/word-guessing/?next=1'),
-    ('/bosluk/', '/bosluk/?next=1'),
+    ('/word-guessing/', '/word-guessing/?item=2'),
+    ('/bosluk/', '/bosluk/?item=2'),
+    ('/pronunciation-game/', '/pronunciation-game/?item=2'),
+    ('/reverse-dictionary/', '/reverse-dictionary/?item=2'),
+    ('/word-pronunciation/', '/word-pronunciation/?item=2'),
     ('/memory/', '/memory/?round=2'),
     ('/image_memory/', '/image_memory/?round=2'),
 ])
@@ -185,50 +258,76 @@ def test_asking_for_the_next_page_saves_a_skip(client, saved, page, next_page):
     assert (row['user_guess'], row['score'], row['tries']) == ('', 0, 0)
 
 
-@pytest.mark.parametrize('page, next_url, other_mode', [
-    ('/word-pronunciation/', '/word-pronunciation/get-random-content', 'cumle'),
-    ('/pronunciation-game/', '/pronunciation-game/get-new-content', 'cumle'),
-    ('/reverse-dictionary/', '/reverse-dictionary/get-new-content', 'zor'),
-])
-def test_next_button_saves_a_skip_but_a_mode_change_does_not(client, saved, monkeypatch,
-                                                             page, next_url, other_mode):
-    for module in (word_pronunciation, pronunciation_game):
-        monkeypatch.setattr(module, 'get_random_sentence', lambda: {'sentence': 'Ali gitti.'})
-    client.get(page)
-    client.post(next_url, json={'mode': other_mode})
+def test_changing_the_level_is_not_a_skip(client, saved, monkeypatch):
+    monkeypatch.setattr(data_services, 'get_random_sentence', lambda: {'sentence': 'Ali gitti.'})
+    client.get('/pronunciation-game/?level=kelime')
+    assert 'textarea' in client.get('/pronunciation-game/?level=cumle').get_data(as_text=True)
     assert not saved
-    client.post(next_url, json={'mode': other_mode})
-    assert only(saved)['result'] == 'skipped'
+    client.get('/pronunciation-game/?item=2')  # the level stays
+    assert (only(saved)['to_be_guessed'], only(saved)['level']) == ('Ali gitti.', 'cumle')
 
 
 def test_next_after_a_try_saves_nothing_more(client, saved):
     client.get('/word-guessing/')
-    client.post('/word-guessing/word-guess', json={'guess': 'x'})
-    client.get('/word-guessing/?next=1')
+    send_text(client, '/word-guessing/', 'x')
+    client.get('/word-guessing/?item=2')
     assert only(saved)['result'] == 'wrong'
 
 
-def test_hints_are_counted_before_and_after_a_try(client, saved):
-    client.get('/word-guessing/')
-    client.post('/word-guessing/hint')
-    client.post('/word-guessing/word-guess', json={'guess': 'x'})
-    client.post('/answers/listened', json={'exercise': 'word_guessing'})
-    assert only(saved)['hints_used'] == 2
+@pytest.mark.parametrize('page', ['/word-guessing/', '/reverse-dictionary/'])
+def test_hints_show_letters_and_are_counted(client, saved, page):
+    client.get(page)
+    first = client.post(page + 'hint').get_json()
+    assert first['letters'].count('_') == 3 and first['has_more']
+    send_text(client, page, 'x')
+    for _ in range(3):
+        last = client.post(page + 'hint').get_json()
+    assert last == {'letters': 'masa', 'has_more': False}
+    client.post(page + 'hint')  # no letters left
+    assert only(saved)['hints_used'] == 4
+    assert send_text(client, page, 'masa')['is_right']
+    assert client.post(page + 'hint').status_code == 400
 
 
-def test_filling_in_every_letter_is_right(client, saved):
-    client.get('/word-guessing/')
-    for index, letter in enumerate('masa'):
-        client.post('/word-guessing/guess', json={'index': index, 'letter': letter})
-    assert outcome(only(saved)) == ('right', 100, 1, 0, None)
-
-
-def test_nothing_is_saved_when_no_word_was_found(client, saved, monkeypatch):
-    monkeypatch.setattr(pronunciation_game, 'get_random_entry', lambda: None)
-    client.get('/pronunciation-game/')
-    client.post('/pronunciation-game/guess', json={'guess': 'Kelime bulunamadı'})
-    client.post('/pronunciation-game/get-new-content', json={})
+@pytest.mark.parametrize('page, module, name', [
+    ('/word-guessing/', word_guessing, 'get_random_entry'),
+    ('/pronunciation-game/', data_services, 'get_random_entry'),
+    ('/word-pronunciation/', data_services, 'get_random_entry'),
+    ('/reverse-dictionary/', reverse_dictionary, 'get_random_dictionary_entry'),
+    ('/bosluk/', bosluk, 'get_random_sentence'),
+])
+def test_page_says_so_when_no_word_was_found(client, saved, monkeypatch, page, module, name):
+    monkeypatch.setattr(module, name, lambda *args: None)
+    response = client.get(page)
+    assert response.status_code == 503
+    assert 'Biraz sonra bir daha dene.' in response.get_data(as_text=True)
     assert not saved
+
+
+@pytest.mark.parametrize('page, right, spoken', [
+    ('/word-guessing/', 'masa', 'masa'),
+    ('/reverse-dictionary/', 'masa', 'masa'),
+    ('/bosluk/?level=zor', 'masa', 'Masa.'),
+])
+def test_the_answer_is_read_aloud_only_after_a_right_answer(client, saved, monkeypatch, page, right, spoken):
+    read = []
+    monkeypatch.setattr(read_aloud, '_speech', lambda text: read.append(text) or b'mp3')
+    client.get(page)
+    base = page.split('?')[0]
+    assert client.get(base + 'listen').status_code == 404
+    assert send_text(client, base, right)['is_right']
+    assert client.get(base + 'listen').data == b'mp3'
+    assert read == [spoken]
+
+
+def test_the_task_itself_can_always_be_heard(client, saved, monkeypatch):
+    read = []
+    monkeypatch.setattr(read_aloud, '_speech', lambda text: read.append(text) or b'mp3')
+    client.get('/pronunciation-game/')
+    client.get('/pronunciation-game/listen')
+    client.get('/reverse-dictionary/?level=zor')
+    client.get('/reverse-dictionary/listen-clue')
+    assert read == ['masa', 'Üstünde yemek yenir.']
 
 
 def test_exercise_goes_on_when_saving_fails(client, monkeypatch, capsys):
@@ -237,15 +336,15 @@ def test_exercise_goes_on_when_saving_fails(client, monkeypatch, capsys):
 
     monkeypatch.setattr(answers.requests, 'post', fail)
     client.get('/word-guessing/')
-    response = client.post('/word-guessing/word-guess', json={'guess': 'masa'})
-    assert response.get_json()['result'] == 'right'
+    assert send_text(client, '/word-guessing/', 'masa')['is_right']
     assert 'masa' not in capsys.readouterr().out.split('Answer not saved')[1]
 
 
 def test_saving_needs_a_login(saved):
     client = app.test_client()
-    assert client.post('/bosluk/answer', json={'choice': 'x'}).status_code == 302
-    assert client.post('/answers/listened', json={'exercise': 'bosluk'}).status_code == 302
+    assert client.post('/bosluk/answer', json={'text': 'x'}).status_code == 302
+    assert client.post('/word-guessing/hint').status_code == 302
+    assert speak(client).status_code == 302
     assert not saved
 
 
@@ -278,7 +377,7 @@ def test_old_access_token_is_renewed_once(client, saved, monkeypatch):
     calls = fake_refresh(monkeypatch, SimpleNamespace(access_token='token-1', refresh_token='refresh-2'))
     set_login(client, expires_in=10)
     client.get('/word-guessing/')
-    client.post('/word-guessing/word-guess', json={'guess': 'masa'})
+    send_text(client, '/word-guessing/', 'masa')
     assert calls == ['refresh-1']
     assert only(saved)['result'] == 'right'
     with client.session_transaction() as session:

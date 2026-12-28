@@ -1,13 +1,21 @@
-from flask import Blueprint, render_template, request, jsonify, session
+from flask import Blueprint, abort, jsonify, render_template, request
 import os
 import base64
 from google.cloud import speech
-from answers import feedback, record_text, start_item
+from answers import current_item, is_solved, reply_to_text, tries_today
 from auth_service import login_required
-from data_services import get_random_entry, get_random_sentence
+from data_services import get_word_or_sentence
+from exercise_run import ExerciseRun
+from read_aloud import read_aloud
 
 # Create blueprint
 word_pronunciation_bp = Blueprint('word_pronunciation', __name__, url_prefix='/word-pronunciation')
+
+EXERCISE = 'word_pronunciation'
+# Google charges for each recording. One with no speech in it does not count.
+VOICE_TRIES_A_DAY = 40
+run = ExerciseRun(EXERCISE, 'word_pronunciation', title='Telaffuz Çalışması',
+                  levels={'kelime': 'Kelime', 'cumle': 'Cümle'})
 
 # Set up Google Cloud credentials based on environment
 env = os.environ.get('LOCAL', '').lower()
@@ -76,113 +84,35 @@ def transcribe_audio(audio_data):
 @word_pronunciation_bp.route('/')
 @login_required
 def index():
-    """Main word pronunciation page"""
-    # Get mode from query parameters (default to 'kelime')
-    mode = 'cumle' if request.args.get('mode') == 'cumle' else 'kelime'
-    
-    # Get content based on mode
-    if mode == 'cumle':
-        # Get random sentence
-        item = get_random_sentence()
-        content = item.get('sentence', '') if item else 'Cümle bulunamadı'
-        content_type = 'sentence'
-    else:
-        # Get random word (default mode)
-        item = get_random_entry()
-        content = item.get('tr_word', '') if item else 'Kelime bulunamadı'
-        content_type = 'word'
-    
-    start_item('word_pronunciation', content if item else None, mode)
-    
-    # Store in session
-    session['current_content'] = content
-    session['current_mode'] = mode
-    session['content_type'] = content_type
-    
-    return render_template('word_pronunciation.html', 
-                         content=content, 
-                         mode=mode, 
-                         content_type=content_type)
+    level = run.choose_level()
+    if run.is_over():
+        return run.finish()
+    if tries_today(EXERCISE) >= VOICE_TRIES_A_DAY:
+        return render_template('exercise_closed.html', title=run.title, heading='Bugünlük bu kadar',
+                               text='Bugün çok konuştun. Telaffuz yarın yine açılacak. '
+                                    'Yazarak çalışmaya devam edebilirsin.')
+    text = get_word_or_sentence(level)
+    if not text:
+        return run.unavailable()
+    run.open_item(text)
+    return run.render('word_pronunciation.html', text=text)
 
-@word_pronunciation_bp.route('/get-random-content', methods=['POST'])
+@word_pronunciation_bp.route('/answer', methods=['POST'])
 @login_required
-def get_random_content():
-    """Get new random content based on current mode"""
-    mode = 'cumle' if (request.json or {}).get('mode') == 'cumle' else 'kelime'
-    
-    # Get content based on mode
-    if mode == 'cumle':
-        # Get random sentence
-        item = get_random_sentence()
-        content = item.get('sentence', '') if item else 'Cümle bulunamadı'
-        content_type = 'sentence'
-    else:
-        # Get random word
-        item = get_random_entry()
-        content = item.get('tr_word', '') if item else 'Kelime bulunamadı'
-        content_type = 'word'
-    
-    start_item('word_pronunciation', content if item else None, mode, asked_for_next=True)
-    
-    # Store in session
-    session['current_content'] = content
-    session['current_mode'] = mode
-    session['content_type'] = content_type
-    
-    return jsonify({
-        'content': content, 
-        'mode': mode, 
-        'content_type': content_type
-    })
+def answer():
+    """Check and save one recording. Only its text is saved, never the audio."""
+    if 'audio' not in request.files or not current_item(EXERCISE) or is_solved(EXERCISE):
+        abort(400)
+    used = tries_today(EXERCISE)
+    if used >= VOICE_TRIES_A_DAY:
+        return jsonify({'is_right': False, 'is_closed': True})
+    transcript = transcribe_audio(request.files['audio'].read())
+    if not transcript:
+        return jsonify({'is_right': False, 'message': 'Seni duyamadım. Bir daha dene.'})
+    return reply_to_text(EXERCISE, transcript, is_closed=used + 1 >= VOICE_TRIES_A_DAY)
 
-@word_pronunciation_bp.route('/assess-pronunciation', methods=['POST'])
+@word_pronunciation_bp.route('/listen')
 @login_required
-def assess_pronunciation():
-    """Assess user's pronunciation"""
-    try:
-        # Get the audio file from the request
-        if 'audio' not in request.files:
-            return jsonify({'error': 'Ses dosyası sağlanmadı'}), 400
-        
-        audio_file = request.files['audio']
-        if audio_file.filename == '':
-            return jsonify({'error': 'Ses dosyası seçilmedi'}), 400
-        
-        # Get the current content (word or sentence)
-        expected_content = session.get('current_content')
-        if not expected_content:
-            return jsonify({'error': 'Karşılaştırılacak içerik yok'}), 400
-        
-        # Read audio data
-        audio_data = audio_file.read()
-        print(f"Received audio file: {audio_file.filename}")
-        print(f"Audio data size: {len(audio_data)} bytes")
-        print(f"Audio content type: {audio_file.content_type}")
-        
-        # Transcribe the audio
-        transcript = transcribe_audio(audio_data)
-        
-        # Check if transcription failed
-        if not transcript:
-            return jsonify({
-                'error': 'Kayıt yapılamadı, lütfen tekrar deneyin'
-            }), 400
-        
-        # Only the text is saved, never the audio
-        score, result = record_text('word_pronunciation', expected_content, transcript)
-        
-        return jsonify({
-            'transcript': transcript,
-            'expected': expected_content,
-            'score': score,
-            'result': result,
-            'message': feedback(score, result)
-        })
-        
-    except Exception as e:
-        print(f"Error in assess_pronunciation: {e}")
-        import traceback
-        traceback.print_exc()
-        return jsonify({'error': f'Ses işleme hatası: {str(e)}'}), 500
-
-
+def listen():
+    item = current_item(EXERCISE) or abort(404)
+    return read_aloud(item['expected'])

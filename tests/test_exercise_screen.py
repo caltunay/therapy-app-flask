@@ -3,11 +3,23 @@ import re
 import pytest
 
 import answers
+import bosluk
+import data_services
 import image_memory
+import reverse_dictionary
+import word_guessing
+import word_pronunciation
 from app import app
 from consent import CONSENT_VERSION
 
 MEMORY_GAMES = ['/memory/', '/image_memory/']
+WORD_EXERCISES = {
+    '/word-guessing/': [],
+    '/pronunciation-game/': ['Kelime', 'Cümle'],
+    '/bosluk/': ['Kolay', 'Zor'],
+    '/word-pronunciation/': ['Kelime', 'Cümle'],
+    '/reverse-dictionary/': ['Yazılı', 'Sesli'],
+}
 
 
 @pytest.fixture
@@ -21,8 +33,15 @@ def saved(monkeypatch):
 @pytest.fixture
 def client(monkeypatch, saved):
     entries = iter({'s3_key': f'key{number}', 'tr_word': f'kelime{number}'} for number in range(1000))
-    monkeypatch.setattr(image_memory, 'get_random_entry', lambda: next(entries))
-    monkeypatch.setattr(image_memory, 'get_image_url', lambda key: f'https://example.com/{key}')
+    for module in (image_memory, word_guessing, data_services):
+        monkeypatch.setattr(module, 'get_random_entry', lambda: next(entries))
+    for module in (image_memory, word_guessing):
+        monkeypatch.setattr(module, 'get_image_url', lambda key: f'https://example.com/{key}')
+    for module in (bosluk, data_services):
+        monkeypatch.setattr(module, 'get_random_sentence', lambda level=None: {'sentence': 'Ali okula gitti.'})
+    monkeypatch.setattr(reverse_dictionary, 'get_random_dictionary_entry',
+                        lambda: {'word': 'şemsiye', 'description_formatted': 'Yağmurda tutarız.'})
+    monkeypatch.setattr(word_pronunciation, 'tries_today', lambda exercise: 0)
     client = app.test_client()
     with client.session_transaction() as session:
         session['user_id'] = 'u1'
@@ -37,7 +56,7 @@ def html_of(client, page):
     return response.get_data(as_text=True)
 
 
-@pytest.mark.parametrize('page', ['/breathing/', *MEMORY_GAMES, '/memory/play', '/memory/?round=4'])
+@pytest.mark.parametrize('page', ['/breathing/', *MEMORY_GAMES, *WORD_EXERCISES, '/memory/play', '/memory/?round=4'])
 def test_exercise_hides_the_tabs_menu_and_footer(client, page):
     client.get('/memory/')
     html = html_of(client, page)
@@ -132,3 +151,36 @@ def test_breathing_offers_3_or_5_seconds(client, query, seconds):
     assert re.findall(r'href="/breathing/\?seconds=(\d)"', html) == ['3', '5']
     assert re.search(rf'seconds={seconds}" aria-current="true"', html)
     assert 'type="range"' not in html
+
+
+@pytest.mark.parametrize('page, labels', WORD_EXERCISES.items())
+def test_levels_are_two_buttons_behind_ayar(client, page, labels):
+    html = html_of(client, page)
+    options = re.search(r'<nav class="exercise-options".*?</nav>', html, re.S)
+    assert re.findall(r'>([^<>]+)</a>', options.group()) == labels if labels else not options
+    assert 'type="range"' not in html
+
+
+@pytest.mark.parametrize('page', WORD_EXERCISES)
+def test_eight_items_then_done(client, saved, page):
+    for number in range(1, 9):
+        html = html_of(client, f'{page}?item={number}')
+        assert f'aria-label="{number} / 8"' in html
+        assert ('Bitir' if number == 8 else 'Sonraki') in html
+    assert 'Bitti. Tebrikler!' in html_of(client, f'{page}?item=9')
+    assert [result for _, result in saved] == ['skipped'] * 8
+
+
+@pytest.mark.parametrize('page, word', [
+    ('/word-guessing/', 'kelime0'), ('/pronunciation-game/', 'kelime0'), ('/reverse-dictionary/', 'şemsiye')])
+def test_the_page_does_not_hold_the_word(client, page, word):
+    assert word not in html_of(client, page)
+
+
+def test_spoken_clue_is_not_written(client):
+    assert 'Yağmurda' in html_of(client, '/reverse-dictionary/?level=kolay')
+    assert 'Yağmurda' not in html_of(client, '/reverse-dictionary/?level=zor')
+
+
+def test_going_back_loads_a_new_item(client):
+    assert client.get('/word-guessing/').headers['Cache-Control'] == 'no-store'

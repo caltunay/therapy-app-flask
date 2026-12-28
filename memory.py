@@ -9,7 +9,7 @@ memory_bp = Blueprint('memory_bp', __name__, url_prefix='/memory')
 
 NUMBERS = range(0, 101)
 game = MemoryGame('memory', 'memory_bp', title='Hafıza Çalışması',
-                  look_heading='Sayıları aklında tut', level_key='memory_level')
+                  look_heading='Sayıları aklında tut')
 
 
 def to_cards(numbers):
@@ -19,7 +19,7 @@ def to_cards(numbers):
 @memory_bp.route('/')
 @login_required
 def index():
-    set_size = game.choose_level()
+    set_size = game.choose_set_size()
     if game.is_over():
         return game.finish()
     session['original_numbers'] = random.sample(NUMBERS, set_size)

@@ -10,7 +10,7 @@ image_memory_bp = Blueprint('image_memory_bp', __name__, url_prefix='/image_memo
 
 NO_PICTURES = ('Resimler yüklenemedi. Lütfen tekrar deneyin.', 503)
 game = MemoryGame('image_memory', 'image_memory_bp', title='Resim Hafızası',
-                  look_heading='Resimleri aklında tut', level_key='image_memory_level')
+                  look_heading='Resimleri aklında tut')
 
 
 def add_pictures(pictures, count):
@@ -33,7 +33,7 @@ def to_cards(pictures):
 @image_memory_bp.route('/')
 @login_required
 def index():
-    set_size = game.choose_level()
+    set_size = game.choose_set_size()
     if game.is_over():
         return game.finish()
     pictures = add_pictures([], set_size)

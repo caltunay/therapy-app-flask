@@ -1,8 +1,10 @@
+import html
 import io
 import re
 
 import pytest
 
+import answers
 import bosluk
 import data_services
 import word_pronunciation
@@ -19,7 +21,6 @@ def client():
         session['user_id'] = 'u1'
         session['access_token'] = 'token-1'
         session['consent_version'] = CONSENT_VERSION
-        session['current_content'] = 'elma'
     return client
 
 
@@ -29,28 +30,30 @@ def test_turkish_lower():
 
 
 def test_failed_recording_is_not_scored(client, monkeypatch):
+    saved = []
+    monkeypatch.setattr(answers, '_save', lambda *args: saved.append(args))
+    monkeypatch.setattr(word_pronunciation, 'tries_today', lambda exercise: 0)
+    monkeypatch.setattr(word_pronunciation, 'get_word_or_sentence', lambda level: 'elma')
     monkeypatch.setattr(word_pronunciation, 'transcribe_audio', lambda audio: None)
-    response = client.post('/word-pronunciation/assess-pronunciation',
-                           data={'audio': (io.BytesIO(b'x'), 'a.webm')})
-    assert response.status_code == 400
-    assert 'score' not in response.get_json()
+    client.get('/word-pronunciation/')
+    response = client.post('/word-pronunciation/answer', data={'audio': (io.BytesIO(b'x'), 'a.webm')})
+    assert response.get_json() == {'is_right': False, 'message': 'Seni duyamadım. Bir daha dene.'}
+    assert not saved
 
 
-@pytest.mark.parametrize('difficulty', ['kolay', 'zor'])
-def test_blank_hides_the_answer_and_keeps_punctuation(client, monkeypatch, difficulty):
+@pytest.mark.parametrize('level', ['kolay', 'zor'])
+def test_blank_hides_the_answer_and_keeps_punctuation(client, monkeypatch, level):
     sentence = 'Ali, "İnek" süt verir.'
     monkeypatch.setattr(bosluk, 'get_random_sentence', lambda d: {'sentence': sentence})
     for _ in range(40):
-        html = client.get(f'/bosluk/?difficulty={difficulty}').get_data(as_text=True)
-        shown = re.search(r'<p class="fs-5 lh-lg">(.*?)</p>', html).group(1).replace('&#34;', '"')
+        page = html.unescape(client.get(f'/bosluk/?level={level}').get_data(as_text=True))
+        before, after = re.search(r'id="sentence">(.*?)<span class="gap".*?</span>(.*?)</p>', page).groups()
         with client.session_transaction() as session:
+            hidden = session['bosluk_right_choice']
             answer = session['item_bosluk']['expected']
-        assert len(shown) == len(sentence)
-        # Every blanked letter must belong to the answer
-        start = turkish_lower(sentence).index(answer)
-        blanks = [i for i, char in enumerate(shown) if char == '_']
-        assert blanks and all(start <= i < start + len(answer) for i in blanks)
-        assert shown.endswith('.')
+        assert turkish_lower(before) + hidden + turkish_lower(after) == turkish_lower(sentence)
+        assert hidden in answer and (level == 'kolay' or hidden == answer)
+        assert f'<button type="button">{hidden}</button>' in page
 
 
 @pytest.mark.parametrize('difficulty, degrees', [('kolay', [1, 2]), ('zor', [3, 4]), (None, None)])

@@ -3,6 +3,17 @@ function showMessage(text) {
     document.getElementById('exercise-message').textContent = text;
 }
 
+function showNoConnection() {
+    showMessage('Bağlantı kurulamadı. Bir daha dene.');
+}
+
+function sendForReply(url, options) {
+    return sendInOrder(url, options).then(function (response) {
+        if (!response.ok) throw new Error(response.status);
+        return response.json();
+    });
+}
+
 // Turns the bottom area green and swaps in the buttons for a right answer
 function showRight(text) {
     showMessage(text);
@@ -33,4 +44,26 @@ if (optionsButton) {
         options.hidden = !options.hidden;
         optionsButton.setAttribute('aria-expanded', String(!options.hidden));
     });
+}
+
+// Going back can show an old item as it was. It no longer matches the login session.
+window.addEventListener('pageshow', function (event) {
+    if (event.persisted) location.reload();
+});
+
+// An open keyboard covers the page on iPhones without making it smaller. This fits the screen
+// into the part that is still visible, so the answer box and buttons sit right above the keyboard.
+const SHORT_SCREEN = 600;
+const visible = window.visualViewport;
+function fitVisiblePart() {
+    // Zooming in also makes the visible part smaller, and must not move anything
+    if (visible.scale > 1.01) return;
+    document.body.style.height = visible.height + 'px';
+    document.body.classList.toggle('is-short', visible.height < SHORT_SCREEN);
+    window.scrollTo(0, 0);
+}
+if (visible) {
+    visible.addEventListener('resize', fitVisiblePart);
+    visible.addEventListener('scroll', fitVisiblePart);
+    fitVisiblePart();
 }

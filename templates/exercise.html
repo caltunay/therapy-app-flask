@@ -4,8 +4,10 @@ middle, and the buttons fixed at the bottom. The home tabs, top bar and footer a
 
 Optional variables:
   item_number, item_count   the progress bars
+  next_url                  the next item
   options                   the large buttons behind Ayar, each with label, url and is_current
 Blocks: heading, stage, buttons, and buttons_after (shown once the answer is right).
+stage_class is-fitted makes the picture shrink so the middle fits without scrolling.
 static/exercise.js shows messages and the right answer.
 #}
 {% extends "layout.html" %}
@@ -36,7 +38,7 @@ static/exercise.js shows messages and the right answer.
 {% endif %}
 
 <main class="exercise-main">
-    <div class="exercise-stage">
+    <div class="exercise-stage {% block stage_class %}{% endblock %}">
         <h1>{% block heading %}{% endblock %}</h1>
         {% block stage %}{% endblock %}
     </div>
@@ -46,7 +48,11 @@ static/exercise.js shows messages and the right answer.
     <div>
         <p class="exercise-message" id="exercise-message" role="status"></p>
         <div class="exercise-buttons" id="buttons">{% block buttons %}{% endblock %}</div>
-        <div class="exercise-buttons" id="buttons-after" hidden>{% block buttons_after %}{% endblock %}</div>
+        <div class="exercise-buttons" id="buttons-after" hidden>
+            {% block buttons_after %}{% if next_url %}
+            <a class="exercise-button is-main" href="{{ next_url }}">{{ 'Sonraki' if item_number < item_count else 'Bitir' }}</a>
+            {% endif %}{% endblock %}
+        </div>
     </div>
 </div>
 <script src="{{ url_for('static', filename='exercise.js') }}"></script>

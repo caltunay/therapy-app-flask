@@ -1,294 +1,46 @@
-{% extends "layout.html" %}
+{% extends "word_exercise.html" %}
 
-{% block title %}Boşluk Doldurmaca{% endblock %}
+{% block heading %}Hangisi uyar?{% endblock %}
 
-{% block content %}
-<div class="row justify-content-center bosluk-game">
-    <div class="col-lg-8 col-xl-6">
-        <!-- Header Card -->
-        <div class="card shadow-sm mb-4 fade-in">
-            <div class="card-body text-center header-bg">
-                <h1 class="card-title mb-0">
-                    <i class="bi bi-pencil-square me-2"></i>Boşluk Doldurmaca
-                </h1>
-            </div>
-        </div>
-        
-        <!-- Difficulty Slider Card -->
-        <div class="card shadow-sm mb-4">
-            <div class="card-body">
-                <div class="row align-items-center">
-                    <div class="col-3 text-center">
-                        <small class="text-muted">Kolay</small>
-                    </div>
-                    <div class="col-6">
-                        <input type="range" min="0" max="1" 
-                               value="{% if difficulty == 'kolay' %}0{% else %}1{% endif %}" 
-                               id="difficulty-slider" class="form-range">
-                    </div>
-                    <div class="col-3 text-center">
-                        <small class="text-muted">Zor</small>
-                    </div>
-                </div>
-                <div class="text-center mt-2">
-                    <span class="badge bg-primary fs-6">{{ difficulty.title() }}</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Sentence Card -->
-        <div class="card shadow-sm mb-4">
-            <div class="card-body">
-                <div class="sentence-container text-center">
-                    <p class="fs-5 lh-lg">{{ sentence }}</p>
-                </div>
-                <input type="hidden" id="original-sentence" value="{{ original_sentence }}">
-            </div>
-        </div>
-
-        <!-- Word Boxes Card -->
-        {% if word_boxes %}
-        <div class="card shadow-sm mb-4">
-            <div class="card-body">
-                <div class="d-flex flex-wrap justify-content-center gap-2">
-                    {% for word in word_boxes %}
-                        <button class="btn btn-outline-primary word-box" 
-                                data-word="{{ word }}">
-                            {% if difficulty == 'zor' %}
-                                {{ word }}
-                            {% else %}
-                                {{ word }}
-                            {% endif %}
-                        </button>
-                    {% endfor %}
-                </div>
-            </div>
-        </div>
-        {% endif %}
-        
-        <!-- Message Area -->
-        <div id="message-area" class="text-center mb-3" style="display: none;">
-            <!-- Messages will be displayed here -->
-        </div>
-        
-        <!-- Navigation Controls -->
-        <div class="text-center mb-4">
-            <button id="next-sentence-btn" class="btn btn-success btn-lg">
-                <i class="bi bi-arrow-right me-1"></i>Sonraki Cümleye Geç
-            </button>
-        </div>
-        
-        <!-- Audio Controls -->
-        <div class="row g-3">
-            <!-- Recording Card -->
-            <div class="col-md-6">
-                <div class="card shadow-sm h-100 audio-control-card">
-                    <div class="card-body text-center">
-                        <button id="record-toggle-btn" class="btn btn-danger mb-2">
-                            <i class="bi bi-record-circle me-1"></i>Telaffuzunu Kaydet
-                        </button>
-                        <audio id="audio-recording" controls class="w-100" style="display:none;"></audio>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Pronunciation Card -->
-            <div class="col-md-6">
-                <div class="card shadow-sm h-100 audio-control-card">
-                    <div class="card-body text-center">
-                        <button id="pronounce-sentence-btn" class="btn btn-info mb-2">
-                            <i class="bi bi-play-circle me-1"></i>Cümleyi Dinle
-                        </button>
-                        <audio id="audio-pronounce-sentence" controls class="w-100" style="display:none;"></audio>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+{% block task %}
+<p class="task-text" id="sentence">{{ before }}<span class="gap" role="img" aria-label="boşluk"></span>{{ after }}</p>
+<div class="text-choices" id="choices">
+    {% for choice in choices %}
+    <button type="button">{{ choice }}</button>
+    {% endfor %}
 </div>
 {% endblock %}
 
+{% block buttons %}
+<a class="exercise-button" href="{{ next_url }}">Geç</a>
+{% endblock %}
+
 {% block scripts %}
+{{ super() }}
 <script>
-    const slider = document.getElementById('difficulty-slider');
-    const label = document.getElementById('difficulty-label');
-    const DIFFICULTY_MAP = ['kolay', 'zor'];
-    const messageArea = document.getElementById('message-area');
-    
-    // Helper function to show/hide message area
-    function showMessage(html) {
-        messageArea.innerHTML = html;
-        messageArea.style.display = 'block';
-    }
-    
-    function hideMessage() {
-        messageArea.innerHTML = '';
-        messageArea.style.display = 'none';
-    }
-    
-    // Make word boxes clickable
-    const wordBoxes = document.querySelectorAll('.word-box');
-    
-    function setBoxesClickable(isClickable) {
-        wordBoxes.forEach(box => {
-            box.style.pointerEvents = isClickable ? '' : 'none';
-        });
-    }
-    
-    wordBoxes.forEach(box => {
-        box.addEventListener('click', function() {
-            // One tap at a time, so each one is counted
-            setBoxesClickable(false);
-            
-            sendInOrder("{{ url_for('bosluk_bp.answer') }}", {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ choice: this.getAttribute('data-word') })
-            })
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error(`HTTP error! status: ${response.status}`);
+    const choices = document.getElementById('choices');
+    choices.addEventListener('click', function (event) {
+        const choice = event.target.closest('button');
+        if (!choice) return;
+        // Each choice counts once, so a double tap is not a second try
+        choice.disabled = true;
+        sendText(choice.textContent)
+            .then(function (reply) {
+                // A tap sent just before the right one was confirmed
+                if (choices.hidden) return;
+                if (!reply.is_right) {
+                    choice.classList.add('is-wrong');
+                    showMessage(reply.message);
+                    return;
                 }
-                return response.json();
+                choices.hidden = true;
+                document.getElementById('sentence').textContent = reply.sentence;
+                showSolved(reply);
             })
-            .then(data => {
-                if (data.is_correct) {
-                    showMessage('<p class="success-message">Tebrikler! Doğru kelimeyi buldunuz.</p>');
-                    this.style.backgroundColor = "#4CAF50";
-                    this.style.color = "white";
-                    
-                    // Update sentence to show the complete word
-                    const originalSentence = document.getElementById('original-sentence').value;
-                    document.querySelector('.sentence-container p').textContent = originalSentence;
-                } else {
-                    showMessage('<p class="error-message">Yanlış cevap. Tekrar deneyin.</p>');
-                    const originalBg = this.style.backgroundColor;
-                    this.style.backgroundColor = "#f44336";
-                    this.style.color = "white";
-                    setTimeout(() => {
-                        this.style.backgroundColor = originalBg;
-                        this.style.color = "black";
-                    }, 500);
-                    setBoxesClickable(true);
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                showMessage('<p class="error-message">Sunucuyla iletişim kurulamadı.</p>');
-                setBoxesClickable(true);
+            .catch(function () {
+                choice.disabled = false;
+                showNoConnection();
             });
-        });
     });
-    
-    slider.oninput = function() {
-        label.textContent = ['Kolay', 'Zor'][this.value];
-    };
-    slider.onchange = function() {
-        const diff = DIFFICULTY_MAP[this.value];
-        const url = new URL(window.location.href);
-        url.searchParams.set('difficulty', diff);
-        window.location.href = url.toString();
-    };
-    document.getElementById('next-sentence-btn').onclick = function() {
-        // Keep current difficulty
-        const diff = DIFFICULTY_MAP[slider.value];
-        const url = new URL(window.location.href);
-        url.searchParams.set('difficulty', diff);
-        url.searchParams.set('next', '1');
-        window.location.href = url.toString();
-    };
-
-    // --- Voice Recording Logic 
-    let mediaRecorder;
-    let audioChunks = [];
-    const recordToggleBtn = document.getElementById('record-toggle-btn');
-    const audioRecording = document.getElementById('audio-recording');
-    let isRecording = false;
-    recordToggleBtn.onclick = async function() {
-        console.log('Record button clicked, isRecording:', isRecording);
-        if (!isRecording) {
-            try {
-                audioChunks = [];
-                console.log('Requesting microphone access...');
-                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                console.log('Microphone access granted');
-                mediaRecorder = new MediaRecorder(stream);
-                mediaRecorder.start();
-                isRecording = true;
-                recordToggleBtn.textContent = "Kaydı Durdur";
-                recordToggleBtn.classList.add("recording");
-                showMessage('<p class="text-info">Kayıt yapılıyor...</p>');
-                
-                mediaRecorder.ondataavailable = e => {
-                    console.log('Audio data available, size:', e.data.size);
-                    audioChunks.push(e.data);
-                };
-                
-                mediaRecorder.onstop = e => {
-                    console.log('Recording stopped');
-                    const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
-                    console.log('Audio blob created, size:', audioBlob.size);
-                    audioRecording.src = URL.createObjectURL(audioBlob);
-                    audioRecording.style.display = 'block';
-                    audioRecording.play();
-                    showMessage('<p class="text-success">Kaydınız oynatılıyor...</p>');
-                    
-                    // Reset button state
-                    isRecording = false;
-                    recordToggleBtn.textContent = "Telaffuzunu Kaydet";
-                    recordToggleBtn.classList.remove("recording");
-                };
-            } catch (error) {
-                console.error('Error accessing microphone:', error);
-                showMessage('<p class="text-danger">Mikrofon erişimi başarısız: ' + error.message + '</p>');
-            }
-        } else {
-            console.log('Stopping recording...');
-            mediaRecorder.stop();
-            isRecording = false;
-            recordToggleBtn.textContent = "Telaffuzunu Kaydet";
-            recordToggleBtn.classList.remove("recording");
-        }
-    };
-
-    // --- Pronounce Sentence 
-    const pronounceSentenceBtn = document.getElementById('pronounce-sentence-btn');
-    const audioPronounceSentence = document.getElementById('audio-pronounce-sentence');
-    const originalSentence = document.getElementById('original-sentence').value;
-    console.log('Original sentence:', originalSentence);
-    
-    pronounceSentenceBtn.onclick = function() {
-        console.log('Pronounce button clicked');
-        // Use the original sentence (not the censored one)
-        // Hearing the whole sentence counts as a hint
-        const listened = sendInOrder("{{ url_for('answers.listened') }}", {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({ exercise: 'bosluk' })
-        }).catch(error => console.error('Error:', error));
-        const url = '/bosluk/pronounce_sentence?sentence=' + encodeURIComponent(originalSentence);
-        console.log('Fetching:', url);
-        
-        listened
-            .then(() => fetch(url))
-            .then(response => {
-                console.log('Response received:', response.status);
-                if (!response.ok) {
-                    throw new Error('Network response was not ok');
-                }
-                return response.blob();
-            })
-            .then(blob => {
-                console.log('Audio blob received, size:', blob.size);
-                const url = URL.createObjectURL(blob);
-                audioPronounceSentence.src = url;
-                audioPronounceSentence.style.display = 'block';
-                audioPronounceSentence.play();
-            })
-            .catch(error => {
-                console.error('Error playing pronunciation:', error);
-                showMessage('<p class="text-danger">Ses oynatılırken bir hata oluştu.</p>');
-            });
-    };
 </script>
 {% endblock %}
