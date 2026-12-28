@@ -53,6 +53,15 @@ def inject_config():
         'should_reset': should_reset
     }
 
+def is_safe_redirect(target):
+    """Allow only paths on this site. Browsers read '\\' as '/' and drop control characters."""
+    return (
+        target.startswith('/')
+        and not target.startswith('//')
+        and '\\' not in target
+        and target.isprintable()
+    )
+
 @app.route('/login', methods=['GET', 'POST'])
 def login():
     if request.method == 'POST':
@@ -74,8 +83,8 @@ def login():
             session['posthog_identify'] = True  # Flag to trigger PostHog identify
             
             # Redirect to original page or home
-            next_page = request.args.get('next')
-            return redirect(next_page or url_for('index'))
+            next_page = request.args.get('next', '')
+            return redirect(next_page if is_safe_redirect(next_page) else url_for('index'))
         else:
             error_msg = result['error']
             if 'Invalid login credentials' in error_msg:
@@ -119,8 +128,8 @@ def signup():
 @login_required
 def logout():
     auth_service.sign_out(session['access_token'])
-    session['posthog_reset'] = True  # Flag to trigger PostHog reset
     session.clear()
+    session['posthog_reset'] = True  # Flag to trigger PostHog reset, set after clear() so it survives
     flash('Başarıyla çıkış yaptınız.', 'success')
     return redirect(url_for('login'))
 
