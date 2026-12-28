@@ -31,3 +31,7 @@ _Avoid_: Almost, partly correct
 **Clue**:
 The short, plain sentence that describes a word the patient has to name. It is the **Item**'s starting text, not a hint.
 _Avoid_: Definition, description, hint
+
+**Family photo**:
+One photo of a person or pet the patient knows, with the name they say out loud and the relation.
+_Avoid_: Family member, picture, contact
