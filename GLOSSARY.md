@@ -21,9 +21,13 @@ One attempt at an **Item**. Several tries can lead to one **Answer**.
 _Avoid_: Guess, attempt
 
 **Right**:
-An **Answer** that matches the expected text exactly. Capital letters, extra spaces and punctuation do not count.
+An **Answer** that exactly matches the expected text, or another word accepted as meaning the same. Capital letters, extra spaces and punctuation do not count.
 _Avoid_: Correct, success
 
 **Close**:
 An **Answer** that is not **Right** but matches at least 75% of the letters.
 _Avoid_: Almost, partly correct
+
+**Clue**:
+The short, plain sentence that describes a word the patient has to name. It is the **Item**'s starting text, not a hint.
+_Avoid_: Definition, description, hint

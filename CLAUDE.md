@@ -12,6 +12,10 @@ Default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-huma
 
 Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
 
+### Ters Sözlük words
+
+Before adding or changing words or clues in Ters Sözlük, read `docs/agents/ters-sozluk-words.md`.
+
 ## Working rules
 
 These override any skill that says otherwise.
