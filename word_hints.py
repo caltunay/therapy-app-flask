@@ -1,6 +1,6 @@
 """Step-by-step hints in the word finding exercises: meaning, first syllable, full word.
 
-The steps are kept with the item on screen, and one button on the page asks for the next.
+The hints are kept with the item on screen, and one button on the page asks for the next.
 See templates/typing_exercise.html and static/word-hints.js for the page.
 """
 from flask import abort, jsonify, request
@@ -30,17 +30,17 @@ def first_syllable(text):
     return word[:second - (2 if opens_with_two else 1)]
 
 
-def hint_steps(word, meaning=None, syllable=None):
+def hints_for(word, meaning=None, syllable=None):
     """The hints for a word, in order.
 
     Leave meaning out when the exercise already shows it. A word that is one syllable long
-    skips that step, because the syllable would already be the full word.
+    skips the second one, because the syllable would already be the full word.
     """
     syllable = syllable or first_syllable(word)
-    steps = [{'kind': 'meaning', 'text': meaning}] if meaning else []
+    hints = [{'kind': 'meaning', 'text': meaning}] if meaning else []
     if syllable != word:
-        steps.append({'kind': 'syllable', 'text': syllable})
-    return steps + [{'kind': 'word', 'text': word}]
+        hints.append({'kind': 'syllable', 'text': syllable})
+    return hints + [{'kind': 'word', 'text': word}]
 
 
 def next_hint(exercise):
@@ -51,11 +51,11 @@ def next_hint(exercise):
 
 def show_hint(exercise):
     """Reply with the hint the page asked for, count it, and say what comes after it"""
-    item, number, step = _asked_step(exercise)
+    item, number, hint = _asked_hint(exercise)
     if is_solved(exercise):
         abort(400)
     count_hints(exercise, number)
-    text = step['text'] + '...' if step['kind'] == 'syllable' else step['text']
+    text = hint['text'] + '...' if hint['kind'] == 'syllable' else hint['text']
     return jsonify({**_offer(item, number), 'text': text, 'next': _offer(item, number + 1)})
 
 
@@ -65,22 +65,22 @@ def read_hint(exercise):
     Does not check that the hint was shown: the page asks for both at once, so the sound can
     start on the tap itself. iPhones block sounds that start later.
     """
-    _, _, step = _asked_step(exercise)
-    return read_aloud(step['text'])
+    _, _, hint = _asked_hint(exercise)
+    return read_aloud(hint['text'])
 
 
-def _asked_step(exercise):
+def _asked_hint(exercise):
     item = current_item(exercise)
     number = request.args.get('number', 0, type=int)
-    steps = item.get('steps', []) if item else []
-    if not 1 <= number <= len(steps):
+    hints = item.get('hint_list', []) if item else []
+    if not 1 <= number <= len(hints):
         abort(400)
-    return item, number, steps[number - 1]
+    return item, number, hints[number - 1]
 
 
 def _offer(item, number):
-    steps = item.get('steps', [])
-    if number > len(steps):
+    hints = item.get('hint_list', [])
+    if number > len(hints):
         return None
-    kind = steps[number - 1]['kind']
+    kind = hints[number - 1]['kind']
     return {'number': number, 'kind': kind, 'name': NAMES[kind]}

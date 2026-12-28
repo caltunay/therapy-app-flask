@@ -35,6 +35,14 @@ function play(url, button) {
     });
 }
 
+// The sound goes on, and another button now stands for it
+function movePlayingMark(from, to) {
+    if (playingButton !== from) return;
+    to.classList.toggle('is-playing', from.classList.contains('is-playing'));
+    from.classList.remove('is-playing');
+    playingButton = to;
+}
+
 player.addEventListener('pause', function () {
     if (playingButton) playingButton.classList.remove('is-playing');
 });

@@ -5,7 +5,7 @@ from auth_service import login_required
 from data_services import get_random_dictionary_entry
 from exercise_run import ExerciseRun
 from read_aloud import read_aloud
-from word_hints import hint_steps, read_hint, show_hint
+from word_hints import hints_for, read_hint, show_hint
 
 reverse_dictionary_bp = Blueprint('reverse_dictionary', __name__, url_prefix='/reverse-dictionary')
 
@@ -25,7 +25,7 @@ def index():
     if not entry:
         return run.unavailable()
     # The clue already gives the meaning, so the hints start at the first syllable
-    run.open_item(entry['word'], steps=hint_steps(entry['word']))
+    run.open_item(entry['word'], hints=hints_for(entry['word']))
     session['reverse_dictionary_clue'] = entry['description_formatted']
     return run.render('reverse_dictionary.html', clue=entry['description_formatted'],
                       is_spoken=level == 'zor')

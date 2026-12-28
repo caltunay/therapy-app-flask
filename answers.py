@@ -48,13 +48,13 @@ def score_text(expected, try_text):
     return score, CLOSE if score >= CLOSE_SCORE else WRONG
 
 
-def start_item(exercise, expected, level=None, asked_for_next=False, data=None, steps=None):
+def start_item(exercise, expected, level=None, asked_for_next=False, data=None, hints=None):
     """Remember the item now on screen.
 
     asked_for_next says the patient left the previous item by asking for another one. Without
     a try, that item is saved as skipped. Changing the level does not count as skipping.
     Some exercises have word and sentence modes instead of levels, and those are saved as the level.
-    steps are the hints on offer, from word_hints.hint_steps.
+    hints are the ones on offer, in order, from word_hints.hints_for.
     """
     level = turkish_lower(level) if level else None
     previous = session.pop(_key(exercise), None)
@@ -71,7 +71,7 @@ def start_item(exercise, expected, level=None, asked_for_next=False, data=None, 
             'try_text': '',
             'tries': 0,
             'hints': 0,
-            'steps': steps or [],
+            'hint_list': hints or [],
         }
 
 

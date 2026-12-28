@@ -155,8 +155,11 @@ def login_required(f):
     def decorated_function(*args, **kwargs):
         if 'user_id' not in session or 'access_token' not in session:
             return redirect_to_login()
+        # The sound of a hint is loaded while the hint is counted. Only one of the two may renew
+        # the login, because a late reply with a new session cookie would undo the other.
+        may_renew = not request.path.endswith('/listen-hint')
         # Only a page can send the patient to the login screen. Requests made by a page carry on.
-        if not auth_service.renew_login() and request.method == 'GET':
+        if may_renew and not auth_service.renew_login() and request.method == 'GET':
             session.clear()
             return redirect_to_login()
         if (session.get('consent_version') != CONSENT_VERSION

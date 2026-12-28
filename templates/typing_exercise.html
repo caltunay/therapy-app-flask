@@ -1,6 +1,6 @@
 {#
 An exercise where the patient types the answer. Set is_sentence for a taller answer box.
-An item opened with hint steps gets the hint button. Its page shows them with hint_list().
+An item opened with hints gets the hint button. Its page shows them with hint_list().
 #}
 {% extends "word_exercise.html" %}
 
@@ -51,6 +51,12 @@ An item opened with hint steps gets the hint button. Its page shows them with hi
         typing.requestSubmit(typing.querySelector('[type=submit]'));
     });
 
+    // The newest hint is the last thing in the middle part
+    function keepHintInView() {
+        const middle = document.querySelector('.exercise-main');
+        if (document.querySelector('.hint')) middle.scrollTop = middle.scrollHeight;
+    }
+
     let isChecking = false;
     typing.addEventListener('submit', function (event) {
         event.preventDefault();
@@ -67,7 +73,7 @@ An item opened with hint steps gets the hint button. Its page shows them with hi
                 if (!reply.is_right) {
                     showMessage(reply.message);
                     // On a small screen the message can push the hint out of view
-                    if (document.getElementById('hints')) keepHintInView();
+                    keepHintInView();
                     return;
                 }
                 typed.blur();

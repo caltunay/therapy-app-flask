@@ -643,11 +643,11 @@
     padding: 4px 8px 4px 14px;
 }
 
-.is-short .hint p {
+.is-short .hint:not(.is-old) p {
     font-size: 1.2rem;
 }
 
-.is-short .hint b {
+.is-short .hint:not(.is-old) b {
     display: inline;
     margin-right: 6px;
     font-size: 1rem;
