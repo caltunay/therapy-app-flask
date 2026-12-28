@@ -12,7 +12,7 @@ AWS_REGION = os.getenv('AWS_REGION')
 AWS_BUCKET = 'therapy-app-s3'
 
 def call_random_picker(function, access_token=None, **params):
-    """Call a Supabase function that returns one random row. Returns None if there is none.
+    """Call a Supabase function that picks one row. Returns None if there is none.
 
     With an access token, the function runs as that patient and can read their answers.
     """

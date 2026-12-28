@@ -50,7 +50,7 @@ The `clue_words` table in Supabase. `next_clue_word` picks the word to show. Bot
 | yağmur | Bulutlardan su olarak yağar. | Gökten düşer. | kar and dolu fit too |
 | ekmek | Fırından alınır, dilimlenip yenir. | Undan yapılır. | many foods fit |
 
-`accepted` example: `doktor` takes `hekim`. Add only words with the same meaning, never a related one (`hemşire`).
+`accepted` example: `doktor` takes `hekim`. Add words with the same meaning, and words people use in daily speech for the very thing in the clue (`cam` for `pencere`, `vapur` for `gemi`). Never add a merely related one (`hemşire`).
 
 ## Levels
 
@@ -74,4 +74,4 @@ These cut-offs are a starting guess. Once **Answers** are saved, move words by h
 5. **Check again.** The owner approved all content in advance on 2026-12-28 and does not review rows, so this check is the last one before patients see them. In a fresh pass, reread every row against the word rules and clue rules. Drop any row you are unsure about.
 6. **Save** the rows that passed with `is_approved` true. Done when the row count matches the number that passed.
 
-Adding words needs no code change. If the list passes 1,000 rows, check that the app does not fetch only the first 1,000: the Supabase API likely caps a request there.
+Adding words needs no code change.

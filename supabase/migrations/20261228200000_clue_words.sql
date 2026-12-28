@@ -20,10 +20,14 @@ comment on column public.clue_words.level is
 
 alter table public.clue_words enable row level security;
 
-create policy "Everyone can read approved words"
+create policy "Logged-in users can read approved words"
 on public.clue_words
 for select
+to authenticated
 using (is_approved);
+
+-- Newer Supabase projects do not give this by themselves
+grant select on public.clue_words to authenticated;
 
 -- The next word for the logged-in patient. Never seen words come first, then the one seen
 -- longest ago, so nothing repeats until the whole list is seen.
@@ -77,3 +81,5 @@ as $$
       , random()
     limit 1
 $$;
+
+grant execute on function public.next_clue_word(boolean, text) to authenticated;
