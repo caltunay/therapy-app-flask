@@ -39,84 +39,51 @@ def get_speech_client():
         _speech_client = speech.SpeechClient()
     return _speech_client
 
-def transcribe_audio(audio_data):
-    """Transcribe audio using Google Speech-to-Text API"""
-    client = get_speech_client()
-    
-    # Configure request for recorded audio
-    audio = speech.RecognitionAudio(content=audio_data)
-    
-    # First try with WEBM_OPUS (common for browser recordings)
-    config = speech.RecognitionConfig(
-        encoding=speech.RecognitionConfig.AudioEncoding.WEBM_OPUS,
-        language_code='tr-TR',  # Turkish
-        enable_automatic_punctuation=True,
-        audio_channel_count=1,
-        enable_word_time_offsets=False
-    )
-    
-    try:
-        # Make request
-        response = client.recognize(config=config, audio=audio)
-        
-        # Extract result
-        if response.results:
-            return response.results[0].alternatives[0].transcript
-        else:
-            # Try fallback configurations
-            return try_fallback_configs(client, audio)
-    except Exception as e:
-        print(f"WEBM_OPUS failed: {e}")
-        # Try fallback configurations
-        return try_fallback_configs(client, audio)
+def detect_encoding(audio_data):
+    """Return the encoding settings for a browser recording, based on its first bytes"""
+    encodings = speech.RecognitionConfig.AudioEncoding
+    if audio_data.startswith(b'\x1aE\xdf\xa3'):
+        return {'encoding': encodings.WEBM_OPUS}
+    if audio_data.startswith(b'OggS'):
+        return {'encoding': encodings.OGG_OPUS, 'sample_rate_hertz': 48000}
+    # WAV files describe themselves
+    return {'encoding': encodings.ENCODING_UNSPECIFIED}
 
-def try_fallback_configs(client, audio):
-    """Try different audio configurations if the first attempt fails"""
-    # Try common configurations for browser audio
-    common_configs = [
-        # Browser MediaRecorder often uses these formats
-        (speech.RecognitionConfig.AudioEncoding.WEBM_OPUS, None),
-        (speech.RecognitionConfig.AudioEncoding.OGG_OPUS, None),
-        (speech.RecognitionConfig.AudioEncoding.LINEAR16, 48000),
-        (speech.RecognitionConfig.AudioEncoding.LINEAR16, 44100),
-        (speech.RecognitionConfig.AudioEncoding.LINEAR16, 16000),
-        (speech.RecognitionConfig.AudioEncoding.LINEAR16, 8000),
-        # Let Google auto-detect
-        (speech.RecognitionConfig.AudioEncoding.ENCODING_UNSPECIFIED, None),
-    ]
-    
-    for encoding, sample_rate in common_configs:
+def transcribe_audio(audio_data):
+    """Transcribe audio using Google Speech-to-Text API. Returns None if no speech is recognised."""
+    client = get_speech_client()
+    audio = speech.RecognitionAudio(content=audio_data)
+    encoding = detect_encoding(audio_data)
+
+    # latest_short is built for single words. The default model often returns nothing for them.
+    # The expected word is not sent as a hint: it would hide pronunciation mistakes.
+    for model in ('latest_short', 'default'):
         try:
-            config_kwargs = {
-                'encoding': encoding,
-                'language_code': 'tr-TR',
-                'enable_automatic_punctuation': True,
-                'audio_channel_count': 1,
-            }
-            
-            # Only set sample_rate_hertz if we have a value
-            if sample_rate:
-                config_kwargs['sample_rate_hertz'] = sample_rate
-                
-            config = speech.RecognitionConfig(**config_kwargs)
+            config = speech.RecognitionConfig(
+                language_code='tr-TR',
+                audio_channel_count=1,
+                model=model,
+                **encoding
+            )
             response = client.recognize(config=config, audio=audio)
-            
             if response.results:
-                print(f"Success with encoding: {encoding.name}, sample rate: {sample_rate}")
+                print(f"Speech recognised with model {model}")
                 return response.results[0].alternatives[0].transcript
-                
+            print(f"No speech recognised with model {model}")
         except Exception as e:
-            print(f"Failed with {encoding.name}, sample rate {sample_rate}: {e}")
-            continue
-    
-    # Nothing was recognised
+            print(f"Speech model {model} failed: {e}")
+
     return None
+
+def normalize(text):
+    """Lowercase and drop punctuation, which cannot be heard"""
+    text = ''.join(char for char in turkish_lower(text) if char.isalnum() or char.isspace())
+    return ' '.join(text.split())
 
 def calculate_pronunciation_score(expected_text, transcribed_text):
     """Calculate pronunciation similarity using Levenshtein distance"""
-    # Normalize texts (lowercase, strip whitespace)
-    expected = turkish_lower(expected_text).strip()
-    transcribed = turkish_lower(transcribed_text).strip()
+    expected = normalize(expected_text)
+    transcribed = normalize(transcribed_text)
     
     # Calculate Levenshtein distance
     distance = levenshtein_distance(expected, transcribed)
