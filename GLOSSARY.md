@@ -1,0 +1,29 @@
+# Turkish aphasia practice app
+
+Speech and memory practice in Turkish for adults with mild to moderate aphasia.
+
+## Language
+
+**Item**:
+One thing the patient is asked to work out, such as a word, a sentence or a **Round**.
+_Avoid_: Question, task
+
+**Round**:
+One full memory game, from seeing the set to finding all of it. A round is one **Item**.
+_Avoid_: Game, session
+
+**Answer**:
+The saved outcome of one **Item**: right, close, wrong or skipped. An item has one answer, however many tries it took.
+_Avoid_: Attempt, guess, engagement
+
+**Try**:
+One attempt at an **Item**. Several tries can lead to one **Answer**.
+_Avoid_: Guess, attempt
+
+**Right**:
+An **Answer** that matches the expected text exactly. Capital letters, extra spaces and punctuation do not count.
+_Avoid_: Correct, success
+
+**Close**:
+An **Answer** that is not **Right** but matches at least 75% of the letters.
+_Avoid_: Almost, partly correct
