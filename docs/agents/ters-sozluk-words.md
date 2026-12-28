@@ -1,6 +1,6 @@
 # Growing the Ters Sözlük word list
 
-Ters Sözlük shows a **Clue** and the patient names the word. This is the handoff for writing the first 300 words, and for adding more later. The decisions come from [Which words belong in Ters Sözlük?](https://github.com/caltunay/therapy-app-flask/issues/9).
+Ters Sözlük shows a **Clue** and the patient names the word. This is the handoff for adding words. The first 419 were written on 2026-12-28. The decisions come from [Which words belong in Ters Sözlük?](https://github.com/caltunay/therapy-app-flask/issues/9).
 
 ## Why a hand-picked list
 
@@ -16,11 +16,11 @@ So every word gets a newly written clue. The old table is a source of candidate 
 
 ## Where the list lives
 
-The table does not exist until the build ticket creates it. Check Supabase first. Proposed shape, open to change by that build:
+The `clue_words` table in Supabase. `next_clue_word` picks the word to show. Both are in `supabase/migrations`, and new words go straight into the table.
 
 | Column | Holds |
 |---|---|
-| `word` | the expected word, lowercase, unique |
+| `word` | the expected word, lowercase, unique. Changing it later makes the word new again for everyone |
 | `clue` | one clue |
 | `accepted` | other words that count as **Right**, may be empty |
 | `level` | 1 easy, 2 medium, 3 hard |
@@ -50,7 +50,7 @@ The table does not exist until the build ticket creates it. Check Supabase first
 | yağmur | Bulutlardan su olarak yağar. | Gökten düşer. | kar and dolu fit too |
 | ekmek | Fırından alınır, dilimlenip yenir. | Undan yapılır. | many foods fit |
 
-`accepted` example: `doktor` takes `hekim`. Add only words with the same meaning, never a related one (`hemşire`).
+`accepted` example: `doktor` takes `hekim`. Add words with the same meaning, and words people use in daily speech for the very thing in the clue (`cam` for `pencere`, `vapur` for `gemi`). Never add a merely related one (`hemşire`).
 
 ## Levels
 
@@ -74,4 +74,4 @@ These cut-offs are a starting guess. Once **Answers** are saved, move words by h
 5. **Check again.** The owner approved all content in advance on 2026-12-28 and does not review rows, so this check is the last one before patients see them. In a fresh pass, reread every row against the word rules and clue rules. Drop any row you are unsure about.
 6. **Save** the rows that passed with `is_approved` true. Done when the row count matches the number that passed.
 
-Adding words needs no code change. If the list passes 1,000 rows, check that the app does not fetch only the first 1,000: the Supabase API likely caps a request there.
+Adding words needs no code change.
