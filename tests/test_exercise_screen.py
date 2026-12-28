@@ -1,0 +1,124 @@
+import re
+
+import pytest
+
+import answers
+import image_memory
+from app import app
+from consent import CONSENT_VERSION
+
+MEMORY_GAMES = ['/memory/', '/image_memory/']
+
+
+@pytest.fixture
+def saved(monkeypatch):
+    """The answers that would be written to Supabase"""
+    rows = []
+    monkeypatch.setattr(answers, '_save', lambda exercise, item: rows.append((exercise, item['result'])))
+    return rows
+
+
+@pytest.fixture
+def client(monkeypatch, saved):
+    entries = iter({'s3_key': f'key{number}', 'tr_word': f'kelime{number}'} for number in range(1000))
+    monkeypatch.setattr(image_memory, 'get_random_entry', lambda: next(entries))
+    monkeypatch.setattr(image_memory, 'get_image_url', lambda key: f'https://example.com/{key}')
+    client = app.test_client()
+    with client.session_transaction() as session:
+        session['user_id'] = 'u1'
+        session['access_token'] = 'token-1'
+        session['consent_version'] = CONSENT_VERSION
+    return client
+
+
+def html_of(client, page):
+    response = client.get(page)
+    assert response.status_code == 200
+    return response.get_data(as_text=True)
+
+
+@pytest.mark.parametrize('page', ['/breathing/', *MEMORY_GAMES, '/memory/play', '/memory/?round=4'])
+def test_exercise_hides_the_tabs_menu_and_footer(client, page):
+    client.get('/memory/')
+    html = html_of(client, page)
+    assert 'class="tabs"' not in html
+    assert 'topbar' not in html
+    assert '<footer' not in html
+    assert '<a href="/egzersizler">Çık</a>' in html
+
+
+@pytest.mark.parametrize('page', MEMORY_GAMES)
+def test_memory_game_waits_for_hazirim(client, page):
+    html = html_of(client, page)
+    assert re.search(rf'href="{page}play">Hazırım</a>', html)
+    assert 'setInterval' not in html and 'setTimeout' not in html
+
+
+@pytest.mark.parametrize('page', MEMORY_GAMES)
+@pytest.mark.parametrize('level, set_size', [('Kolay', 2), ('Orta', 3), ('Zor', 4), ('Cok Zor', 5)])
+def test_level_sets_how_many_to_remember(client, page, level, set_size):
+    client.get(f'{page}?difficulty={level}')
+    html = html_of(client, page + 'play')
+    assert html.count('<div class="cell">?</div>') == set_size
+    assert len(set(re.findall(r'data-key="(.*?)"', html))) == set_size * 2
+
+
+def test_level_stays_for_the_next_round(client):
+    client.get('/memory/?difficulty=Zor')
+    html = html_of(client, '/memory/?round=2')
+    assert re.search(r'difficulty=Zor" aria-current="true">Zor<', html)
+    assert '>Çok Zor<' in html
+
+
+def test_wrong_and_right_taps(client):
+    client.get('/memory/')
+    client.get('/memory/play')
+    with client.session_transaction() as session:
+        first, second = session['original_numbers']
+    wrong = next(number for number in range(101) if number not in (first, second))
+
+    def tap(number):
+        return client.post('/memory/check', data={'key': number}).get_json()
+
+    assert tap(wrong) == {'is_right': False, 'all_found': False, 'place': None}
+    assert tap(second) == {'is_right': True, 'all_found': False, 'place': 1}
+    assert tap(first) == {'is_right': True, 'all_found': True, 'place': 0}
+
+
+@pytest.mark.parametrize('page', MEMORY_GAMES)
+def test_tap_without_a_card_is_refused(client, saved, page):
+    client.get(page)
+    client.get(page + 'play')
+    assert client.post(page + 'check', data={'key': 'x'}).status_code == 400
+    assert not saved
+
+
+@pytest.mark.parametrize('page', MEMORY_GAMES)
+def test_three_rounds_then_done(client, saved, page):
+    exercise = page.strip('/')
+    for number in (1, 2, 3):
+        html = html_of(client, f'{page}?round={number}')
+        assert f'aria-label="{number} / 3"' in html
+        assert ('Bitir' if number == 3 else 'Sonraki') in html
+    assert 'Bitti. Tebrikler!' in html_of(client, f'{page}?round=4')
+    assert saved == [(exercise, 'skipped')] * 3
+    client.get(f'{page}?round=4')
+    assert len(saved) == 3
+
+
+@pytest.mark.parametrize('page', MEMORY_GAMES)
+def test_loading_a_round_again_is_not_a_skip(client, saved, page):
+    client.get(page)
+    client.get(f'{page}?round=2')
+    assert len(saved) == 1
+    client.get(f'{page}?round=2')
+    assert len(saved) == 1
+
+
+@pytest.mark.parametrize('query, seconds', [('', 3), ('?seconds=5', 5), ('?seconds=9', 3), ('?seconds=x', 3)])
+def test_breathing_offers_3_or_5_seconds(client, query, seconds):
+    html = html_of(client, '/breathing/' + query)
+    assert f'const seconds = {seconds};' in html
+    assert re.findall(r'href="/breathing/\?seconds=(\d)"', html) == ['3', '5']
+    assert re.search(rf'seconds={seconds}" aria-current="true"', html)
+    assert 'type="range"' not in html

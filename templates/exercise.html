@@ -1,0 +1,55 @@
+{#
+The frame every exercise shares: Çık, progress and Ayar on top, one thing to work on in the
+middle, and the buttons fixed at the bottom. The home tabs, top bar and footer are left out.
+
+Optional variables:
+  item_number, item_count   the progress bars
+  options                   the large buttons behind Ayar, each with label, url and is_current
+Blocks: question, stage, buttons, and buttons_after (shown once the answer is right).
+static/exercise.js shows messages and the right answer.
+#}
+{% extends "layout.html" %}
+
+{% block body_class %}exercise{% endblock %}
+
+{% block page %}
+<header class="exercise-top">
+    <a href="{{ url_for('exercises') }}">Çık</a>
+    {% if item_count %}
+    <div class="exercise-progress" role="img" aria-label="{{ [item_number, item_count]|min }} / {{ item_count }}">
+        {% for number in range(1, item_count + 1) %}
+        <i class="{% if number < item_number %}is-done{% elif number == item_number %}is-current{% endif %}"></i>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% if options %}
+    <button type="button" id="options-button" aria-expanded="false" aria-controls="options">Ayar</button>
+    {% endif %}
+</header>
+
+{% if options %}
+<nav class="exercise-options" id="options" aria-label="Ayar" hidden>
+    {% for option in options %}
+    <a href="{{ option.url }}" {% if option.is_current %}aria-current="true"{% endif %}>{{ option.label }}</a>
+    {% endfor %}
+</nav>
+{% endif %}
+
+<main class="exercise-main">
+    <div class="exercise-stage">
+        <h1>{% block question %}{% endblock %}</h1>
+        {% block stage %}{% endblock %}
+    </div>
+</main>
+
+<div class="exercise-bottom" id="exercise-bottom">
+    <div>
+        <p class="exercise-message" id="exercise-message" role="status"></p>
+        <div class="exercise-buttons" id="buttons">{% block buttons %}{% endblock %}</div>
+        <div class="exercise-buttons" id="buttons-after" hidden>{% block buttons_after %}{% endblock %}</div>
+    </div>
+</div>
+<script src="{{ url_for('static', filename='exercise.js') }}"></script>
+{% endblock %}
+
+{% block after_page %}{% endblock %}

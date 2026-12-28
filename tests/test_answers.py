@@ -138,7 +138,7 @@ def test_number_round_is_right_only_without_a_wrong_tap(client, saved, wrong_tap
             numbers = session['original_numbers']
         wrong = next(n for n in range(101) if n not in numbers)
         for number in [wrong] * wrong_taps + numbers:
-            client.post('/memory/check', data={'number': number})
+            client.post('/memory/check', data={'key': number})
         assert outcome(only(saved)) == expected
     assert only(saved)['to_be_guessed'] == ', '.join(map(str, numbers))
 
@@ -148,7 +148,7 @@ def test_unfinished_round_does_not_score_full_marks(client, saved):
     client.get('/memory/play')
     with client.session_transaction() as session:
         number = session['original_numbers'][0]
-    client.post('/memory/check', data={'number': number})
+    client.post('/memory/check', data={'key': number})
     assert outcome(only(saved)) == ('wrong', 50, 1, 0, 'kolay')
 
 
@@ -163,18 +163,23 @@ def test_picture_round_saves_words(client, saved):
     client.get('/image_memory/?difficulty=Kolay')
     client.get('/image_memory/play')
     for key in ('key2', 'key0', 'key1'):
-        client.post('/image_memory/check', data={'s3_key': key})
+        client.post('/image_memory/check', data={'key': key})
     row = only(saved)
     assert outcome(row) == ('wrong', 66, 3, 0, 'kolay')
     assert (row['to_be_guessed'], row['user_guess']) == ('masa, kedi', 'elma, masa, kedi')
 
 
-@pytest.mark.parametrize('page', ['/word-guessing/', '/bosluk/', '/memory/', '/image_memory/'])
-def test_asking_for_the_next_page_saves_a_skip(client, saved, page):
+@pytest.mark.parametrize('page, next_page', [
+    ('/word-guessing/', '/word-guessing/?next=1'),
+    ('/bosluk/', '/bosluk/?next=1'),
+    ('/memory/', '/memory/?round=2'),
+    ('/image_memory/', '/image_memory/?round=2'),
+])
+def test_asking_for_the_next_page_saves_a_skip(client, saved, page, next_page):
     client.get(page)
     client.get(page)  # opening the exercise again is not a skip
     assert not saved
-    client.get(page + '?next=1')
+    client.get(next_page)
     row = only(saved)
     assert row['result'] == 'skipped'
     assert (row['user_guess'], row['score'], row['tries']) == ('', 0, 0)

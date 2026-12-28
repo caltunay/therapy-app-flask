@@ -44,12 +44,6 @@ def test_login_page_has_no_tabs():
     assert 'class="tabs"' not in app.test_client().get('/login').get_data(as_text=True)
 
 
-def test_exercise_page_has_tabs_but_no_exercise_menu(client):
-    html = client.get('/breathing/').get_data(as_text=True)
-    assert 'class="tabs"' in html
-    assert 'Ters Sözlük' not in html
-
-
 def test_every_exercise_has_a_tile(client):
     html = client.get('/egzersizler').get_data(as_text=True)
     assert html.count('class="tile"') == len(EXERCISES)
