@@ -1,21 +1,10 @@
 // What the word, sentence and speech exercises share. See templates/word_exercise.html.
-function sendForReply(url, options) {
-    return sendInOrder(url, options).then(function (response) {
-        if (!response.ok) throw new Error(response.status);
-        return response.json();
-    });
-}
-
 function sendText(text) {
     return sendForReply(ANSWER_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: text })
     });
-}
-
-function showNoConnection() {
-    showMessage('Bağlantı kurulamadı. Bir daha dene.');
 }
 
 function showSolved(reply) {

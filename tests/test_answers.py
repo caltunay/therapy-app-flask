@@ -134,7 +134,7 @@ def test_spoken_try_saves_text_and_never_audio(client, saved, monkeypatch):
     assert 'secret-audio' not in str(row)
 
 
-def test_telaffuz_closes_after_40_voice_answers_and_typing_goes_on(client, saved, monkeypatch):
+def test_telaffuz_closes_after_40_voice_tries_and_typing_goes_on(client, saved, monkeypatch):
     heard = []
     monkeypatch.setattr(word_pronunciation, 'transcribe_audio', lambda audio: heard.append(audio) or 'x')
     client.get('/word-pronunciation/')
@@ -151,7 +151,7 @@ def test_telaffuz_closes_after_40_voice_answers_and_typing_goes_on(client, saved
     assert client.post('/pronunciation-game/answer', json={'text': 'x'}).status_code == 200
 
 
-def test_voice_answers_are_counted_from_midnight_in_turkey(client, monkeypatch):
+def test_voice_tries_are_counted_from_midnight_in_turkey(client, monkeypatch):
     asked = []
 
     class Clock(datetime):

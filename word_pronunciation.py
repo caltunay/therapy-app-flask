@@ -13,7 +13,7 @@ word_pronunciation_bp = Blueprint('word_pronunciation', __name__, url_prefix='/w
 
 EXERCISE = 'word_pronunciation'
 # Google charges for each recording. One with no speech in it does not count.
-VOICE_ANSWERS_A_DAY = 40
+VOICE_TRIES_A_DAY = 40
 run = ExerciseRun(EXERCISE, 'word_pronunciation', title='Telaffuz Çalışması',
                   levels={'kelime': 'Kelime', 'cumle': 'Cümle'})
 
@@ -87,7 +87,7 @@ def index():
     level = run.choose_level()
     if run.is_over():
         return run.finish()
-    if tries_today(EXERCISE) >= VOICE_ANSWERS_A_DAY:
+    if tries_today(EXERCISE) >= VOICE_TRIES_A_DAY:
         return render_template('exercise_closed.html', title=run.title, heading='Bugünlük bu kadar',
                                text='Bugün çok konuştun. Telaffuz yarın yine açılacak. '
                                     'Yazarak çalışmaya devam edebilirsin.')
@@ -104,12 +104,12 @@ def answer():
     if 'audio' not in request.files or not current_item(EXERCISE) or is_solved(EXERCISE):
         abort(400)
     used = tries_today(EXERCISE)
-    if used >= VOICE_ANSWERS_A_DAY:
+    if used >= VOICE_TRIES_A_DAY:
         return jsonify({'is_right': False, 'is_closed': True})
     transcript = transcribe_audio(request.files['audio'].read())
     if not transcript:
         return jsonify({'is_right': False, 'message': 'Seni duyamadım. Bir daha dene.'})
-    return reply_to_text(EXERCISE, transcript, is_closed=used + 1 >= VOICE_ANSWERS_A_DAY)
+    return reply_to_text(EXERCISE, transcript, is_closed=used + 1 >= VOICE_TRIES_A_DAY)
 
 @word_pronunciation_bp.route('/listen')
 @login_required

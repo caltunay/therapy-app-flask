@@ -316,7 +316,7 @@
 .is-fitted .task-picture {
     flex: 1 1 0;
     width: 100%;
-    min-height: 100px;
+    min-height: 60px;
     max-height: 420px;
     object-fit: contain;
 }
@@ -438,7 +438,7 @@
     padding: 8px 20px;
 }
 
-/* The question was read before the keyboard opened. Still there for screen readers. */
+/* The heading was read before the keyboard opened. Still there for screen readers. */
 .is-short .is-fitted h1 {
     position: absolute;
     width: 1px;
@@ -448,7 +448,7 @@
 }
 
 .is-short .is-fitted .task-picture {
-    min-height: 70px;
+    min-height: 40px;
 }
 
 .is-short .exercise-bottom {

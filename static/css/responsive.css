@@ -20,8 +20,7 @@
         font-size: 1.8rem;
     }
     
-    .container .row .col-lg-8,
-    .container .row .col-xl-6 {
+    .container .row .col-lg-8 {
         padding: 0.8rem;
         border-radius: 15px;
     }
@@ -42,8 +41,7 @@
         font-size: 1.5rem;
     }
     
-    .container .row .col-lg-8,
-    .container .row .col-xl-6 {
+    .container .row .col-lg-8 {
         padding: 0.5rem;
         border-radius: 12px;
     }

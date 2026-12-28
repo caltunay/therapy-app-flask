@@ -1,8 +1,7 @@
 /* Layout styles for Therapy App */
 
 /* Main layout containers */
-.container .row .col-lg-8,
-.container .row .col-xl-6 {
+.container .row .col-lg-8 {
     background: rgba(239, 246, 255, 0.6);
     border-radius: 20px;
     padding: 1rem;
@@ -27,8 +26,7 @@ footer a:hover {
     transform: translateY(-1px);
     color: #ffffff !important;
 }
-.container .row .col-lg-8,
-.container .row .col-xl-6 {
+.container .row .col-lg-8 {
     background: rgba(239, 246, 255, 0.6);
     border-radius: 20px;
     padding: 1rem;

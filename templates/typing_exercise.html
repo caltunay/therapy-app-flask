@@ -38,6 +38,12 @@ and is_sentence for a taller answer box.
         typing.requestSubmit(typing.querySelector('[type=submit]'));
     });
 
+    // On a small screen the message can push the hint out of view
+    function keepLettersInView() {
+        const letters = document.getElementById('letters');
+        if (letters) letters.scrollIntoView({ block: 'nearest' });
+    }
+
     let isChecking = false;
     typing.addEventListener('submit', function (event) {
         event.preventDefault();
@@ -53,6 +59,7 @@ and is_sentence for a taller answer box.
             .then(function (reply) {
                 if (!reply.is_right) {
                     showMessage(reply.message);
+                    keepLettersInView();
                     return;
                 }
                 typed.blur();
@@ -65,11 +72,16 @@ and is_sentence for a taller answer box.
     {% if has_hints %}
     const hintButton = document.getElementById('hint-button');
     hintButton.addEventListener('click', function () {
+        // The try on its way may be right, and then there is nothing left to hint at
+        if (isChecking) return;
         sendForReply({{ url_for(request.blueprint ~ '.hint') | tojson }}, { method: 'POST' })
             .then(function (reply) {
                 const letters = document.getElementById('letters');
                 letters.textContent = reply.letters;
+                // The right answer was sent while the hint was on its way
+                if (typing.closest('[hidden]')) return;
                 letters.hidden = false;
+                keepLettersInView();
                 hintButton.hidden = !reply.has_more;
             })
             .catch(showNoConnection);

@@ -105,7 +105,7 @@ def reply_to_text(exercise, try_text, **extra):
 
 def record_choice(exercise, try_text, is_right):
     """Save a tap where one choice is right"""
-    item = session.get(_key(exercise))
+    item = current_item(exercise)
     _record_try(exercise, item, try_text, 100 if is_right else 0, RIGHT if is_right else WRONG)
 
 
@@ -114,7 +114,7 @@ def record_round_tap(exercise, try_text, is_right, all_found, set_size):
 
     The score is the share of right taps, and items not found yet count against it.
     """
-    item = session.get(_key(exercise))
+    item = current_item(exercise)
     if not item:
         return
     right_taps = item.get('right_taps', 0) + int(is_right)
@@ -127,7 +127,7 @@ def record_round_tap(exercise, try_text, is_right, all_found, set_size):
 
 def record_hint(exercise):
     """Count a hint on the item now on screen. Hints after the right answer do not count."""
-    item = session.get(_key(exercise))
+    item = current_item(exercise)
     if not item or item['result'] == RIGHT:
         return
     item['hints'] += 1

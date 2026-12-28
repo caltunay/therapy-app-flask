@@ -154,7 +154,7 @@ def test_breathing_offers_3_or_5_seconds(client, query, seconds):
 
 
 @pytest.mark.parametrize('page, labels', WORD_EXERCISES.items())
-def test_modes_are_two_buttons_behind_ayar(client, page, labels):
+def test_levels_are_two_buttons_behind_ayar(client, page, labels):
     html = html_of(client, page)
     options = re.search(r'<nav class="exercise-options".*?</nav>', html, re.S)
     assert re.findall(r'>([^<>]+)</a>', options.group()) == labels if labels else not options

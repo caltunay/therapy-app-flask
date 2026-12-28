@@ -29,10 +29,6 @@ new for each item, so the browser cannot replay an old one.
 </div>
 {% endblock %}
 
-{% block buttons_after %}
-<a class="exercise-button is-main" href="{{ next_url }}">{{ 'Sonraki' if item_number < item_count else 'Bitir' }}</a>
-{% endblock %}
-
 {% block scripts %}
 <script>
     const ANSWER_URL = {{ url_for(request.blueprint ~ '.answer') | tojson }};

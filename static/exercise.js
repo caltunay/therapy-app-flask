@@ -3,6 +3,17 @@ function showMessage(text) {
     document.getElementById('exercise-message').textContent = text;
 }
 
+function showNoConnection() {
+    showMessage('Bağlantı kurulamadı. Bir daha dene.');
+}
+
+function sendForReply(url, options) {
+    return sendInOrder(url, options).then(function (response) {
+        if (!response.ok) throw new Error(response.status);
+        return response.json();
+    });
+}
+
 // Turns the bottom area green and swaps in the buttons for a right answer
 function showRight(text) {
     showMessage(text);
@@ -42,7 +53,7 @@ window.addEventListener('pageshow', function (event) {
 
 // An open keyboard covers the page on iPhones without making it smaller. This fits the screen
 // into the part that is still visible, so the answer box and buttons sit right above the keyboard.
-const SHORT_SCREEN = 540;
+const SHORT_SCREEN = 600;
 const visible = window.visualViewport;
 function fitVisiblePart() {
     // Zooming in also makes the visible part smaller, and must not move anything
