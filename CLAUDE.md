@@ -11,3 +11,18 @@ Default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-huma
 ### Domain docs
 
 Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+## Working rules
+
+These override any skill that says otherwise.
+
+### Subagents
+
+Do all work inline in the main session. Code review is the only task that uses a subagent.
+
+### Merging
+
+When a ticket is done and its tests pass, decide if it needs a human test: something only a person can check, such as how a screen looks, audio, or a real login or email.
+
+- **No human test needed**: merge the PR and close the ticket without asking.
+- **Human test needed**: leave the PR open and tell the user exactly what to test.
