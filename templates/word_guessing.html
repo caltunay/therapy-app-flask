@@ -238,14 +238,21 @@
 
     // Next button functionality
     nextBtn.addEventListener('click', function() {
-        window.location.reload();
+        window.location.href = "{{ url_for('word_guessing.index', next=1) }}";
     });
 
     // Pronunciation button functionality
     pronounceBtn.addEventListener('click', function() {
         // Add cache-busting parameter to ensure fresh audio
         const timestamp = new Date().getTime();
-        fetch(`/word-guessing/pronounce?t=${timestamp}`)
+        // Hearing the word counts as a hint
+        fetch("{{ url_for('answers.listened') }}", {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ exercise: 'word_guessing' })
+        })
+            .catch(error => console.error('Error:', error))
+            .then(() => fetch(`/word-guessing/pronounce?t=${timestamp}`))
             .then(response => response.blob())  
             .then(blob => {
                 const url = URL.createObjectURL(blob);

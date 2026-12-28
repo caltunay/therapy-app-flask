@@ -1,10 +1,24 @@
 from supabase import create_client, Client, ClientOptions
 from dotenv import load_dotenv
+import base64
+import json
 import os
-from flask import session
+import time
+from flask import redirect, request, session, url_for
 from functools import wraps
 
 load_dotenv()
+
+# Renew the access token this long before it ends, so it cannot end in the middle of a request
+TOKEN_MARGIN_SECONDS = 60
+
+def token_expiry(access_token):
+    """Return when an access token ends, in seconds since 1970, or None if it does not say"""
+    try:
+        payload = access_token.split('.')[1]
+        return json.loads(base64.urlsafe_b64decode(payload + '=' * (-len(payload) % 4)))['exp']
+    except (IndexError, KeyError, TypeError, ValueError):
+        return None
 
 class AuthService:
     def __init__(self):
@@ -42,12 +56,32 @@ class AuthService:
             return {"success": False, "error": str(e)}
     
     def sign_out(self, access_token: str) -> dict:
-        """Sign out the user who owns this access token"""
+        """Sign out this device only. A family can share one account on several devices."""
         try:
-            response = self._client().auth.admin.sign_out(access_token)
+            response = self._client().auth.admin.sign_out(access_token, 'local')
             return {"success": True, "data": response}
         except Exception as e:
             return {"success": False, "error": str(e)}
+    
+    def renew_login(self) -> bool:
+        """Swap an old access token for a new one. Tokens end after about an hour.
+
+        Returns False only when the login is really over, so a network fault logs nobody out.
+        """
+        expiry = token_expiry(session['access_token'])
+        if expiry is None or expiry - time.time() > TOKEN_MARGIN_SECONDS:
+            return True
+        refresh_token = session.get('refresh_token')
+        if not refresh_token:
+            return False
+        try:
+            new_session = self._client().auth.refresh_session(refresh_token).session
+        except Exception as e:
+            print(f"Login renewal failed: {type(e).__name__}")
+            return getattr(e, 'status', None) not in (400, 401, 403)
+        session['access_token'] = new_session.access_token
+        session['refresh_token'] = new_session.refresh_token
+        return True
     
     def get_user(self, access_token: str) -> dict:
         """Get current user info"""
@@ -92,14 +126,20 @@ class AuthService:
 # Initialize auth service
 auth_service = AuthService()
 
+def redirect_to_login():
+    # Relative path, because login() rejects absolute URLs
+    next_page = request.full_path if request.query_string else request.path
+    return redirect(url_for('login', next=next_page))
+
 def login_required(f):
     """Decorator to require login for routes"""
     @wraps(f)
     def decorated_function(*args, **kwargs):
         if 'user_id' not in session or 'access_token' not in session:
-            from flask import redirect, url_for, request
-            # Relative path, because login() rejects absolute URLs
-            next_page = request.full_path if request.query_string else request.path
-            return redirect(url_for('login', next=next_page))
+            return redirect_to_login()
+        # Only a page can send the patient to the login screen. Requests made by a page carry on.
+        if not auth_service.renew_login() and request.method == 'GET':
+            session.clear()
+            return redirect_to_login()
         return f(*args, **kwargs)
     return decorated_function

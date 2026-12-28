@@ -7,6 +7,7 @@ from io import BytesIO
 from Levenshtein import distance as levenshtein_distance
 
 # Import the blueprints and services
+from answers import answers_bp
 from breathing import breathing_bp
 from bosluk import bosluk_bp
 from memory import memory_bp
@@ -27,6 +28,7 @@ app = Flask(__name__)
 app.secret_key = os.getenv('SESSION_SECRET_KEY')
 
 # Register the blueprints
+app.register_blueprint(answers_bp)
 app.register_blueprint(breathing_bp)
 app.register_blueprint(bosluk_bp)
 app.register_blueprint(memory_bp)
@@ -79,6 +81,7 @@ def login():
             user_data = result['data']
             session['user_id'] = user_data.user.id
             session['access_token'] = user_data.session.access_token
+            session['refresh_token'] = user_data.session.refresh_token
             session['user_email'] = user_data.user.email
             session['posthog_identify'] = True  # Flag to trigger PostHog identify
             

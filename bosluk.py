@@ -3,6 +3,7 @@ import random
 from data_services import get_random_sentence
 from gtts import gTTS
 from io import BytesIO
+from answers import record_choice, start_item
 from auth_service import login_required
 from text_utils import turkish_lower
 
@@ -43,9 +44,12 @@ def index():
     main_idx = hide_indices[0]
     hidden_word = words[0] if words else ''
     original_sentence = main_sentence  # Save the original, uncensored sentence
+    start_item('bosluk', hidden_word, difficulty, asked_for_next='next' in request.args,
+               data={'sentence': main_sentence})
 
     if difficulty == 'zor':
         # Zor: hide the whole word in the sentence and show whole words in boxes
+        session['bosluk_right_choice'] = hidden_word
         if hidden_word:
             main_words[main_idx] = blank_word(main_words[main_idx], '_' * len(hidden_word))
         censored_sentence = ' '.join(main_words)
@@ -65,6 +69,8 @@ def index():
                 censored = word[:half] + '_' * (len(word) - half)
             main_words[main_idx] = blank_word(main_words[main_idx], censored)
         censored_sentence = ' '.join(main_words)
+        half = len(hidden_word) // 2
+        session['bosluk_right_choice'] = hidden_word[:half] if hide_first_half else hidden_word[half:]
         # Prepare word halves for word boxes based on what was hidden
         word_halves = []
         for w in words:
@@ -81,56 +87,17 @@ def index():
         random.shuffle(word_boxes)
         return render_template('bosluk.html', sentence=censored_sentence, difficulty=difficulty, word_boxes=word_boxes, hidden_word=hidden_word, original_word=hidden_word, original_sentence=original_sentence, hide_first_half=hide_first_half)
 
-@bosluk_bp.route('/guess', methods=['POST'])
+@bosluk_bp.route('/answer', methods=['POST'])
 @login_required
-def guess():
-    data = request.get_json()
-    idx = int(data.get('index'))
-    letter = data.get('letter', '').strip()
-    hide_word = session.get('bosluk_hide_word', '')
-    revealed_indices = session.get('bosluk_revealed_indices', [])
-    if idx < 0 or idx >= len(hide_word):
-        return jsonify({'success': False})
-    if turkish_lower(hide_word[idx]) == turkish_lower(letter):
-        if idx not in revealed_indices:
-            revealed_indices.append(idx)
-            session['bosluk_revealed_indices'] = revealed_indices
-            # Build censored word
-            censored_word = ''.join(
-                hide_word[i] if i in revealed_indices else '_' for i in range(len(hide_word))
-            )
-            # Replace in sentence
-            char_idx = session.get('bosluk_hide_word_start', 0)
-            sentence = session.get('bosluk_sentence', '')
-            censored_sentence = sentence[:char_idx] + censored_word + sentence[char_idx+len(hide_word):]
-            session['bosluk_censored'] = censored_sentence
-            session.modified = True
-        return jsonify({'success': True, 'censored': session['bosluk_censored']})
-    else:
-        return jsonify({'success': False})
-
-@bosluk_bp.route('/multi')
-@login_required
-def multi():
-    difficulty = request.args.get('difficulty', 'kolay')
-    # Get the main sentence and 4 more
-    items = [get_random_sentence(difficulty) for _ in range(5)]
-    sentences = [item.get('sentence', '') if item else '' for item in items]
-    words = []
-    hide_indices = []
-    for s in sentences:
-        word, position = pick_word(s)
-        words.append(turkish_lower(word))
-        hide_indices.append(position)
-    # For the first sentence, hide the word
-    main_sentence = sentences[0]
-    main_words = main_sentence.split()
-    main_idx = hide_indices[0]
-    if words[0]:
-        main_words[main_idx] = blank_word(main_words[main_idx], '_' * len(words[0]))
-    censored_sentence = ' '.join(main_words)
-    # Pass all words to template
-    return render_template('bosluk.html', sentence=censored_sentence, difficulty=difficulty, word_boxes=words)
+def answer():
+    """Check and save the tapped word box"""
+    choice = (request.get_json(silent=True) or {}).get('choice')
+    right_choice = session.get('bosluk_right_choice')
+    if not choice or not right_choice:
+        return jsonify({'error': 'Karşılaştırılacak kelime yok'}), 400
+    is_right = choice == right_choice
+    record_choice('bosluk', choice, is_right)
+    return jsonify({'is_correct': is_right})
 
 @bosluk_bp.route('/pronounce_sentence')
 @login_required

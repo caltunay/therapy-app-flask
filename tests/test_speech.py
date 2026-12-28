@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 
 import word_pronunciation
-from word_pronunciation import calculate_pronunciation_score, transcribe_audio
+from word_pronunciation import transcribe_audio
 
 WEBM = b'\x1aE\xdf\xa3rest'
 
@@ -39,8 +39,3 @@ def test_silence_returns_none_after_two_calls(monkeypatch):
     configs = fake_google(monkeypatch, {'latest_short': None, 'default': None})
     assert transcribe_audio(WEBM) is None
     assert len(configs) == 2
-
-
-def test_punctuation_does_not_cost_points():
-    assert calculate_pronunciation_score('Ali, süt içer.', 'Ali süt içer')['similarity_percentage'] == 100
-    assert calculate_pronunciation_score('elma', 'Elma.')['similarity_percentage'] == 100

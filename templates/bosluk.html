@@ -114,7 +114,6 @@
     const label = document.getElementById('difficulty-label');
     const DIFFICULTY_MAP = ['kolay', 'zor'];
     const messageArea = document.getElementById('message-area');
-    const hiddenWord = "{{ original_word }}";
     
     // Helper function to show/hide message area
     function showMessage(html) {
@@ -128,24 +127,39 @@
     }
     
     // Make word boxes clickable
-    document.querySelectorAll('.word-box').forEach(box => {
+    const wordBoxes = document.querySelectorAll('.word-box');
+    
+    function setBoxesClickable(isClickable) {
+        wordBoxes.forEach(box => {
+            box.style.pointerEvents = isClickable ? '' : 'none';
+        });
+    }
+    
+    wordBoxes.forEach(box => {
         box.addEventListener('click', function() {
-            const selectedWord = this.getAttribute('data-word');
-            const sentenceElement = document.querySelector('.sentence-container p');
+            // One tap at a time, so each one is counted
+            setBoxesClickable(false);
             
-            if ("{{ difficulty }}" === "zor") {
-                if (selectedWord === hiddenWord) {
+            fetch("{{ url_for('bosluk_bp.answer') }}", {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ choice: this.getAttribute('data-word') })
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                if (data.is_correct) {
                     showMessage('<p class="success-message">Tebrikler! Doğru kelimeyi buldunuz.</p>');
                     this.style.backgroundColor = "#4CAF50";
                     this.style.color = "white";
                     
                     // Update sentence to show the complete word
                     const originalSentence = document.getElementById('original-sentence').value;
-                    sentenceElement.textContent = originalSentence;
-                    
-                    document.querySelectorAll('.word-box').forEach(b => {
-                        b.style.pointerEvents = "none";
-                    });
+                    document.querySelector('.sentence-container p').textContent = originalSentence;
                 } else {
                     showMessage('<p class="error-message">Yanlış cevap. Tekrar deneyin.</p>');
                     const originalBg = this.style.backgroundColor;
@@ -155,36 +169,14 @@
                         this.style.backgroundColor = originalBg;
                         this.style.color = "black";
                     }, 500);
+                    setBoxesClickable(true);
                 }
-            } else {
-                // Kolay mode: check if selected box matches the correct half of original word
-                const originalWord = "{{ original_word }}";
-                const hideFirstHalf = "{{ hide_first_half }}" === "True";
-                const half = Math.floor(originalWord.length / 2);
-                const correctHalf = hideFirstHalf ? originalWord.substring(0, half) : originalWord.substring(half);
-                if (selectedWord === correctHalf) {
-                    showMessage('<p class="success-message">Tebrikler! Doğru kelimeyi buldunuz.</p>');
-                    this.style.backgroundColor = "#4CAF50";
-                    this.style.color = "white";
-                    
-                    // Update sentence to show the complete word
-                    const originalSentence = document.getElementById('original-sentence').value;
-                    sentenceElement.textContent = originalSentence;
-                    
-                    document.querySelectorAll('.word-box').forEach(b => {
-                        b.style.pointerEvents = "none";
-                    });
-                } else {
-                    showMessage('<p class="error-message">Yanlış cevap. Tekrar deneyin.</p>');
-                    const originalBg = this.style.backgroundColor;
-                    this.style.backgroundColor = "#f44336";
-                    this.style.color = "white";
-                    setTimeout(() => {
-                        this.style.backgroundColor = originalBg;
-                        this.style.color = "black";
-                    }, 500);
-                }
-            }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showMessage('<p class="error-message">Sunucuyla iletişim kurulamadı.</p>');
+                setBoxesClickable(true);
+            });
         });
     });
     
@@ -202,6 +194,7 @@
         const diff = DIFFICULTY_MAP[slider.value];
         const url = new URL(window.location.href);
         url.searchParams.set('difficulty', diff);
+        url.searchParams.set('next', '1');
         window.location.href = url.toString();
     };
 
@@ -267,10 +260,17 @@
     pronounceSentenceBtn.onclick = function() {
         console.log('Pronounce button clicked');
         // Use the original sentence (not the censored one)
+        // Hearing the whole sentence counts as a hint
+        const listened = fetch("{{ url_for('answers.listened') }}", {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ exercise: 'bosluk' })
+        }).catch(error => console.error('Error:', error));
         const url = '/bosluk/pronounce_sentence?sentence=' + encodeURIComponent(originalSentence);
         console.log('Fetching:', url);
         
-        fetch(url)
+        listened
+            .then(() => fetch(url))
             .then(response => {
                 console.log('Response received:', response.status);
                 if (!response.ok) {

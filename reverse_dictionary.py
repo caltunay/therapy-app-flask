@@ -1,75 +1,21 @@
 from flask import Blueprint, render_template, request, session, jsonify, send_file
-import os
 import random
-import requests
 from gtts import gTTS
 from io import BytesIO
-from Levenshtein import distance as levenshtein_distance
+from answers import RIGHT, feedback, record_hint, record_text, start_item
 from auth_service import login_required
+from data_services import get_random_dictionary_entry
 from text_utils import turkish_lower
 
 # Create blueprint
 reverse_dictionary_bp = Blueprint('reverse_dictionary', __name__, url_prefix='/reverse-dictionary')
-
-# Get environment variables for Supabase
-SUPABASE_ANON_PUBLIC_KEY = os.getenv('SUPABASE_ANON_PUBLIC_KEY')
-SUPABASE_PROJECT_URL = os.getenv('SUPABASE_PROJECT_URL')
-DICTIONARY_TABLE = 'turkish-dictionary'
-
-def get_random_dictionary_entry():
-    """Get a random entry from the turkish-dictionary table"""
-    headers = {
-        "apikey": SUPABASE_ANON_PUBLIC_KEY,
-        "Authorization": f"Bearer {SUPABASE_ANON_PUBLIC_KEY}"
-    }
-
-    response = requests.get(
-        f"{SUPABASE_PROJECT_URL}/rest/v1/{DICTIONARY_TABLE}?select=word,description_formatted",
-        headers=headers
-    )
-
-    if response.status_code != 200:
-        return None
-
-    data = response.json()
-    if not data:
-        return None
-
-    return random.choice(data)
-
-def calculate_guess_score(expected_word, user_guess):
-    """Calculate similarity score using Levenshtein distance"""
-    if not expected_word or not user_guess:
-        return {
-            'levenshtein_distance': float('inf'),
-            'similarity_percentage': 0
-        }
-    
-    # Normalize strings for comparison
-    expected_normalized = turkish_lower(expected_word).strip()
-    guess_normalized = turkish_lower(user_guess).strip()
-    
-    # Calculate Levenshtein distance
-    distance = levenshtein_distance(expected_normalized, guess_normalized)
-    
-    # Calculate similarity percentage
-    max_length = max(len(expected_normalized), len(guess_normalized))
-    if max_length == 0:
-        similarity_percentage = 100
-    else:
-        similarity_percentage = ((max_length - distance) / max_length) * 100
-    
-    return {
-        'levenshtein_distance': distance,
-        'similarity_percentage': max(0, similarity_percentage)
-    }
 
 @reverse_dictionary_bp.route('/')
 @login_required
 def index():
     """Main reverse dictionary page"""
     # Get mode from query parameters (default to 'kolay')
-    mode = request.args.get('mode', 'kolay')
+    mode = 'zor' if request.args.get('mode') == 'zor' else 'kolay'
     
     # Get random dictionary entry
     dict_entry = get_random_dictionary_entry()
@@ -79,6 +25,8 @@ def index():
     else:
         description = 'Tanım bulunamadı'
         word = ''
+    
+    start_item('reverse_dictionary', word, mode)
     
     # If session already has this word, use existing revealed indices
     if session.get('reverse_dictionary_word') == word:
@@ -113,7 +61,7 @@ def index():
 def get_new_content():
     """Get new random dictionary entry"""
     data = request.json or {}
-    mode = data.get('mode', 'kolay')
+    mode = 'zor' if data.get('mode') == 'zor' else 'kolay'
     
     # Get new dictionary entry
     dict_entry = get_random_dictionary_entry()
@@ -123,6 +71,8 @@ def get_new_content():
     else:
         description = 'Tanım bulunamadı'
         word = ''
+    
+    start_item('reverse_dictionary', word, mode, asked_for_next=True)
     
     # Reset revealed indices for new word
     revealed_indices = []
@@ -181,6 +131,7 @@ def hint():
         idx = random.choice(unrevealed)
         revealed_indices.append(idx)
         session['reverse_dictionary_revealed_indices'] = revealed_indices
+        record_hint('reverse_dictionary')
     
     # Build censored string with the updated revealed indices
     censored = ''
@@ -222,6 +173,8 @@ def character_guess():
             
             session['reverse_dictionary_censored'] = censored
             session.modified = True
+            if '_' not in censored:
+                record_text('reverse_dictionary', word, word)
         return jsonify({'success': True, 'censored': session['reverse_dictionary_censored']})
     else:
         return jsonify({'success': False})
@@ -243,29 +196,10 @@ def guess():
         if not user_guess:
             return jsonify({'error': 'Lütfen bir tahmin girin'}), 400
         
-        # Calculate similarity score
-        score_data = calculate_guess_score(correct_word, user_guess)
-        score = score_data['similarity_percentage']
+        score, result = record_text('reverse_dictionary', correct_word, user_guess)
+        is_correct = result == RIGHT
         
-        # Determine accuracy level and message
-        if score >= 90:
-            accuracy_level = "Mükemmel"
-            message = "🎉 Harika! Doğru cevap!"
-            is_correct = True
-        elif score >= 75:
-            accuracy_level = "İyi"
-            message = "👍 Çok yakın! Güzel tahmin!"
-            is_correct = True
-        elif score >= 60:
-            accuracy_level = "Güzel"
-            message = "👌 Güzel! Doğru yoldasınız!"
-            is_correct = False
-        else:
-            accuracy_level = "Devam edin"
-            message = "💪 Harika bir başlangıç! Tekrar deneyin!"
-            is_correct = False
-        
-        # If correct enough, reveal the whole word
+        # If right, reveal the whole word
         if is_correct:
             session['reverse_dictionary_revealed_indices'] = list(range(len(correct_word)))
             session['reverse_dictionary_censored'] = correct_word
@@ -274,11 +208,10 @@ def guess():
             'user_guess': user_guess,
             'correct_answer': correct_word,
             'score': score,
-            'accuracy_level': accuracy_level,
-            'message': message,
+            'result': result,
+            'message': feedback(score, result),
             'is_correct': is_correct,
-            'censored': session.get('reverse_dictionary_censored', correct_word) if is_correct else session.get('reverse_dictionary_censored', ''),
-            'levenshtein_distance': score_data['levenshtein_distance']
+            'censored': session.get('reverse_dictionary_censored', correct_word) if is_correct else session.get('reverse_dictionary_censored', '')
         })
         
     except Exception as e:

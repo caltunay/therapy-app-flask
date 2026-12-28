@@ -1,6 +1,7 @@
 from flask import Blueprint, render_template, session, request, jsonify, redirect, url_for
 import random
 from data_services import get_random_entry, get_image_url
+from answers import record_round_tap, start_item
 from auth_service import login_required
 
 image_memory_bp = Blueprint('image_memory_bp', __name__, url_prefix='/image_memory')
@@ -45,6 +46,8 @@ def index():
     
     # Store original images in session
     session['original_images'] = original_images
+    start_item('image_memory', ', '.join(image['tr_word'] for image in original_images), difficulty,
+               asked_for_next='next' in request.args)
     
     return render_template('image_memory.html', 
                           images=original_images, 
@@ -86,6 +89,8 @@ def play():
     # Shuffle the images
     random.shuffle(all_images)
     
+    session['image_choices'] = {image['s3_key']: image['tr_word'] for image in all_images}
+    
     # Reset found images for this session
     session['found_images'] = []
     
@@ -124,6 +129,9 @@ def check():
     # Check if all images have been found
     original_s3_keys = [img['s3_key'] for img in original_images]
     all_found = set(session['found_images']) == set(original_s3_keys)
+    tapped_word = session.get('image_choices', {}).get(selected_s3_key)
+    if tapped_word:
+        record_round_tap('image_memory', tapped_word, is_correct, all_found)
     
     return jsonify({
         'valid': True,

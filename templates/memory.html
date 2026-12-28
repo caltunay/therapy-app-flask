@@ -127,7 +127,7 @@
     const SCRIPT_URL_PLAY = "{{ url_for('memory_bp.play') }}";
     const SCRIPT_URL_CHECK = "{{ url_for('memory_bp.check') }}";
     const SCRIPT_URL_INDEX_BASE = "{{ url_for('memory_bp.index') }}"; // Base URL for index page (without difficulty)
-    const SCRIPT_URL_REFRESH = "{{ url_for('memory_bp.index', difficulty=current_difficulty) }}"; // URL for refreshing with current difficulty
+    const SCRIPT_URL_REFRESH = "{{ url_for('memory_bp.index', difficulty=current_difficulty, next=1) }}"; // URL for refreshing with current difficulty
 
     // Fix: Ensure proper JSON formatting for SCRIPT_DIFFICULTIES
     const SCRIPT_DIFFICULTIES = JSON.parse('{{ difficulties | tojson | safe }}');
@@ -195,18 +195,23 @@
                 revealedStates = new Array(SCRIPT_ORIGINAL_NUMBERS.length).fill(false);
             }
 
+            // Taps are sent one after another, so two quick ones cannot overwrite each other
+            let lastTap = Promise.resolve();
             const choiceBoxes = document.querySelectorAll('.choice');
             choiceBoxes.forEach(box => {
                 box.addEventListener('click', function() {
                     const number = this.dataset.number;
 
-                    fetch(SCRIPT_URL_CHECK, {
+                    // A box counts once, so a double tap is not a second try
+                    this.style.pointerEvents = 'none';
+
+                    lastTap = lastTap.then(() => fetch(SCRIPT_URL_CHECK, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/x-www-form-urlencoded',
                         },
                         body: 'number=' + number
-                    })
+                    }))
                     .then(response => response.json())
                     .then(data => {
                         console.log("Response from server:", data);
@@ -252,7 +257,6 @@
                             } else {
                                 this.classList.add('incorrect');
                             }
-                            this.onclick = null; // Prevent multiple clicks on this choice
                         } else {
                             console.error("Error from /check:", data.message);
                             showMessage('<p class="error-message">' + (data.message || 'Bir hata oluştu.') + '</p>');
@@ -260,6 +264,7 @@
                     })
                     .catch(error => {
                         console.error("Fetch error:", error);
+                        this.style.pointerEvents = '';
                         showMessage('<p class="error-message">Sunucuyla iletişim kurulamadı.</p>');
                     });
                 });

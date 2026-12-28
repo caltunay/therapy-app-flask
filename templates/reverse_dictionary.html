@@ -361,10 +361,10 @@ function displayGuessResults(data) {
     const score = data.score;
     let scoreClass, scoreIcon;
     
-    if (score >= 90) {
+    if (data.result === 'right') {
         scoreClass = 'score-excellent';
         scoreIcon = '🎉';
-    } else if (score >= 75) {
+    } else if (data.result === 'close') {
         scoreClass = 'score-good';
         scoreIcon = '👍';
     } else if (score >= 60) {
