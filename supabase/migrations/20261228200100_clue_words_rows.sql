@@ -37,7 +37,7 @@ values
   , ('banyo', 'Evde duş aldığımız odadır.', '{}', 1, true)
   , ('tuvalet', 'Sıkışınca gittiğimiz, sifonu olan yerdir.', '{hela}', 2, true)
   , ('mutfak', 'Evde yemek pişirilen odadır.', '{}', 2, true)
-  , ('salon', 'Evde misafirler bu odada ağırlanır.', '{oturma odası,misafir odası}', 1, true)
+  , ('salon', 'Evde koltukların ve televizyonun olduğu odadır.', '{oturma odası,misafir odası}', 1, true)
   , ('soba', 'İçinde kömür yakılır, borusu bacaya gider.', '{}', 1, true)
   , ('kalorifer', 'İçinden sıcak su geçer, odayı ısıtır.', '{petek,radyatör}', 3, true)
   , ('klima', 'Duvara asılır, yazın odayı soğutur.', '{}', 2, true)
