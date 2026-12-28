@@ -6,7 +6,7 @@
 
 {% block title %}{{ title }}{% endblock %}
 
-{% block question %}{{ 'Hangilerini gördün?' if choices else look_question }}{% endblock %}
+{% block heading %}{{ 'Hangilerini gördün?' if choices else look_heading }}{% endblock %}
 
 {% block stage %}
 {% set set_columns = 2 if cards|length in (2, 4) else 3 %}
@@ -45,6 +45,11 @@
     const places = document.getElementById('places');
     const choices = document.getElementById('choices');
 
+    // Going back can show an old round as it was. Its cards no longer match the login session.
+    window.addEventListener('pageshow', function (event) {
+        if (event.persisted) location.reload();
+    });
+
     choices.addEventListener('click', function (event) {
         const choice = event.target.closest('button');
         if (!choice) return;
@@ -60,6 +65,8 @@
             return response.json();
         })
         .then(function (reply) {
+            // A tap sent just before the last right one was confirmed
+            if (choices.hidden) return;
             if (!reply.is_right) {
                 choice.classList.add('is-wrong');
                 showMessage('Bu yoktu. Bir daha dene.');

@@ -128,6 +128,11 @@
     text-align: center;
 }
 
+.exercise-name {
+    margin: 0;
+    text-align: center;
+}
+
 /* Bottom */
 .exercise-bottom {
     flex: none;
@@ -196,11 +201,12 @@
 /* Memory games. On a short screen the cells shrink to fit. --around is the height of all else. */
 .cells {
     --around: 340px;
+    --largest: 170px;
     display: grid;
     grid-template-columns: repeat(var(--columns), 1fr);
     gap: 10px;
     width: 100%;
-    max-width: calc(var(--columns) * clamp(76px, (100vh - var(--around)) / var(--rows), 170px));
+    max-width: calc(var(--columns) * clamp(76px, (100dvh - var(--around)) / var(--rows), var(--largest)));
     margin: 0 auto;
 }
 
@@ -301,6 +307,10 @@
     .exercise-stage h1,
     .breath-phase {
         font-size: 2.2rem;
+    }
+
+    .cells {
+        --largest: 240px;
     }
 
     .cell {

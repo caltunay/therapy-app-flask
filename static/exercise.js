@@ -13,6 +13,19 @@ function showRight(text) {
     if (bar) bar.classList.replace('is-current', 'is-done');
 }
 
+// A slow double tap must not also press the button that takes the first one's place,
+// on this page or the next. So the bottom buttons rest for a moment after each tap and page load.
+const REST_MS = 700;
+let restUntil = performance.now() + REST_MS;
+document.getElementById('exercise-bottom').addEventListener('click', function (event) {
+    if (performance.now() < restUntil) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+    }
+    restUntil = performance.now() + REST_MS;
+}, true);
+
 const optionsButton = document.getElementById('options-button');
 if (optionsButton) {
     optionsButton.addEventListener('click', function () {

@@ -132,7 +132,7 @@ def test_bosluk_saves_taps(client, saved, difficulty):
 def test_number_round_is_right_only_without_a_wrong_tap(client, saved, wrong_taps, expected):
     for _ in range(2):  # the second round must not remember the first
         saved.clear()
-        client.get('/memory/?difficulty=Kolay')
+        client.get('/memory/?level=Kolay')
         client.get('/memory/play')
         with client.session_transaction() as session:
             numbers = session['original_numbers']
@@ -144,7 +144,7 @@ def test_number_round_is_right_only_without_a_wrong_tap(client, saved, wrong_tap
 
 
 def test_unfinished_round_does_not_score_full_marks(client, saved):
-    client.get('/memory/?difficulty=Kolay')
+    client.get('/memory/?level=Kolay')
     client.get('/memory/play')
     with client.session_transaction() as session:
         number = session['original_numbers'][0]
@@ -160,7 +160,7 @@ def test_picture_round_stops_when_no_picture_loads(client, monkeypatch):
 
 
 def test_picture_round_saves_words(client, saved):
-    client.get('/image_memory/?difficulty=Kolay')
+    client.get('/image_memory/?level=Kolay')
     client.get('/image_memory/play')
     for key in ('key2', 'key0', 'key1'):
         client.post('/image_memory/check', data={'key': key})

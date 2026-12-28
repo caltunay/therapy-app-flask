@@ -50,23 +50,23 @@ def test_exercise_hides_the_tabs_menu_and_footer(client, page):
 @pytest.mark.parametrize('page', MEMORY_GAMES)
 def test_memory_game_waits_for_hazirim(client, page):
     html = html_of(client, page)
-    assert re.search(rf'href="{page}play">Hazırım</a>', html)
+    assert re.search(rf'href="{page}play\?round=1">Hazırım</a>', html)
     assert 'setInterval' not in html and 'setTimeout' not in html
 
 
 @pytest.mark.parametrize('page', MEMORY_GAMES)
 @pytest.mark.parametrize('level, set_size', [('Kolay', 2), ('Orta', 3), ('Zor', 4), ('Cok Zor', 5)])
 def test_level_sets_how_many_to_remember(client, page, level, set_size):
-    client.get(f'{page}?difficulty={level}')
+    client.get(f'{page}?level={level}')
     html = html_of(client, page + 'play')
     assert html.count('<div class="cell">?</div>') == set_size
     assert len(set(re.findall(r'data-key="(.*?)"', html))) == set_size * 2
 
 
 def test_level_stays_for_the_next_round(client):
-    client.get('/memory/?difficulty=Zor')
+    client.get('/memory/?level=Zor')
     html = html_of(client, '/memory/?round=2')
-    assert re.search(r'difficulty=Zor" aria-current="true">Zor<', html)
+    assert re.search(r'level=Zor" aria-current="true">Zor<', html)
     assert '>Çok Zor<' in html
 
 
@@ -113,6 +113,16 @@ def test_loading_a_round_again_is_not_a_skip(client, saved, page):
     assert len(saved) == 1
     client.get(f'{page}?round=2')
     assert len(saved) == 1
+
+
+@pytest.mark.parametrize('page', MEMORY_GAMES)
+def test_going_back_to_an_old_round_starts_it_again(client, page):
+    client.get(page)
+    client.get(f'{page}?round=2')
+    assert client.get(f'{page}play?round=1').location == f'{page}?round=1'
+    assert client.get(f'{page}play?round=2').status_code == 200
+    client.get(f'{page}?round=4')
+    assert client.get(f'{page}play?round=4').location == f'{page}?round=4'
 
 
 @pytest.mark.parametrize('query, seconds', [('', 3), ('?seconds=5', 5), ('?seconds=9', 3), ('?seconds=x', 3)])

@@ -5,7 +5,7 @@ middle, and the buttons fixed at the bottom. The home tabs, top bar and footer a
 Optional variables:
   item_number, item_count   the progress bars
   options                   the large buttons behind Ayar, each with label, url and is_current
-Blocks: question, stage, buttons, and buttons_after (shown once the answer is right).
+Blocks: heading, stage, buttons, and buttons_after (shown once the answer is right).
 static/exercise.js shows messages and the right answer.
 #}
 {% extends "layout.html" %}
@@ -37,7 +37,7 @@ static/exercise.js shows messages and the right answer.
 
 <main class="exercise-main">
     <div class="exercise-stage">
-        <h1>{% block question %}{% endblock %}</h1>
+        <h1>{% block heading %}{% endblock %}</h1>
         {% block stage %}{% endblock %}
     </div>
 </main>

@@ -1,7 +1,7 @@
 {% extends "exercise.html" %}
 
 {% block title %}Nefes Egzersizi{% endblock %}
-{% block question %}Daireyle nefes al{% endblock %}
+{% block heading %}Daireyle nefes al{% endblock %}
 
 {% block stage %}
 <p class="breath-phase" id="breath-phase" role="status">Hazır mısın?</p>
@@ -25,12 +25,12 @@
     const button = document.getElementById('breath-button');
     let timer = null;
 
-    function breathe(step) {
-        const phase = phases[step % phases.length];
+    function breathe(phaseIndex) {
+        const phase = phases[phaseIndex];
         phaseText.textContent = phase.text;
         circle.style.transitionDuration = seconds + 's';
         circle.classList.toggle('is-full', phase.isFull);
-        timer = setTimeout(() => breathe(step + 1), seconds * 1000);
+        timer = setTimeout(() => breathe((phaseIndex + 1) % phases.length), seconds * 1000);
     }
 
     button.addEventListener('click', function () {

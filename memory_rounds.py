@@ -3,7 +3,7 @@
 A round has two pages. The patient first looks at the set, then taps Hazırım and finds it
 among the choices. A card is a dict with a key, a name and, for pictures, an image_url.
 """
-from flask import jsonify, render_template, request, session, url_for
+from flask import jsonify, redirect, render_template, request, session, url_for
 
 from answers import record_round_tap, start_item
 
@@ -15,36 +15,47 @@ DEFAULT_LEVEL = 'Kolay'
 
 
 class MemoryGame:
-    def __init__(self, exercise, blueprint, title, look_question, level_key):
+    def __init__(self, exercise, blueprint, title, look_heading, level_key):
         self.exercise = exercise
         self.blueprint = blueprint
         self.title = title
-        self.look_question = look_question
+        self.look_heading = look_heading
         self.level_key = level_key
         self.round_key = f'round_{exercise}'
         self.found_key = f'found_{exercise}'
 
-    def set_size(self):
-        """How many cards this patient has to remember. Reads the level from the address first."""
-        level = request.args.get('difficulty', session.get(self.level_key))
+    def choose_level(self):
+        """Take the level from the address, or keep the last one. Returns how many cards to remember."""
+        level = request.args.get('level', session.get(self.level_key))
         session[self.level_key] = level if level in SET_SIZES else DEFAULT_LEVEL
         return SET_SIZES[session[self.level_key]]
 
     def is_over(self):
         return self._asked_round() > ROUNDS
 
+    def finish(self):
+        self._open_round('')
+        return render_template('exercise_done.html', title=self.title, again_url=self._url('index'),
+                               item_number=ROUNDS + 1, item_count=ROUNDS)
+
     def start_round(self, cards):
-        """Remember the new round and show its set. With no cards, show that the game is over."""
+        """Remember the new round and show its set"""
+        self._open_round(', '.join(card['name'] for card in cards))
+        return self._show(cards)
+
+    def is_current_round(self):
+        """False when the patient went back to a round whose set is gone"""
+        return self._asked_round() == session.get(self.round_key) and not self.is_over()
+
+    def restart_round(self):
+        return redirect(self._url('index', round=self._asked_round()))
+
+    def _open_round(self, expected):
         round_number = self._asked_round()
         # Loading the same round again is not a skip
         asked_for_next = round_number == session.get(self.round_key, 0) + 1 and round_number > 1
         session[self.round_key] = round_number
-        start_item(self.exercise, ', '.join(card['name'] for card in cards),
-                   session[self.level_key], asked_for_next=asked_for_next)
-        if not cards:
-            return render_template('exercise_done.html', title=self.title, again_url=self._url('index'),
-                                   item_number=round_number, item_count=ROUNDS)
-        return self._show(cards)
+        start_item(self.exercise, expected, session[self.level_key], asked_for_next=asked_for_next)
 
     def show_choices(self, cards, choices):
         # Every card is back on screen, so none counts as found
@@ -73,13 +84,13 @@ class MemoryGame:
         return url_for(f'{self.blueprint}.{page}', **params)
 
     def _show(self, cards, choices=None):
-        round_number = session.get(self.round_key, 1)
-        options = [{'label': LEVEL_NAMES.get(level, level), 'url': self._url('index', difficulty=level),
+        round_number = session[self.round_key]
+        options = [{'label': LEVEL_NAMES.get(level, level), 'url': self._url('index', level=level),
                     'is_current': level == session[self.level_key]}
                    for level in SET_SIZES]
         return render_template(
-            'memory_game.html', title=self.title, look_question=self.look_question,
+            'memory_game.html', title=self.title, look_heading=self.look_heading,
             cards=cards, choices=choices, options=options,
             item_number=round_number, item_count=ROUNDS,
-            play_url=self._url('play'), check_url=self._url('check'),
+            play_url=self._url('play', round=round_number), check_url=self._url('check'),
             next_url=self._url('index', round=round_number + 1))

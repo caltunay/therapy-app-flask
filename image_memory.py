@@ -1,6 +1,6 @@
 import random
 
-from flask import Blueprint, abort, redirect, request, session, url_for
+from flask import Blueprint, abort, request, session
 
 from auth_service import login_required
 from data_services import get_image_url, get_random_entry
@@ -10,7 +10,7 @@ image_memory_bp = Blueprint('image_memory_bp', __name__, url_prefix='/image_memo
 
 NO_PICTURES = ('Resimler yüklenemedi. Lütfen tekrar deneyin.', 503)
 game = MemoryGame('image_memory', 'image_memory_bp', title='Resim Hafızası',
-                  look_question='Resimleri aklında tut', level_key='image_difficulty')
+                  look_heading='Resimleri aklında tut', level_key='image_memory_level')
 
 
 def add_pictures(pictures, count):
@@ -33,9 +33,9 @@ def to_cards(pictures):
 @image_memory_bp.route('/')
 @login_required
 def index():
-    set_size = game.set_size()
+    set_size = game.choose_level()
     if game.is_over():
-        return game.start_round([])
+        return game.finish()
     pictures = add_pictures([], set_size)
     if pictures is None:
         return NO_PICTURES
@@ -46,8 +46,8 @@ def index():
 @image_memory_bp.route('/play')
 @login_required
 def play():
-    if 'original_images' not in session or 'image_difficulty' not in session:
-        return redirect(url_for('image_memory_bp.index'))
+    if not game.is_current_round():
+        return game.restart_round()
     pictures = session['original_images']
     choices = add_pictures(pictures, len(pictures) * 2)
     if choices is None:
