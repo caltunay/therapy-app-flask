@@ -22,7 +22,7 @@ def get_user_session_analytics(user_email):
         'Authorization': f'Bearer {POSTHOG_QUERY_API_KEY}'
     }
 
-    query_string = f"""
+    query_string = """
     SELECT 
         distinct_sessions.email,
         formatDateTime(sessions.`$start_timestamp`, '%d-%m-%Y') AS day,
@@ -34,7 +34,7 @@ def get_user_session_analytics(user_email):
             properties.`$session_id` AS session_id,
             person.properties.email AS email
         FROM events 
-        WHERE person.properties.email = \'{user_email}\'
+        WHERE person.properties.email = {user_email}
     ) AS distinct_sessions
     ON sessions.session_id = distinct_sessions.session_id
     GROUP BY 
@@ -46,7 +46,8 @@ def get_user_session_analytics(user_email):
     payload = {
         "query": {
             "kind": "HogQLQuery",
-            "query": query_string
+            "query": query_string,
+            "values": {"user_email": user_email}
         }
     }
 

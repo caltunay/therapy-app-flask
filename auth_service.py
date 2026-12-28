@@ -98,6 +98,8 @@ def login_required(f):
     def decorated_function(*args, **kwargs):
         if 'user_id' not in session or 'access_token' not in session:
             from flask import redirect, url_for, request
-            return redirect(url_for('login', next=request.url))
+            # Relative path, because login() rejects absolute URLs
+            next_page = request.full_path if request.query_string else request.path
+            return redirect(url_for('login', next=next_page))
         return f(*args, **kwargs)
     return decorated_function
