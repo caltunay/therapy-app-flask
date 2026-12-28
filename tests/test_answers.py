@@ -21,7 +21,7 @@ from answers import score_text
 from app import app
 from auth_service import auth_service
 from consent import CONSENT_VERSION
-from word_hints import first_syllable, hint_steps
+from word_hints import first_syllable, hints_for
 
 
 @pytest.fixture
@@ -369,7 +369,7 @@ def test_first_syllable(word, syllable):
 
 
 def test_a_word_of_one_syllable_skips_the_syllable_hint():
-    assert [step['kind'] for step in hint_steps('kuş', 'Uçar.')] == ['meaning', 'word']
+    assert [hint['kind'] for hint in hints_for('kuş', 'Uçar.')] == ['meaning', 'word']
 
 
 @pytest.mark.parametrize('page, module, name', [
@@ -465,6 +465,16 @@ def test_old_access_token_is_renewed_once(client, saved, monkeypatch):
     assert only(saved)['result'] == 'right'
     with client.session_transaction() as session:
         assert session['refresh_token'] == 'refresh-2'
+
+
+def test_the_sound_of_a_hint_never_changes_the_login_session(client, monkeypatch):
+    client.get('/word-guessing/')
+    calls = fake_refresh(monkeypatch, SimpleNamespace(access_token='token-1', refresh_token='refresh-2'))
+    monkeypatch.setattr(read_aloud, '_speech', lambda text: b'mp3')
+    set_login(client, expires_in=10)
+    reply = client.get('/word-guessing/listen-hint?number=1')
+    assert reply.data == b'mp3' and 'Set-Cookie' not in reply.headers
+    assert not calls
 
 
 def test_fresh_access_token_is_kept(client, monkeypatch):

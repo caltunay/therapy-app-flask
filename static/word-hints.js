@@ -1,13 +1,7 @@
 // The hint button in the typing exercises. It always offers the next hint, which is read aloud.
-// Used hints shrink to a small grey line. See word_hints.py for the steps.
+// Used hints shrink to a small grey line. See word_hints.py.
 const hintButton = document.getElementById('hint-button');
 const hints = document.getElementById('hints');
-
-function keepHintInView() {
-    // The newest hint is the last thing in the middle part
-    const middle = document.querySelector('.exercise-main');
-    if (hints.lastElementChild) middle.scrollTop = middle.scrollHeight;
-}
 
 function hintUrl(url, number) {
     const full = new URL(url, location.href);
@@ -40,6 +34,7 @@ function showHint(hint) {
     card.querySelector('span').textContent = hint.text;
     card.querySelector('button').dataset.listen = hintUrl(hintButton.dataset.listenHint, hint.number);
     hints.append(card);
+    movePlayingMark(hintButton, card.querySelector('button'));
     return card;
 }
 
@@ -61,9 +56,9 @@ hintButton.addEventListener('click', function () {
         .then(function ([hint]) {
             // The right answer was sent while the hint was on its way
             if (typing.closest('[hidden]')) return;
-            showHint(hint);
-            offerHint(hint.next);
+            const card = showHint(hint);
             keepHintInView();
+            return whenStill(card).then(function () { offerHint(hint.next); });
         })
         .catch(function () {
             hintButton.classList.remove('is-gone');

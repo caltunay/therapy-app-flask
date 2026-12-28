@@ -5,7 +5,7 @@ from auth_service import login_required
 from data_services import get_image_url, get_random_hinted_entry
 from exercise_run import ExerciseRun
 from read_aloud import read_aloud
-from word_hints import hint_steps, read_hint, show_hint
+from word_hints import hints_for, read_hint, show_hint
 
 word_guessing_bp = Blueprint('word_guessing', __name__, url_prefix='/word-guessing')
 
@@ -21,7 +21,7 @@ def index():
     entry = get_random_hinted_entry()
     if not entry:
         return run.unavailable()
-    run.open_item(entry['tr_word'], steps=hint_steps(
+    run.open_item(entry['tr_word'], hints=hints_for(
         entry['tr_word'], entry['meaning_hint'], entry['first_syllable']))
     return run.render('word_guessing.html', image_url=get_image_url(entry['s3_key']))
 
