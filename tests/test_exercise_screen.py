@@ -41,8 +41,8 @@ def client(monkeypatch, saved):
         monkeypatch.setattr(module, 'get_image_url', lambda key: f'https://example.com/{key}')
     for module in (bosluk, data_services):
         monkeypatch.setattr(module, 'get_random_sentence', lambda level=None: {'sentence': 'Ali okula gitti.'})
-    monkeypatch.setattr(reverse_dictionary, 'get_random_dictionary_entry',
-                        lambda: {'word': 'şemsiye', 'description_formatted': 'Yağmurda tutarız.'})
+    monkeypatch.setattr(reverse_dictionary, 'get_clue_word',
+                        lambda *args, **kwargs: {'word': 'şemsiye', 'clue': 'Yağmurda tutarız.', 'accepted': []})
     monkeypatch.setattr(word_pronunciation, 'tries_today', lambda exercise: 0)
     client = app.test_client()
     with client.session_transaction() as session:

@@ -48,13 +48,15 @@ def score_text(expected, try_text):
     return score, CLOSE if score >= CLOSE_SCORE else WRONG
 
 
-def start_item(exercise, expected, level=None, asked_for_next=False, data=None, steps=None):
+def start_item(exercise, expected, level=None, asked_for_next=False, data=None, steps=None,
+               accepted=None):
     """Remember the item now on screen.
 
     asked_for_next says the patient left the previous item by asking for another one. Without
     a try, that item is saved as skipped. Changing the level does not count as skipping.
     Some exercises have word and sentence modes instead of levels, and those are saved as the level.
     steps are the hints on offer, from word_hints.hint_steps.
+    accepted are other words that count as right, because they mean the same.
     """
     level = turkish_lower(level) if level else None
     previous = session.pop(_key(exercise), None)
@@ -72,6 +74,7 @@ def start_item(exercise, expected, level=None, asked_for_next=False, data=None, 
             'tries': 0,
             'hints': 0,
             'steps': steps or [],
+            'accepted': accepted or [],
         }
 
 
@@ -97,7 +100,8 @@ def reply_to_text(exercise, try_text, **extra):
     item = current_item(exercise)
     if not item or not try_text:
         abort(400)
-    score, result = score_text(item['expected'], try_text)
+    # The best match counts. A full match always has the highest score.
+    score, result = max(score_text(word, try_text) for word in [item['expected'], *item.get('accepted', [])])
     _record_try(exercise, item, try_text, score, result)
     reply = {'is_right': result == RIGHT, 'message': MESSAGES[result], **extra}
     if result == RIGHT:

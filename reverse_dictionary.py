@@ -2,7 +2,7 @@ from flask import Blueprint, abort, session
 
 from answers import current_item, is_solved, reply_to_text, sent_text
 from auth_service import login_required
-from data_services import get_random_dictionary_entry
+from data_services import get_clue_word
 from exercise_run import ExerciseRun
 from read_aloud import read_aloud
 from word_hints import hint_steps, read_hint, show_hint
@@ -21,13 +21,16 @@ def index():
     level = run.choose_level()
     if run.is_over():
         return run.finish()
-    entry = get_random_dictionary_entry()
+    shown = current_item(EXERCISE)
+    # Every second item may be a missed word, so at most half of them are
+    entry = get_clue_word(session['access_token'], wants_missed=run.asked_number() % 2 == 0,
+                          current_word=shown['expected'] if shown else None)
     if not entry:
         return run.unavailable()
     # The clue already gives the meaning, so the hints start at the first syllable
-    run.open_item(entry['word'], steps=hint_steps(entry['word']))
-    session['reverse_dictionary_clue'] = entry['description_formatted']
-    return run.render('reverse_dictionary.html', clue=entry['description_formatted'],
+    run.open_item(entry['word'], steps=hint_steps(entry['word']), accepted=entry['accepted'])
+    session['reverse_dictionary_clue'] = entry['clue']
+    return run.render('reverse_dictionary.html', clue=entry['clue'],
                       is_spoken=level == 'zor')
 
 

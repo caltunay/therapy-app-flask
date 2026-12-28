@@ -40,7 +40,7 @@ class ExerciseRun:
         return render_template('exercise_done.html', title=self.title, again_url=self.url('index'),
                                item_number=self.item_count + 1, item_count=self.item_count)
 
-    def open_item(self, expected, data=None, steps=None):
+    def open_item(self, expected, data=None, steps=None, accepted=None):
         """Remember the item now on screen, with its hint steps if it has any.
 
         The item before it counts as skipped if nobody tried it.
@@ -50,7 +50,8 @@ class ExerciseRun:
         asked_for_next = number == session.get(self.number_key, 0) + 1 and number > 1
         session[self.number_key] = number
         start_item(self.exercise, expected, session.get(self.level_key),
-                   asked_for_next=asked_for_next, data=data, steps=steps)
+                   asked_for_next=asked_for_next, data=data, steps=steps,
+                   accepted=accepted)
 
     def render(self, template, **context):
         """Show the open item on the exercise screen"""

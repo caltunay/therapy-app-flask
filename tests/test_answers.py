@@ -59,8 +59,8 @@ def client(monkeypatch):
         **next(words), 'meaning_hint': 'Üstünde yemek yenir.', 'first_syllable': 'ma'})
     for module in (word_guessing, image_memory):
         monkeypatch.setattr(module, 'get_image_url', lambda key: f'https://example.com/{key}')
-    monkeypatch.setattr(reverse_dictionary, 'get_random_dictionary_entry',
-                        lambda: {'word': 'masa', 'description_formatted': 'Üstünde yemek yenir.'})
+    monkeypatch.setattr(reverse_dictionary, 'get_clue_word',
+                        lambda *args, **kwargs: {'word': 'masa', 'clue': 'Üstünde yemek yenir.', 'accepted': []})
     monkeypatch.setattr(bosluk, 'get_random_sentence', lambda difficulty: {'sentence': 'Masa.'})
     client = app.test_client()
     with client.session_transaction() as session:
@@ -306,6 +306,38 @@ def test_reverse_dictionary_hints_start_at_the_first_syllable(client, saved):
     assert only(saved)['hints_used'] == 2
 
 
+def test_another_word_with_the_same_meaning_is_right(client, saved, monkeypatch):
+    monkeypatch.setattr(reverse_dictionary, 'get_clue_word', lambda *args, **kwargs: {
+        'word': 'doktor', 'clue': 'Hastaları muayene eder.', 'accepted': ['hekim']})
+    page = '/reverse-dictionary/'
+    client.get(page)
+    assert send_text(client, page, 'hekin')['message'] == 'Çok yakın. Bir daha dene.'
+    assert send_text(client, page, 'Hekim') == {'is_right': True, 'message': 'Doğru!', 'answer': 'doktor'}
+    row = only(saved)
+    assert outcome(row) == ('right', 100, 2, 0, 'kolay')
+    assert (row['to_be_guessed'], row['user_guess']) == ('doktor', 'Hekim')
+
+
+def test_the_next_clue_word_is_picked_for_the_patient(client, saved, monkeypatch):
+    asked = []
+
+    def post(url, headers, json, timeout):
+        asked.append((url.split('/')[-1], headers['Authorization'], json))
+        return SimpleNamespace(status_code=200, json=lambda: [
+            {'word': f'kelime{len(asked)}', 'clue': 'Bir şey.', 'accepted': []}])
+
+    monkeypatch.setattr(reverse_dictionary, 'get_clue_word', data_services.get_clue_word)
+    monkeypatch.setattr(data_services, 'requests', SimpleNamespace(
+        post=post, RequestException=requests.RequestException))
+    for number in (1, 2, 3):
+        client.get(f'/reverse-dictionary/?item={number}')
+    assert asked == [
+        ('next_clue_word', 'Bearer token-1', {'wants_missed': False, 'current_word': None}),
+        ('next_clue_word', 'Bearer token-1', {'wants_missed': True, 'current_word': 'kelime1'}),
+        ('next_clue_word', 'Bearer token-1', {'wants_missed': False, 'current_word': 'kelime2'}),
+    ]
+
+
 def test_asking_for_the_same_hint_again_counts_once(client, saved):
     client.get('/word-guessing/')
     for _ in range(2):
@@ -344,11 +376,11 @@ def test_a_word_of_one_syllable_skips_the_syllable_hint():
     ('/word-guessing/', word_guessing, 'get_random_hinted_entry'),
     ('/pronunciation-game/', data_services, 'get_random_entry'),
     ('/word-pronunciation/', data_services, 'get_random_entry'),
-    ('/reverse-dictionary/', reverse_dictionary, 'get_random_dictionary_entry'),
+    ('/reverse-dictionary/', reverse_dictionary, 'get_clue_word'),
     ('/bosluk/', bosluk, 'get_random_sentence'),
 ])
 def test_page_says_so_when_no_word_was_found(client, saved, monkeypatch, page, module, name):
-    monkeypatch.setattr(module, name, lambda *args: None)
+    monkeypatch.setattr(module, name, lambda *args, **kwargs: None)
     response = client.get(page)
     assert response.status_code == 503
     assert 'Biraz sonra bir daha dene.' in response.get_data(as_text=True)

@@ -11,11 +11,14 @@ AWS_SECRET_ACCESS_KEY = os.getenv('AWS_SECRET_ACCESS_KEY')
 AWS_REGION = os.getenv('AWS_REGION')
 AWS_BUCKET = 'therapy-app-s3'
 
-def call_random_picker(function, **params):
-    """Call a Supabase function that returns one random row. Returns None if there is none."""
+def call_random_picker(function, access_token=None, **params):
+    """Call a Supabase function that returns one random row. Returns None if there is none.
+
+    With an access token, the function runs as that patient and can read their answers.
+    """
     headers = {
         "apikey": SUPABASE_ANON_PUBLIC_KEY,
-        "Authorization": f"Bearer {SUPABASE_ANON_PUBLIC_KEY}"
+        "Authorization": f"Bearer {access_token or SUPABASE_ANON_PUBLIC_KEY}"
     }
     try:
         response = requests.post(
@@ -67,9 +70,10 @@ def get_word_or_sentence(level):
     entry = get_random_entry()
     return entry['tr_word'] if entry else None
 
-def get_random_dictionary_entry():
-    """Get one random word with its description"""
-    return call_random_picker('random_dictionary_entry')
+def get_clue_word(access_token, wants_missed, current_word):
+    """Get the patient's next Ters Sözlük word, with its clue and the other words that are right"""
+    return call_random_picker('next_clue_word', access_token,
+                              wants_missed=wants_missed, current_word=current_word)
 
 def get_image_url(s3_key):
     """Generate a presigned URL for the S3 object"""
