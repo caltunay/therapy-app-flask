@@ -48,12 +48,13 @@ def score_text(expected, try_text):
     return score, CLOSE if score >= CLOSE_SCORE else WRONG
 
 
-def start_item(exercise, expected, level=None, asked_for_next=False, data=None):
+def start_item(exercise, expected, level=None, asked_for_next=False, data=None, hints=None):
     """Remember the item now on screen.
 
     asked_for_next says the patient left the previous item by asking for another one. Without
     a try, that item is saved as skipped. Changing the level does not count as skipping.
     Some exercises have word and sentence modes instead of levels, and those are saved as the level.
+    hints are the ones on offer, in order, from word_hints.hints_for.
     """
     level = turkish_lower(level) if level else None
     previous = session.pop(_key(exercise), None)
@@ -70,6 +71,7 @@ def start_item(exercise, expected, level=None, asked_for_next=False, data=None):
             'try_text': '',
             'tries': 0,
             'hints': 0,
+            'hint_list': hints or [],
         }
 
 
@@ -125,12 +127,12 @@ def record_round_tap(exercise, try_text, is_right, all_found, set_size):
     _record_try(exercise, item, texts, int(right_taps * 100 / max(tries, set_size)), result)
 
 
-def record_hint(exercise):
-    """Count a hint on the item now on screen. Hints after the right answer do not count."""
+def count_hints(exercise, number):
+    """Remember that the patient has seen this many hints. Hints after the right answer do not count."""
     item = current_item(exercise)
-    if not item or item['result'] == RIGHT:
+    if not item or item['result'] == RIGHT or number <= item['hints']:
         return
-    item['hints'] += 1
+    item['hints'] = number
     session.modified = True
     if item['tries']:
         _save(exercise, item)

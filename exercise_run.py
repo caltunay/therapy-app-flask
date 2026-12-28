@@ -2,6 +2,7 @@
 from flask import make_response, render_template, request, session, url_for
 
 from answers import current_item, start_item
+from word_hints import next_hint
 
 # The same number as one step of a daily session
 ITEMS = 8
@@ -39,14 +40,17 @@ class ExerciseRun:
         return render_template('exercise_done.html', title=self.title, again_url=self.url('index'),
                                item_number=self.item_count + 1, item_count=self.item_count)
 
-    def open_item(self, expected, data=None):
-        """Remember the item now on screen. The one before it counts as skipped if nobody tried it."""
+    def open_item(self, expected, data=None, hints=None):
+        """Remember the item now on screen, with its hints if it has any.
+
+        The item before it counts as skipped if nobody tried it.
+        """
         number = self.asked_number()
         # Loading the same item again is not a skip
         asked_for_next = number == session.get(self.number_key, 0) + 1 and number > 1
         session[self.number_key] = number
         start_item(self.exercise, expected, session.get(self.level_key),
-                   asked_for_next=asked_for_next, data=data)
+                   asked_for_next=asked_for_next, data=data, hints=hints)
 
     def render(self, template, **context):
         """Show the open item on the exercise screen"""
@@ -56,7 +60,8 @@ class ExerciseRun:
                    for level, label in self.levels.items()]
         response = make_response(render_template(
             template, title=self.title, options=options,
-            item_id=current_item(self.exercise)['id'], item_number=number, item_count=self.item_count,
+            item_id=current_item(self.exercise)['id'], next_hint=next_hint(self.exercise),
+            item_number=number, item_count=self.item_count,
             next_url=self.url('index', **{self.number_name: number + 1}), **context))
         # Going back must load a new item. An old page no longer matches the login session.
         response.headers['Cache-Control'] = 'no-store'

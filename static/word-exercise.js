@@ -10,8 +10,8 @@ function sendText(text) {
 function showSolved(reply) {
     player.pause();
     document.getElementById('practice').hidden = false;
-    const letters = document.getElementById('letters');
-    if (letters) letters.hidden = true;
+    const hints = document.getElementById('hints');
+    if (hints) hints.hidden = true;
     showRight(reply.answer ? reply.message + ' ' + reply.answer : reply.message);
 }
 
@@ -35,14 +35,22 @@ function play(url, button) {
     });
 }
 
+// The sound goes on, and another button now stands for it
+function movePlayingMark(from, to) {
+    if (playingButton !== from) return;
+    to.classList.toggle('is-playing', from.classList.contains('is-playing'));
+    from.classList.remove('is-playing');
+    playingButton = to;
+}
+
 player.addEventListener('pause', function () {
     if (playingButton) playingButton.classList.remove('is-playing');
 });
 
-document.querySelectorAll('[data-listen]').forEach(function (button) {
-    button.addEventListener('click', function () {
-        play(new URL(button.dataset.listen, location.href).href, button);
-    });
+// On the whole page, because hints add their own buttons later
+document.addEventListener('click', function (event) {
+    const button = event.target.closest('[data-listen]');
+    if (button) play(new URL(button.dataset.listen, location.href).href, button);
 });
 
 // Google takes at most one minute of speech

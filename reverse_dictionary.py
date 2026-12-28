@@ -4,8 +4,8 @@ from answers import current_item, is_solved, reply_to_text, sent_text
 from auth_service import login_required
 from data_services import get_random_dictionary_entry
 from exercise_run import ExerciseRun
-from letter_hints import show_next_letter
 from read_aloud import read_aloud
+from word_hints import hints_for, read_hint, show_hint
 
 reverse_dictionary_bp = Blueprint('reverse_dictionary', __name__, url_prefix='/reverse-dictionary')
 
@@ -24,7 +24,8 @@ def index():
     entry = get_random_dictionary_entry()
     if not entry:
         return run.unavailable()
-    run.open_item(entry['word'])
+    # The clue already gives the meaning, so the hints start at the first syllable
+    run.open_item(entry['word'], hints=hints_for(entry['word']))
     session['reverse_dictionary_clue'] = entry['description_formatted']
     return run.render('reverse_dictionary.html', clue=entry['description_formatted'],
                       is_spoken=level == 'zor')
@@ -39,7 +40,13 @@ def answer():
 @reverse_dictionary_bp.route('/hint', methods=['POST'])
 @login_required
 def hint():
-    return show_next_letter(EXERCISE)
+    return show_hint(EXERCISE)
+
+
+@reverse_dictionary_bp.route('/listen-hint')
+@login_required
+def listen_hint():
+    return read_hint(EXERCISE)
 
 
 @reverse_dictionary_bp.route('/listen-clue')

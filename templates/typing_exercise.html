@@ -1,16 +1,29 @@
 {#
-An exercise where the patient types the answer. Set has_hints to offer letters of the word,
-and is_sentence for a taller answer box.
+An exercise where the patient types the answer. Set is_sentence for a taller answer box.
+An item opened with hints gets the hint button. Its page shows them with hint_list().
 #}
 {% extends "word_exercise.html" %}
+
+{% macro hint_list() %}
+<div class="hints" id="hints" role="status"></div>
+<template id="hint-card">
+    <div class="hint">
+        <p><b></b> <span></span></p>
+        <button type="button" aria-label="Tekrar dinle"><i class="bi bi-volume-up-fill" aria-hidden="true"></i></button>
+    </div>
+</template>
+{% endmacro %}
 
 {% block stage_class %}is-fitted{% endblock %}
 
 {% block buttons %}
 <form class="exercise-buttons typing" id="typing">
-    {% if has_hints %}
-    <button type="button" class="exercise-button is-hint" id="hint-button">
-        <i class="bi bi-lightbulb-fill" aria-hidden="true"></i>İpucu
+    {% if next_hint %}
+    <button type="button" class="exercise-button is-hint" id="hint-button"
+            data-number="{{ next_hint.number }}" data-kind="{{ next_hint.kind }}"
+            data-show-hint="{{ url_for(request.blueprint ~ '.hint') }}"
+            data-listen-hint="{{ url_for(request.blueprint ~ '.listen_hint', item=item_id) }}">
+        <i>{{ next_hint.number }}</i><span>İpucu: {{ next_hint.name }}</span>
     </button>
     {% endif %}
     <textarea id="typed" rows="{{ 2 if is_sentence else 1 }}" placeholder="Buraya yaz" aria-label="Cevabın"
@@ -38,10 +51,10 @@ and is_sentence for a taller answer box.
         typing.requestSubmit(typing.querySelector('[type=submit]'));
     });
 
-    // On a small screen the message can push the hint out of view
-    function keepLettersInView() {
-        const letters = document.getElementById('letters');
-        if (letters) letters.scrollIntoView({ block: 'nearest' });
+    // The newest hint is the last thing in the middle part
+    function keepHintInView() {
+        const middle = document.querySelector('.exercise-main');
+        if (document.querySelector('.hint')) middle.scrollTop = middle.scrollHeight;
     }
 
     let isChecking = false;
@@ -59,7 +72,8 @@ and is_sentence for a taller answer box.
             .then(function (reply) {
                 if (!reply.is_right) {
                     showMessage(reply.message);
-                    keepLettersInView();
+                    // On a small screen the message can push the hint out of view
+                    keepHintInView();
                     return;
                 }
                 typed.blur();
@@ -68,24 +82,8 @@ and is_sentence for a taller answer box.
             .catch(showNoConnection)
             .finally(function () { isChecking = false; });
     });
-
-    {% if has_hints %}
-    const hintButton = document.getElementById('hint-button');
-    hintButton.addEventListener('click', function () {
-        // The try on its way may be right, and then there is nothing left to hint at
-        if (isChecking) return;
-        sendForReply({{ url_for(request.blueprint ~ '.hint') | tojson }}, { method: 'POST' })
-            .then(function (reply) {
-                const letters = document.getElementById('letters');
-                letters.textContent = reply.letters;
-                // The right answer was sent while the hint was on its way
-                if (typing.closest('[hidden]')) return;
-                letters.hidden = false;
-                keepLettersInView();
-                hintButton.hidden = !reply.has_more;
-            })
-            .catch(showNoConnection);
-    });
-    {% endif %}
 </script>
+{% if next_hint %}
+<script src="{{ url_for('static', filename='word-hints.js') }}"></script>
+{% endif %}
 {% endblock %}
