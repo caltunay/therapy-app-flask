@@ -31,3 +31,7 @@ _Avoid_: Almost, partly correct
 **Family photo**:
 One photo of a person or pet the patient knows, with the name they say out loud and the relation.
 _Avoid_: Family member, picture, contact
+
+**Hint**:
+Help the patient can take on an **Item**. In word finding, hints come in a fixed order: meaning, first syllable, full word. An **Answer** given after hints can still be **Right**.
+_Avoid_: Clue, cue
