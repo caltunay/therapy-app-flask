@@ -1,7 +1,8 @@
 """The daily session: which three exercises, how far the patient is, and when a level moves.
 
-A step is saved as {'exercise', 'done', 'good', 'level_was_changed'}. done counts finished items.
-good counts the ones that were right on the first try without hints.
+A step is saved as {'exercise', 'done', 'good', 'missed_item', 'level_was_changed'}. done counts
+finished items. good counts the ones that were right on the first try without hints. missed_item is
+the number of the last item with a wrong try or a hint, so opening it again does not wipe that out.
 """
 from datetime import datetime, timedelta, timezone
 
@@ -21,7 +22,7 @@ RECOMMENDED = DEFAULTS[0] + DEFAULTS[1]
 
 # How many good items move the level up, and how many or fewer move it down, by number of items
 UP_AND_DOWN = {8: (7, 3), 3: (3, 0)}
-STRONG_SESSIONS_FOR_A_SWAP = 3
+STRONG_STEPS_FOR_A_SWAP = 3
 
 # Every exercise a step can hold, by name. Each ExerciseRun adds itself.
 RUNS = {}
@@ -78,35 +79,34 @@ def start_again():
         _save_session(plan, daily)
 
 
-def exercises_for(place):
-    """The exercises that can be picked for a step: all but the ones in the other two. None if unknown."""
-    plan = load_plan()
-    if plan is None:
-        return None
-    others = _others(todays_session(plan), place)
-    return [exercise for exercise in RUNS if exercise not in others]
-
-
 def swap(place, exercise):
-    """Put another exercise in a step, today and from now on. None lets the app choose again."""
+    """Put another exercise in a step, today and from now on. None lets the app choose again.
+
+    One that is already in another step trades places with this one.
+    """
     plan = load_plan()
     if plan is None:
         return
     daily = todays_session(plan)
-    old = daily['steps'][place]['exercise']
+    steps = daily['steps']
+    old = steps[place]['exercise']
     plan['picks'][place] = exercise
-    plan['strong_sessions'].pop(old, None)
+    plan['strong_steps'].pop(old, None)
     new = exercise or _app_choice(place, daily['number'], _others(daily, place))
-    # Choosing the same exercise keeps what is done
-    if new != old:
-        daily['steps'][place] = _new_step(new)
+    other = next((number for number, step in enumerate(steps) if step['exercise'] == new), None)
+    if other is None:
+        steps[place] = _new_step(new)
+    elif other != place:
+        steps[place], steps[other] = steps[other], steps[place]
+        if plan['picks'][other]:
+            plan['picks'][other] = old
     _save_session(plan, daily)
 
 
 def swap_suggestion(plan):
     """The place of a step that has become easy for the patient, or None"""
     for place, step in enumerate(todays_session(plan)['steps']):
-        if plan['strong_sessions'].get(step['exercise'], 0) >= STRONG_SESSIONS_FOR_A_SWAP:
+        if plan['strong_steps'].get(step['exercise'], 0) >= STRONG_STEPS_FOR_A_SWAP:
             return place
     return None
 
@@ -114,7 +114,7 @@ def swap_suggestion(plan):
 def refuse_swap(exercise):
     """Suggest it again only after three more strong sessions"""
     plan = load_plan()
-    if plan and plan['strong_sessions'].pop(exercise, None):
+    if plan and plan['strong_steps'].pop(exercise, None):
         save_plan(plan)
 
 
@@ -133,11 +133,21 @@ def finish_item(exercise, item):
     if not step or item.get('step_item') != step['done'] + 1:
         return
     step['done'] += 1
-    step['good'] += int(_is_good(item))
+    is_good = item['result'] == 'right' and step['missed_item'] != step['done']
+    step['good'] += int(is_good)
     plan = load_plan()
     if is_finished(step):
         _judge(plan, step)
     save_plan(plan)
+
+
+def miss_item(exercise, item):
+    """Remember that the open item had a wrong try or a hint"""
+    step = find_step(exercise)
+    number = item.get('step_item')
+    if step and number == step['done'] + 1 and step['missed_item'] != number:
+        step['missed_item'] = number
+        save_plan(load_plan())
 
 
 def close_step(exercise):
@@ -151,7 +161,8 @@ def close_step(exercise):
 def change_level(exercise, level):
     """The patient chose a level behind Ayar"""
     plan = load_plan()
-    if plan is None or plan['levels'].get(exercise) == level:
+    # Without a saved level, the patient is at the first one
+    if plan is None or plan['levels'].get(exercise, next(iter(RUNS[exercise].levels))) == level:
         return
     plan['levels'][exercise] = level
     step = find_step(exercise)
@@ -161,7 +172,7 @@ def change_level(exercise, level):
 
 
 def _new_step(exercise):
-    return {'exercise': exercise, 'done': 0, 'good': 0, 'level_was_changed': False}
+    return {'exercise': exercise, 'done': 0, 'good': 0, 'missed_item': 0, 'level_was_changed': False}
 
 
 def _others(daily, place):
@@ -180,12 +191,6 @@ def _save_session(plan, daily):
     return save_plan(plan)
 
 
-def _is_good(item):
-    # A memory round takes several taps, and is right only without a wrong one
-    is_one_try = item['tries'] == 1 or 'right_taps' in item
-    return item['result'] == 'right' and is_one_try and not item['hints']
-
-
 def _judge(plan, step):
     """Move the level after a finished step, and count strong sessions at the top level"""
     # The items were not all at one level, so they say little about it
@@ -199,9 +204,9 @@ def _judge(plan, step):
     # An exercise without levels is always at the top
     is_top = place >= len(levels) - 1
     if step['good'] >= up and is_top:
-        plan['strong_sessions'][exercise] = plan['strong_sessions'].get(exercise, 0) + 1
+        plan['strong_steps'][exercise] = plan['strong_steps'].get(exercise, 0) + 1
         return
-    plan['strong_sessions'].pop(exercise, None)
+    plan['strong_steps'].pop(exercise, None)
     if step['good'] >= up:
         plan['levels'][exercise] = levels[place + 1]
     elif step['good'] <= down and place > 0:

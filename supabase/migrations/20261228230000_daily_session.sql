@@ -6,9 +6,8 @@ create table public.practice_plans (
     user_id uuid primary key references auth.users (id) on delete cascade
   , picks jsonb not null default '[null, null, null]'
   , levels jsonb not null default '{}'
-  , strong_sessions jsonb not null default '{}'
+  , strong_steps jsonb not null default '{}'
   , daily_session jsonb
-  , updated_at timestamptz not null default now()
 );
 
 comment on table public.practice_plans is
@@ -17,8 +16,8 @@ comment on column public.practice_plans.picks is
     'The exercise the patient picked for each of the 3 steps. null means the app picks.';
 comment on column public.practice_plans.levels is
     'The level of each exercise. One that is missing is at its first level.';
-comment on column public.practice_plans.strong_sessions is
-    'Strong sessions in a row at the top level, for each exercise.';
+comment on column public.practice_plans.strong_steps is
+    'For each exercise, how many steps in a row were strong at the top level.';
 comment on column public.practice_plans.daily_session is
     'The last session the patient started: its date in Turkey, its number and its steps.';
 
@@ -46,7 +45,8 @@ with check ((select auth.uid()) = user_id);
 grant select, insert, update on public.practice_plans to authenticated;
 
 -- 2. The logged-in patient's last answer to each word or sentence of one exercise. Missed means
--- not right, or needed a hint. Boşluk saves the hidden word, with its sentence in exercise_data.
+-- not right on the first try, or needed a hint.
+-- Boşluk saves the hidden word, with its sentence in exercise_data.
 -- It runs as the caller, so patients only reach their own answers.
 create function public.last_answers(exercise text)
 returns table (item text, word text, seen_at timestamptz, is_missed boolean)
@@ -64,6 +64,7 @@ as $$
               , user_exercise_engagement.to_be_guessed as word
               , user_exercise_engagement."timestamp" as seen_at
               , user_exercise_engagement.result <> 'right'
+                    or user_exercise_engagement.tries > 1
                     or user_exercise_engagement.hints_used > 0 as is_missed
             from
                 public.user_exercise_engagement
@@ -154,6 +155,37 @@ as $$
     order by
         coalesce(
             next_sentence.wants_missed
+            and last_answers.is_missed
+            and last_answers.seen_at < now() - interval '3 days'
+          , false
+        ) desc
+      , last_answers.seen_at nulls first
+      , random()
+    limit 1
+$$;
+
+-- 4. Ters Sözlük uses the same meaning of missed. Nothing else about it changes.
+create or replace function public.next_clue_word(wants_missed boolean default false, current_word text default null)
+returns table (word text, clue text, accepted text[])
+language sql
+volatile
+set search_path = ''
+as $$
+    select
+        clue_words.word
+      , clue_words.clue
+      , clue_words.accepted
+    from
+        public.clue_words
+    left join
+        public.last_answers('reverse_dictionary') as last_answers
+        on last_answers.item = clue_words.word
+    where true
+        and clue_words.is_approved
+        and clue_words.word is distinct from next_clue_word.current_word
+    order by
+        coalesce(
+            next_clue_word.wants_missed
             and last_answers.is_missed
             and last_answers.seen_at < now() - interval '3 days'
           , false

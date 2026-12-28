@@ -195,7 +195,7 @@ def test_a_memory_game_is_three_rounds(client, plans, wrong_rounds, before, afte
         assert next_page(client) == f'/memory/?bugun=1&round={number}'
         do_round(client, next_page(client), wrong_first=number <= wrong_rounds)
     assert daily_session.is_finished(steps(plans)[0])
-    assert plans['u1']['levels']['memory'] == after
+    assert plans['u1']['levels'].get('memory', 'Kolay') == after
 
 
 def test_outside_the_session_the_level_and_the_session_stay(client, plans):
@@ -273,17 +273,46 @@ def test_choosing_the_same_exercise_keeps_the_place(client, plans):
 
 
 def test_what_can_be_picked(client):
-    html = client.get('/bugun/degistir/1').get_data(as_text=True)
-    offered = re.findall(r'name="exercise" value="(\w+)"', html)
-    # Not breathing, and not what is in the other two steps
-    assert set(offered) == set(RUNS) - {'pronunciation_game', 'bosluk'}
-    assert html.count('Önerilen') == 1 and html.count('Şu anki') == 1
-    for exercise in ('breathing', 'pronunciation_game', 'x'):
+    html = client.get('/bugun/degistir/2').get_data(as_text=True)
+    assert re.findall(r'name="exercise" value="(\w+)"', html) == list(RUNS)
+    assert html.count('Önerilen') == 3 and html.count('Şu anki') == 1
+    for exercise in ('breathing', 'x'):
         assert client.post('/bugun/degistir/1', data={'exercise': exercise}).status_code == 400
     assert client.get('/bugun/degistir/4').status_code == 404
 
 
-def strong_sessions(client, count, good=8):
+def test_an_exercise_in_another_step_trades_places(client, plans):
+    do_item(client, next_page(client))
+    pick(client, 'bosluk')
+    assert [step['exercise'] for step in steps(plans)] == ['bosluk', 'pronunciation_game', 'word_guessing']
+    assert steps(plans)[2]['done'] == 1
+    assert plans['u1']['picks'] == ['bosluk', None, None]
+    client.post('/bugun/degistir/3', data={'exercise': 'bosluk'})
+    assert plans['u1']['picks'] == ['word_guessing', None, 'bosluk']
+
+
+def test_tapping_the_current_level_changes_nothing(client, plans):
+    pick(client, 'reverse_dictionary')
+    page = do_item(client, next_page(client))
+    page = do_item(client, page + '&level=kolay')
+    for _ in range(6):
+        page = do_item(client, page)
+    assert plans['u1']['levels'] == {'reverse_dictionary': 'zor'}
+
+
+@pytest.mark.parametrize('slip', ['answer', 'hint'])
+def test_opening_an_item_again_does_not_wipe_out_a_miss(client, plans, slip):
+    page = next_page(client)
+    client.get(page)
+    if slip == 'hint':
+        client.post('/word-guessing/hint?number=1')
+    else:
+        client.post('/word-guessing/answer', json={'text': 'x'})
+    do_item(client, do_item(client, next_page(client)))
+    assert (steps(plans)[0]['done'], steps(plans)[0]['good']) == (2, 1)
+
+
+def strong_steps(client, count, good=8):
     for _ in range(count):
         do_step(client, good)
         finish_others(client)
@@ -298,29 +327,29 @@ def finish_others(client):
         client.get(page)
 
 
-def test_three_strong_sessions_at_the_top_suggest_a_swap(client, plans):
+def test_three_strong_steps_at_the_top_suggest_a_swap(client, plans):
     pick(client, 'word_guessing', 'pronunciation_game', 'reverse_dictionary')
-    strong_sessions(client, 2)
+    strong_steps(client, 2)
     assert 'artık sana kolay' not in home(client)
-    strong_sessions(client, 1)
+    strong_steps(client, 1)
     assert '<b>Kelime Çalışması</b> artık sana kolay' in home(client)
     client.post('/bugun/kalsin', data={'exercise': 'word_guessing'})
     assert 'artık sana kolay' not in home(client)
     # A weaker session breaks the row
-    strong_sessions(client, 2)
-    strong_sessions(client, 1, good=6)
-    strong_sessions(client, 2)
+    strong_steps(client, 2)
+    strong_steps(client, 1, good=6)
+    strong_steps(client, 2)
     assert 'artık sana kolay' not in home(client)
-    strong_sessions(client, 1)
+    strong_steps(client, 1)
     assert 'artık sana kolay' in home(client)
     pick(client, 'memory')
     assert 'artık sana kolay' not in home(client)
 
 
-def test_strong_sessions_below_the_top_level_do_not_count(client, plans):
+def test_strong_steps_below_the_top_level_do_not_count(client, plans):
     pick(client, 'reverse_dictionary')
     do_step(client, 8)
-    assert plans['u1']['strong_sessions'] == {}
+    assert plans['u1']['strong_steps'] == {}
 
 
 def test_closed_telaffuz_does_not_block_the_session(client, plans, monkeypatch):
@@ -329,7 +358,7 @@ def test_closed_telaffuz_does_not_block_the_session(client, plans, monkeypatch):
     html = client.get(next_page(client)).get_data(as_text=True)
     assert 'Bugünlük bu kadar' in html and 'href="/bugun">Devam et' in html
     assert next_page(client) == '/pronunciation-game/?bugun=1&item=1'
-    assert plans['u1']['levels'] == {} and plans['u1']['strong_sessions'] == {}
+    assert plans['u1']['levels'] == {} and plans['u1']['strong_steps'] == {}
 
 
 def test_half_of_the_items_may_be_missed_ones(client, monkeypatch):

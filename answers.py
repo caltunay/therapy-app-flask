@@ -11,7 +11,7 @@ import requests
 from flask import abort, jsonify, request, session
 from Levenshtein import distance as levenshtein_distance
 
-from daily_session import TURKISH_TIME, finish_item
+from daily_session import TURKISH_TIME, finish_item, miss_item
 from supabase_rest import patient_headers, table_url
 from text_utils import normalize, turkish_lower
 
@@ -103,6 +103,8 @@ def reply_to_text(exercise, try_text, **extra):
     # The best match counts. A full match always has the highest score.
     score, result = max(score_text(word, try_text) for word in [item['expected'], *item.get('accepted', [])])
     _record_try(exercise, item, try_text, score, result)
+    if result != RIGHT:
+        miss_item(exercise, item)
     reply = {'is_right': result == RIGHT, 'message': MESSAGES[result], **extra}
     if result == RIGHT:
         reply['answer'] = item['expected']
@@ -113,6 +115,8 @@ def record_choice(exercise, try_text, is_right):
     """Save a tap where one choice is right"""
     item = current_item(exercise)
     _record_try(exercise, item, try_text, 100 if is_right else 0, RIGHT if is_right else WRONG)
+    if not is_right:
+        miss_item(exercise, item)
 
 
 def record_round_tap(exercise, try_text, is_right, all_found, set_size):
@@ -130,6 +134,8 @@ def record_round_tap(exercise, try_text, is_right, all_found, set_size):
     texts = f"{item['try_text']}, {try_text}" if item['try_text'] else str(try_text)
     _record_try(exercise, item, texts, int(right_taps * 100 / max(tries, set_size)), result,
                 is_done=all_found)
+    if not is_right:
+        miss_item(exercise, item)
 
 
 def count_hints(exercise, number):
@@ -139,6 +145,7 @@ def count_hints(exercise, number):
         return
     item['hints'] = number
     session.modified = True
+    miss_item(exercise, item)
     if item['tries']:
         _save(exercise, item)
 

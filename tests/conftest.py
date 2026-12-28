@@ -24,7 +24,7 @@ def plans(monkeypatch):
 
     def read():
         return copy.deepcopy(rows.get(session['user_id'])) or {
-            'picks': [None, None, None], 'levels': {}, 'strong_sessions': {}, 'daily_session': None}
+            'picks': [None, None, None], 'levels': {}, 'strong_steps': {}, 'daily_session': None}
 
     def save(plan):
         rows[session['user_id']] = copy.deepcopy(plan)

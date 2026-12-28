@@ -96,9 +96,8 @@ def index():
                                can_go_on=run.is_in_session(),
                                text='Bugün çok konuştun. Telaffuz yarın yine açılacak. '
                                     'Yazarak çalışmaya devam edebilirsin.')
-    shown = current_item(EXERCISE)
     text = get_word_or_sentence(session['access_token'], EXERCISE, level, wants_missed=run.wants_missed(),
-                                current=shown['expected'] if shown else None)
+                                current=run.text_on_screen())
     if not text:
         return run.unavailable()
     run.open_item(text)

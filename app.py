@@ -272,19 +272,18 @@ def swap_step(number):
     if number not in (1, 2, 3):
         abort(404)
     place = number - 1
-    exercises = daily_session.exercises_for(place)
-    if exercises is None:
+    plan = load_plan()
+    if plan is None:
         return redirect(url_for('index'))
     if request.method == 'POST':
         # Empty means that the app chooses
         exercise = request.form.get('exercise') or None
-        if exercise and exercise not in exercises:
+        if exercise and exercise not in daily_session.RUNS:
             abort(400)
         daily_session.swap(place, exercise)
         return redirect(url_for('index'))
-    plan = load_plan()
     tiles = [{'exercise': exercise, 'is_recommended': exercise in daily_session.RECOMMENDED,
-              **exercise_tile(exercise)} for exercise in exercises]
+              **exercise_tile(exercise)} for exercise in daily_session.RUNS]
     return render_template('swap_step.html', number=number, tiles=tiles, picked=plan['picks'][place],
                            current=daily_session.todays_session(plan)['steps'][place]['exercise'])
 

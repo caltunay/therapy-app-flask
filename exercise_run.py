@@ -66,6 +66,11 @@ class ExerciseRun:
         """Every second item may be one the patient missed before, so at most half of them are"""
         return self.asked_number() % 2 == 0
 
+    def text_on_screen(self):
+        """The word or sentence of the open item, which may not be saved yet. None if there is none."""
+        item = current_item(self.exercise)
+        return item['expected'] if item else None
+
     def is_in_session(self):
         return 'bugun' in request.args
 

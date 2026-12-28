@@ -23,7 +23,7 @@ def _read_plan():
         response = requests.get(
             table_url(PLAN_TABLE),
             headers=patient_headers(),
-            params={'select': 'picks,levels,strong_sessions,daily_session',
+            params={'select': 'picks,levels,strong_steps,daily_session',
                     'user_id': f"eq.{session['user_id']}"},
             timeout=5)
         response.raise_for_status()
@@ -32,7 +32,7 @@ def _read_plan():
         return None
     rows = response.json()
     return rows[0] if rows else {
-        'picks': [None, None, None], 'levels': {}, 'strong_sessions': {}, 'daily_session': None}
+        'picks': [None, None, None], 'levels': {}, 'strong_steps': {}, 'daily_session': None}
 
 
 def save_plan(plan):

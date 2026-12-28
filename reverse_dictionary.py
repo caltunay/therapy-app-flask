@@ -21,9 +21,8 @@ def index():
     if instead := run.instead_of_item():
         return instead
     level = run.choose_level()
-    shown = current_item(EXERCISE)
     entry = get_clue_word(session['access_token'], wants_missed=run.wants_missed(),
-                          current_word=shown['expected'] if shown else None)
+                          current_word=run.text_on_screen())
     if not entry:
         return run.unavailable()
     # The clue already gives the meaning, so the hints start at the first syllable

@@ -19,9 +19,8 @@ def index():
     if instead := run.instead_of_item():
         return instead
     level = run.choose_level()
-    shown = current_item(EXERCISE)
     text = get_word_or_sentence(session['access_token'], EXERCISE, level, wants_missed=run.wants_missed(),
-                                current=shown['expected'] if shown else None)
+                                current=run.text_on_screen())
     if not text:
         return run.unavailable()
     run.open_item(text)

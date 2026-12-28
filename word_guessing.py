@@ -18,9 +18,8 @@ run = ExerciseRun(EXERCISE, 'word_guessing', title='Kelime Çalışması')
 def index():
     if instead := run.instead_of_item():
         return instead
-    shown = current_item(EXERCISE)
     entry = get_word(session['access_token'], EXERCISE, needs_hints=True, wants_missed=run.wants_missed(),
-                     current_word=shown['expected'] if shown else None)
+                     current_word=run.text_on_screen())
     if not entry:
         return run.unavailable()
     run.open_item(entry['tr_word'], hints=hints_for(
