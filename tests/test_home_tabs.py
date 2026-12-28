@@ -5,6 +5,7 @@ import pytest
 
 import app as app_module
 from app import EXERCISES, app
+from consent import CONSENT_VERSION
 from weekly_minutes import last_seven_days
 
 TABS = ['/', '/egzersizler', '/ilerlemem']
@@ -16,12 +17,13 @@ def client():
     with client.session_transaction() as session:
         session['user_id'] = 'u1'
         session['access_token'] = 'token-1'
+        session['consent_version'] = CONSENT_VERSION
         session['user_email'] = 'a@example.com'
     return client
 
 
 def show_minutes(client, monkeypatch, records):
-    monkeypatch.setattr(app_module, 'get_user_session_analytics', lambda email: records)
+    monkeypatch.setattr(app_module, 'get_user_session_analytics', lambda account_id: records)
     return client.get('/ilerlemem').get_data(as_text=True)
 
 
@@ -86,3 +88,11 @@ def test_progress_says_so_when_minutes_cannot_be_loaded(client, monkeypatch):
     html = show_minutes(client, monkeypatch, None)
     assert 'gösterilemiyor' in html
     assert 'Bu hafta' not in html
+
+
+def test_progress_looks_up_minutes_by_account_id(client, monkeypatch):
+    asked_for = []
+    monkeypatch.setattr(app_module, 'get_user_session_analytics',
+                        lambda account_id: asked_for.append(account_id) or [])
+    client.get('/ilerlemem')
+    assert asked_for == ['u1']

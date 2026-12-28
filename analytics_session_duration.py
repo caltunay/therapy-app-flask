@@ -10,9 +10,9 @@ load_dotenv()
 POSTHOG_QUERY_API_KEY = os.getenv('POSTHOG_QUERY_API_KEY') 
 POSTHOG_PROJECT_ID = os.getenv('POSTHOG_PROJECT_ID') 
 
-def get_user_session_analytics(user_email):
+def get_user_session_analytics(account_id):
     """Fetch session duration analytics for a specific user"""
-    if not user_email or not POSTHOG_QUERY_API_KEY or not POSTHOG_PROJECT_ID:
+    if not account_id or not POSTHOG_QUERY_API_KEY or not POSTHOG_PROJECT_ID:
         return None
     
     url = f"https://eu.posthog.com/api/projects/{POSTHOG_PROJECT_ID}/query/"
@@ -24,22 +24,20 @@ def get_user_session_analytics(user_email):
 
     query_string = """
     SELECT 
-        distinct_sessions.email,
         formatDateTime(sessions.`$start_timestamp`, '%d-%m-%Y') AS day,
         round(sum(sessions.`$session_duration`)/60) AS total_session_time_minutes
     FROM 
         sessions
     INNER JOIN (
         SELECT DISTINCT 
-            properties.`$session_id` AS session_id,
-            person.properties.email AS email
+            properties.`$session_id` AS session_id
         FROM events 
-        WHERE person.properties.email = {user_email}
+        WHERE distinct_id = {account_id}
     ) AS distinct_sessions
     ON sessions.session_id = distinct_sessions.session_id
     WHERE sessions.`$start_timestamp` >= now() - INTERVAL 8 DAY
     GROUP BY 
-        distinct_sessions.email, day
+        day
     ORDER BY 
         day ASC
     """
@@ -48,7 +46,7 @@ def get_user_session_analytics(user_email):
         "query": {
             "kind": "HogQLQuery",
             "query": query_string,
-            "values": {"user_email": user_email}
+            "values": {"account_id": account_id}
         }
     }
 
@@ -97,7 +95,6 @@ def get_user_session_analytics(user_email):
                         complete_data.append(existing_data[date_str])
                     else:
                         complete_data.append({
-                            'email': user_email,
                             'day': date_str,
                             'total_session_time_minutes': 0
                         })
