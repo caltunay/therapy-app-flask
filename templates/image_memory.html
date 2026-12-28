@@ -214,8 +214,6 @@
                 revealedStates = new Array(SCRIPT_ORIGINAL_IMAGES.length).fill(false);
             }
 
-            // Taps are sent one after another, so two quick ones cannot overwrite each other
-            let lastTap = Promise.resolve();
             const choiceBoxes = document.querySelectorAll('.choice');
             choiceBoxes.forEach(box => {
                 box.addEventListener('click', function() {
@@ -226,13 +224,13 @@
                     // A box counts once, so a double tap is not a second try
                     this.style.pointerEvents = 'none';
 
-                    lastTap = lastTap.then(() => fetch(SCRIPT_URL_CHECK, {
+                    sendInOrder(SCRIPT_URL_CHECK, {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/x-www-form-urlencoded',
                         },
                         body: 's3_key=' + encodeURIComponent(s3Key)
-                    }))
+                    })
                     .then(response => response.json())
                     .then(data => {
                         console.log("Response from server:", data);

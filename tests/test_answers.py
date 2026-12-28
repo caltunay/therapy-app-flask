@@ -61,7 +61,7 @@ def only(saved):
 
 
 def outcome(row):
-    return row['result'], row['score'], row['tries'], row['hints_used'], row['difficulty']
+    return row['result'], row['score'], row['tries'], row['hints_used'], row['level']
 
 
 @pytest.mark.parametrize('expected, guess, score, result', [
@@ -139,6 +139,22 @@ def test_number_round_is_right_only_without_a_wrong_tap(client, saved, wrong_tap
             client.post('/memory/check', data={'number': number})
         assert outcome(only(saved)) == expected
     assert only(saved)['to_be_guessed'] == ', '.join(map(str, numbers))
+
+
+def test_unfinished_round_does_not_score_full_marks(client, saved):
+    client.get('/memory/?difficulty=Kolay')
+    client.get('/memory/play')
+    with client.session_transaction() as session:
+        number = session['original_numbers'][0]
+    client.post('/memory/check', data={'number': number})
+    assert outcome(only(saved)) == ('wrong', 50, 1, 0, 'kolay')
+
+
+def test_picture_round_stops_when_no_picture_loads(client, monkeypatch):
+    client.get('/image_memory/')
+    monkeypatch.setattr(image_memory, 'get_random_entry', lambda: None)
+    assert client.get('/image_memory/').status_code == 503
+    assert client.get('/image_memory/play').status_code == 503
 
 
 def test_picture_round_saves_words(client, saved):

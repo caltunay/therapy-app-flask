@@ -12,7 +12,7 @@ alter table public.user_exercise_engagement
         check (tries >= 0)
   , add column hints_used smallint not null default 0
         check (hints_used >= 0)
-  , add column difficulty text
+  , add column level text
 ;
 
 comment on table public.user_exercise_engagement is

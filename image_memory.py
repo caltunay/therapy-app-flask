@@ -13,6 +13,7 @@ DIFFICULTY_SETTINGS = {
     'Cok Zor': {'num_images': 5, 'num_choices_multiplier': 2}
 }
 DEFAULT_DIFFICULTY = 'Kolay'
+NO_PICTURES = ('Resimler yüklenemedi. Lütfen tekrar deneyin.', 503)
 
 @image_memory_bp.route('/')
 @login_required
@@ -34,7 +35,9 @@ def index():
     
     while len(original_images) < num_images:
         item = get_random_entry()
-        if item and item.get('s3_key', '') not in used_s3_keys:
+        if not item:
+            return NO_PICTURES
+        if item.get('s3_key', '') not in used_s3_keys:
             s3_key = item.get('s3_key', '')
             image_data = {
                 's3_key': s3_key,
@@ -76,15 +79,16 @@ def play():
     # Add decoy images
     while len(all_images) < num_choices:
         item = get_random_entry()
-        if item:
-            decoy_image = {
-                's3_key': item.get('s3_key', ''),
-                'tr_word': item.get('tr_word', ''),
-                'image_url': get_image_url(item.get('s3_key', ''))
-            }
-            # Check if this image is not already in the list (avoid duplicates)
-            if not any(img['s3_key'] == decoy_image['s3_key'] for img in all_images):
-                all_images.append(decoy_image)
+        if not item:
+            return NO_PICTURES
+        decoy_image = {
+            's3_key': item.get('s3_key', ''),
+            'tr_word': item.get('tr_word', ''),
+            'image_url': get_image_url(item.get('s3_key', ''))
+        }
+        # Check if this image is not already in the list (avoid duplicates)
+        if not any(img['s3_key'] == decoy_image['s3_key'] for img in all_images):
+            all_images.append(decoy_image)
     
     # Shuffle the images
     random.shuffle(all_images)
@@ -131,7 +135,8 @@ def check():
     all_found = set(session['found_images']) == set(original_s3_keys)
     tapped_word = session.get('image_choices', {}).get(selected_s3_key)
     if tapped_word:
-        record_round_tap('image_memory', tapped_word, is_correct, all_found)
+        record_round_tap('image_memory', tapped_word, is_correct, all_found,
+                         set_size=len(original_images))
     
     return jsonify({
         'valid': True,

@@ -116,7 +116,7 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 function getNewContent() {
-    fetch('/word-pronunciation/get-random-content', {
+    sendInOrder('/word-pronunciation/get-random-content', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -268,7 +268,7 @@ function assessPronunciation() {
     document.getElementById('loadingSpinner').style.display = 'block';
     document.getElementById('resultsSection').classList.add('hidden');
     
-    fetch('/word-pronunciation/assess-pronunciation', {
+    sendInOrder('/word-pronunciation/assess-pronunciation', {
         method: 'POST',
         body: formData
     })

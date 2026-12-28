@@ -27,18 +27,18 @@ SKIPPED = 'skipped'
 
 CLOSE_SCORE = 75
 # The login session is a cookie of about 4 KB, so a long text cannot be kept whole
-MAX_GUESS_LENGTH = 300
+MAX_TRY_LENGTH = 300
 
 
-def score_text(expected, guess):
+def score_text(expected, try_text):
     """Compare two texts. Returns the letter match from 0 to 100, and the result."""
     expected = normalize(expected)
-    guess = normalize(guess)
-    if expected and expected == guess:
+    try_text = normalize(try_text)
+    if expected and expected == try_text:
         return 100, RIGHT
-    longest = max(len(expected), len(guess), 1)
+    longest = max(len(expected), len(try_text), 1)
     # Rounded down, so only an exact match can show 100
-    score = int((longest - levenshtein_distance(expected, guess)) * 100 / longest)
+    score = int((longest - levenshtein_distance(expected, try_text)) * 100 / longest)
     return score, CLOSE if score >= CLOSE_SCORE else WRONG
 
 
@@ -53,45 +53,49 @@ def feedback(score, result):
     return '💪 Harika bir başlangıç! Tekrar deneyin!'
 
 
-def start_item(exercise, expected, difficulty=None, asked_for_next=False, data=None):
+def start_item(exercise, expected, level=None, asked_for_next=False, data=None):
     """Remember the item now on screen.
 
     asked_for_next says the patient left the previous item by asking for another one. Without
-    a try, that item is saved as skipped. Changing the difficulty does not count as skipping.
+    a try, that item is saved as skipped. Changing the level does not count as skipping.
+    Some exercises have word and sentence modes instead of levels, and those are saved as the level.
     """
-    difficulty = turkish_lower(difficulty) if difficulty else None
+    level = turkish_lower(level) if level else None
     previous = session.pop(_key(exercise), None)
-    if previous and asked_for_next and not previous['tries'] and previous['difficulty'] == difficulty:
+    if previous and asked_for_next and not previous['tries'] and previous['level'] == level:
         _save(exercise, previous)
     if expected:
         session[_key(exercise)] = {
             'id': str(uuid.uuid4()),
             'expected': expected,
-            'difficulty': difficulty,
+            'level': level,
             'data': data,
             'result': SKIPPED,
             'score': 0,
-            'guess': '',
+            'try_text': '',
             'tries': 0,
             'hints': 0,
         }
 
 
-def record_text(exercise, expected, guess):
+def record_text(exercise, expected, try_text):
     """Score and save a typed or spoken try. Returns the score and result of this try."""
-    score, result = score_text(expected, guess)
-    _record_try(exercise, session.get(_key(exercise)), guess, score, result)
+    score, result = score_text(expected, try_text)
+    _record_try(exercise, session.get(_key(exercise)), try_text, score, result)
     return score, result
 
 
-def record_choice(exercise, guess, is_right):
+def record_choice(exercise, try_text, is_right):
     """Save a tap where one choice is right"""
     item = session.get(_key(exercise))
-    _record_try(exercise, item, guess, 100 if is_right else 0, RIGHT if is_right else WRONG)
+    _record_try(exercise, item, try_text, 100 if is_right else 0, RIGHT if is_right else WRONG)
 
 
-def record_round_tap(exercise, guess, is_right, all_found):
-    """Save a tap in a memory round. Right means the whole set was found with no wrong tap."""
+def record_round_tap(exercise, try_text, is_right, all_found, set_size):
+    """Save a tap in a memory round. Right means the whole set was found with no wrong tap.
+
+    The score is the share of right taps, and items not found yet count against it.
+    """
     item = session.get(_key(exercise))
     if not item:
         return
@@ -99,8 +103,8 @@ def record_round_tap(exercise, guess, is_right, all_found):
     item['right_taps'] = right_taps
     tries = item['tries'] + 1
     result = RIGHT if all_found and right_taps == tries else WRONG
-    guesses = f"{item['guess']}, {guess}" if item['guess'] else str(guess)
-    _record_try(exercise, item, guesses, int(right_taps * 100 / tries), result)
+    texts = f"{item['try_text']}, {try_text}" if item['try_text'] else str(try_text)
+    _record_try(exercise, item, texts, int(right_taps * 100 / max(tries, set_size)), result)
 
 
 def record_hint(exercise):
@@ -130,11 +134,11 @@ def _key(exercise):
     return f'item_{exercise}'
 
 
-def _record_try(exercise, item, guess, score, result):
+def _record_try(exercise, item, try_text, score, result):
     # Practising again after the right answer does not change it
     if not item or item['result'] == RIGHT:
         return
-    item['guess'] = str(guess)[:MAX_GUESS_LENGTH]
+    item['try_text'] = str(try_text)[:MAX_TRY_LENGTH]
     item['score'] = score
     item['result'] = result
     item['tries'] += 1
@@ -159,12 +163,12 @@ def _save(exercise, item):
                 'user_id': session['user_id'],
                 'exercise_name': exercise,
                 'to_be_guessed': item['expected'],
-                'user_guess': item['guess'],
+                'user_guess': item['try_text'],
                 'result': item['result'],
                 'score': item['score'],
                 'tries': item['tries'],
                 'hints_used': item['hints'],
-                'difficulty': item['difficulty'],
+                'level': item['level'],
                 'exercise_data': item['data'],
             },
             timeout=5)

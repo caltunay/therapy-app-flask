@@ -109,7 +109,8 @@ def check():
     
     # Check if all numbers have been found
     all_found = set(session['found_numbers']) == set(original_numbers)
-    record_round_tap('memory', selected_number, is_correct, all_found)
+    record_round_tap('memory', selected_number, is_correct, all_found,
+                     set_size=len(original_numbers))
     
     return jsonify({
         'valid': True,

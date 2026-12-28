@@ -140,7 +140,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
 // Hint button functionality
 document.getElementById('hint-btn').addEventListener('click', function() {
-    fetch('/reverse-dictionary/hint', { method: 'POST' })
+    sendInOrder('/reverse-dictionary/hint', { method: 'POST' })
         .then(response => response.json())
         .then(data => {
             updateCensoredWord(data.censored, currentWord);
@@ -151,7 +151,7 @@ document.getElementById('hint-btn').addEventListener('click', function() {
 });
 
 function getNewContent() {
-    fetch('/reverse-dictionary/get-new-content', {
+    sendInOrder('/reverse-dictionary/get-new-content', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',
@@ -270,7 +270,7 @@ function letterClickHandler() {
     
     // Ensure input is a single character
     if (input && input.length === 1 && /^[a-zA-ZğüşıöçĞÜŞİÖÇ]$/.test(input)) {
-        fetch('/reverse-dictionary/character-guess', {
+        sendInOrder('/reverse-dictionary/character-guess', {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({index: idx, letter: input})
@@ -319,7 +319,7 @@ document.getElementById('guess-word-btn').addEventListener('click', function() {
         return;
     }
     
-    fetch('/reverse-dictionary/guess', {
+    sendInOrder('/reverse-dictionary/guess', {
         method: 'POST',
         headers: {
             'Content-Type': 'application/json',

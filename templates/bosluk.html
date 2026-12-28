@@ -140,7 +140,7 @@
             // One tap at a time, so each one is counted
             setBoxesClickable(false);
             
-            fetch("{{ url_for('bosluk_bp.answer') }}", {
+            sendInOrder("{{ url_for('bosluk_bp.answer') }}", {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({ choice: this.getAttribute('data-word') })
@@ -261,7 +261,7 @@
         console.log('Pronounce button clicked');
         // Use the original sentence (not the censored one)
         // Hearing the whole sentence counts as a hint
-        const listened = fetch("{{ url_for('answers.listened') }}", {
+        const listened = sendInOrder("{{ url_for('answers.listened') }}", {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({ exercise: 'bosluk' })

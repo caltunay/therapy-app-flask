@@ -171,7 +171,7 @@
         }
         
         // Send guess to server for Levenshtein comparison
-        fetch('/word-guessing/word-guess', {
+        sendInOrder('/word-guessing/word-guess', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -229,7 +229,7 @@
 
     // Hint button functionality
     hintBtn.addEventListener('click', function() {
-        fetch("{{ url_for('word_guessing.hint') }}", { method: 'POST' })
+        sendInOrder("{{ url_for('word_guessing.hint') }}", { method: 'POST' })
             .then(response => response.json())
             .then(data => {
                 updateCensoredWord(data.censored);
@@ -246,7 +246,7 @@
         // Add cache-busting parameter to ensure fresh audio
         const timestamp = new Date().getTime();
         // Hearing the word counts as a hint
-        fetch("{{ url_for('answers.listened') }}", {
+        sendInOrder("{{ url_for('answers.listened') }}", {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({ exercise: 'word_guessing' })
@@ -278,7 +278,7 @@
         
         // Ensure input is a single character
         if (input && input.length === 1 && /^[a-zA-ZğüşıöçĞÜŞİÖÇ]$/.test(input)) {
-            fetch('/word-guessing/guess', {
+            sendInOrder('/word-guessing/guess', {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({index: idx, letter: input})

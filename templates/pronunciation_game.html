@@ -126,7 +126,7 @@
     
     // Get new content
     function getNewContent(autoPlay = false) {
-        fetch('/pronunciation-game/get-new-content', {
+        sendInOrder('/pronunciation-game/get-new-content', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -187,7 +187,7 @@
             return;
         }
         
-        fetch('/pronunciation-game/guess', {
+        sendInOrder('/pronunciation-game/guess', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',

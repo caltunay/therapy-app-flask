@@ -56,7 +56,7 @@ def index():
         # Shuffle the word boxes so the correct answer is not always first
         word_boxes = words.copy()
         random.shuffle(word_boxes)
-        return render_template('bosluk.html', sentence=censored_sentence, difficulty=difficulty, word_boxes=word_boxes, hidden_word=hidden_word, original_word=hidden_word, original_sentence=original_sentence, hide_first_half=True)
+        return render_template('bosluk.html', sentence=censored_sentence, difficulty=difficulty, word_boxes=word_boxes, original_sentence=original_sentence)
     else:
         # Kolay: randomly hide either first or second half of the word
         hide_first_half = random.choice([True, False])
@@ -85,7 +85,7 @@ def index():
         # Shuffle the word boxes so the correct answer is not always first
         word_boxes = word_halves.copy()
         random.shuffle(word_boxes)
-        return render_template('bosluk.html', sentence=censored_sentence, difficulty=difficulty, word_boxes=word_boxes, hidden_word=hidden_word, original_word=hidden_word, original_sentence=original_sentence, hide_first_half=hide_first_half)
+        return render_template('bosluk.html', sentence=censored_sentence, difficulty=difficulty, word_boxes=word_boxes, original_sentence=original_sentence)
 
 @bosluk_bp.route('/answer', methods=['POST'])
 @login_required
