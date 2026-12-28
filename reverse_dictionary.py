@@ -18,12 +18,11 @@ run = ExerciseRun(EXERCISE, 'reverse_dictionary', title='Ters Sözlük',
 @reverse_dictionary_bp.route('/')
 @login_required
 def index():
+    if instead := run.instead_of_item():
+        return instead
     level = run.choose_level()
-    if run.is_over():
-        return run.finish()
     shown = current_item(EXERCISE)
-    # Every second item may be a missed word, so at most half of them are
-    entry = get_clue_word(session['access_token'], wants_missed=run.asked_number() % 2 == 0,
+    entry = get_clue_word(session['access_token'], wants_missed=run.wants_missed(),
                           current_word=shown['expected'] if shown else None)
     if not entry:
         return run.unavailable()

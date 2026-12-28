@@ -4,8 +4,44 @@
 
 {% block content %}
 <div class="home">
+    {% if steps is none %}
     <h1>Merhaba!</h1>
-    <p class="home-lead">Bugün ne çalışmak istersin?</p>
+    <p class="home-lead">Bugünkü çalışman şu an açılamadı. Biraz sonra bir daha dene.</p>
     <a class="home-go" href="{{ url_for('exercises') }}">Egzersiz seç</a>
+    {% else %}
+    {% set left = steps | rejectattr('is_finished') | list %}
+    <h1>{{ left | length ~ ' egzersiz kaldı' if left else 'Bugün bitti. Tebrikler!' }}</h1>
+    {% if easy_place is not none %}
+    {% set easy = steps[easy_place] %}
+    <div class="suggestion">
+        <p><b>{{ easy.name }}</b> artık sana kolay geliyor. Değiştirelim mi?</p>
+        <div>
+            <form method="post" action="{{ url_for('keep_exercise') }}">
+                <button name="exercise" value="{{ easy.exercise }}">Kalsın</button>
+            </form>
+            <a href="{{ url_for('swap_step', number=easy_place + 1) }}">Değiştir</a>
+        </div>
+    </div>
+    {% endif %}
+    <ol class="steps">
+        {% for step in steps %}
+        <li class="{% if step.is_finished %}is-done{% elif step == left[0] %}is-next{% endif %}">
+            <span class="step-emoji" aria-hidden="true">{{ step.emoji }}</span>
+            <span class="step-name">{{ step.name }}
+                {% if step.is_finished %}<small>✓ Bitti</small>
+                {% elif step.done %}<small>{{ step.done }} / {{ step.count }}</small>{% endif %}
+            </span>
+            <a href="{{ url_for('swap_step', number=loop.index) }}" aria-label="{{ step.name }}: değiştir">Değiştir</a>
+        </li>
+        {% endfor %}
+    </ol>
+    {% if left %}
+    <a class="home-go" href="{{ url_for('go_on') }}">{{ 'Devam et' if steps | selectattr('done') | list else 'Bugüne başla' }}</a>
+    {% else %}
+    <form method="post" action="{{ url_for('repeat_session') }}">
+        <button class="home-go">Bir daha yap</button>
+    </form>
+    {% endif %}
+    {% endif %}
 </div>
 {% endblock %}

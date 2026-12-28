@@ -4,7 +4,7 @@ from flask import Blueprint, abort, jsonify, session
 
 from answers import MESSAGES, RIGHT, WRONG, current_item, is_solved, record_choice, sent_text
 from auth_service import login_required
-from data_services import get_random_sentence
+from data_services import get_random_sentence, get_sentence
 from exercise_run import ExerciseRun
 from read_aloud import read_aloud
 from text_utils import turkish_lower
@@ -18,8 +18,8 @@ run = ExerciseRun(EXERCISE, 'bosluk_bp', title='Boşluk Doldurma',
                   levels={'kolay': 'Kolay', 'zor': 'Zor'})
 
 
-def pick_word(sentence):
-    """Pick a random word to hide.
+def pick_word(sentence, last_word=None):
+    """Pick a random word to hide, or the one that was hidden the last time.
 
     Returns the word without its punctuation, and the text before and after it. None if no word fits.
     """
@@ -31,7 +31,8 @@ def pick_word(sentence):
             candidates.append((position, word))
     if not candidates:
         return None
-    position, word = random.choice(candidates)
+    again = [pick for pick in candidates if turkish_lower(pick[1]) == last_word]
+    position, word = random.choice(again or candidates)
     start, end = tokens[position].split(word, 1)
     return word, ' '.join(tokens[:position] + [start]), ' '.join([end] + tokens[position + 1:])
 
@@ -49,13 +50,16 @@ def split_word(word, level, is_first_half_hidden):
 @bosluk_bp.route('/')
 @login_required
 def index():
+    if instead := run.instead_of_item():
+        return instead
     level = run.choose_level()
-    if run.is_over():
-        return run.finish()
     # The first sentence is the item. The others only give wrong choices.
-    entries = [get_random_sentence(level) for _ in range(CHOICES)]
-    sentences = [entry['sentence'] for entry in entries if entry]
-    picks = [(sentence, pick) for sentence in sentences if (pick := pick_word(sentence))]
+    shown = current_item(EXERCISE)
+    entries = [get_sentence(session['access_token'], EXERCISE, level, wants_missed=run.wants_missed(),
+                            current_sentence=shown['data']['sentence'] if shown else None)]
+    entries += [get_random_sentence(level) for _ in range(CHOICES - 1)]
+    picks = [(entry['sentence'], pick) for entry in entries
+             if entry and (pick := pick_word(entry['sentence'], entry.get('last_word')))]
     if not picks:
         return run.unavailable()
 

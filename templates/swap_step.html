@@ -1,0 +1,26 @@
+{% extends "layout.html" %}
+
+{% block title %}Egzersizi değiştir - Terapi Uygulaması{% endblock %}
+
+{% block content %}
+<div class="home">
+    <h1>{{ number }}. egzersizi seç</h1>
+    <p class="home-lead">Seçtiğin egzersiz her gün burada kalır.</p>
+    <form class="tiles" method="post">
+        {% for tile in tiles %}
+        <button class="tile" name="exercise" value="{{ tile.exercise }}"
+                {% if tile.exercise == current %}aria-current="true"{% endif %}>
+            <span aria-hidden="true">{{ tile.emoji }}</span>{{ tile.name }}
+            {% if tile.exercise == current %}<small>Şu anki</small>
+            {% elif tile.is_recommended %}<small>Önerilen</small>{% endif %}
+        </button>
+        {% endfor %}
+        {% if picked %}
+        <button class="tile" name="exercise" value="">
+            <span aria-hidden="true">🔄</span>Uygulama seçsin
+        </button>
+        {% endif %}
+    </form>
+    <a class="home-back" href="{{ url_for('index') }}">Vazgeç</a>
+</div>
+{% endblock %}

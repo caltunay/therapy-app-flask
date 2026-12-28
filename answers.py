@@ -4,18 +4,17 @@ An item lives in the login session from the moment it is shown. Its row in Supab
 written on the first try and updated on every later one, so nothing is lost if the patient
 closes the page. An item nobody tried is saved as skipped when the patient asks for the next.
 """
-import os
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 
 import requests
 from flask import abort, jsonify, request, session
 from Levenshtein import distance as levenshtein_distance
 
+from daily_session import TURKISH_TIME, finish_item
+from supabase_rest import patient_headers, table_url
 from text_utils import normalize, turkish_lower
 
-SUPABASE_ANON_PUBLIC_KEY = os.getenv('SUPABASE_ANON_PUBLIC_KEY')
-SUPABASE_PROJECT_URL = os.getenv('SUPABASE_PROJECT_URL')
 ANSWER_TABLE = 'user_exercise_engagement'
 
 RIGHT = 'right'
@@ -31,7 +30,6 @@ MESSAGES = {
 }
 
 CLOSE_SCORE = 75
-TURKISH_TIME = timezone(timedelta(hours=3))
 # The login session is a cookie of about 4 KB, so a long text cannot be kept whole
 MAX_TRY_LENGTH = 300
 
@@ -49,7 +47,7 @@ def score_text(expected, try_text):
 
 
 def start_item(exercise, expected, level=None, asked_for_next=False, data=None, hints=None,
-               accepted=None):
+               accepted=None, step_item=None):
     """Remember the item now on screen.
 
     asked_for_next says the patient left the previous item by asking for another one. Without
@@ -57,6 +55,7 @@ def start_item(exercise, expected, level=None, asked_for_next=False, data=None, 
     Some exercises have word and sentence modes instead of levels, and those are saved as the level.
     hints are the ones on offer, in order, from word_hints.hints_for.
     accepted are other words that count as right, because they mean the same.
+    step_item is the item's number if it belongs to a step of the daily session.
     """
     level = turkish_lower(level) if level else None
     previous = session.pop(_key(exercise), None)
@@ -75,6 +74,7 @@ def start_item(exercise, expected, level=None, asked_for_next=False, data=None, 
             'hints': 0,
             'hint_list': hints or [],
             'accepted': accepted or [],
+            'step_item': step_item,
         }
 
 
@@ -128,7 +128,8 @@ def record_round_tap(exercise, try_text, is_right, all_found, set_size):
     tries = item['tries'] + 1
     result = RIGHT if all_found and right_taps == tries else WRONG
     texts = f"{item['try_text']}, {try_text}" if item['try_text'] else str(try_text)
-    _record_try(exercise, item, texts, int(right_taps * 100 / max(tries, set_size)), result)
+    _record_try(exercise, item, texts, int(right_taps * 100 / max(tries, set_size)), result,
+                is_done=all_found)
 
 
 def count_hints(exercise, number):
@@ -147,8 +148,8 @@ def tries_today(exercise):
     midnight = datetime.now(TURKISH_TIME).replace(hour=0, minute=0, second=0, microsecond=0)
     try:
         response = requests.get(
-            f'{SUPABASE_PROJECT_URL}/rest/v1/{ANSWER_TABLE}',
-            headers=_headers(),
+            table_url(ANSWER_TABLE),
+            headers=patient_headers(),
             params={
                 'select': 'tries',
                 'user_id': f"eq.{session['user_id']}",
@@ -167,15 +168,7 @@ def _key(exercise):
     return f'item_{exercise}'
 
 
-def _headers():
-    """Supabase then treats the request as the logged-in user"""
-    return {
-        'apikey': SUPABASE_ANON_PUBLIC_KEY,
-        'Authorization': f"Bearer {session['access_token']}",
-    }
-
-
-def _record_try(exercise, item, try_text, score, result):
+def _record_try(exercise, item, try_text, score, result, is_done=False):
     # Practising again after the right answer does not change it
     if not item or item['result'] == RIGHT:
         return
@@ -185,6 +178,8 @@ def _record_try(exercise, item, try_text, score, result):
     item['tries'] += 1
     session.modified = True
     _save(exercise, item)
+    if is_done or result == RIGHT:
+        finish_item(exercise, item)
 
 
 def _save(exercise, item):
@@ -193,8 +188,8 @@ def _save(exercise, item):
     on_duplicate = 'merge' if item['tries'] else 'ignore'
     try:
         response = requests.post(
-            f'{SUPABASE_PROJECT_URL}/rest/v1/{ANSWER_TABLE}?on_conflict=id',
-            headers={**_headers(), 'Prefer': f'resolution={on_duplicate}-duplicates,return=minimal'},
+            f'{table_url(ANSWER_TABLE)}?on_conflict=id',
+            headers={**patient_headers(), 'Prefer': f'resolution={on_duplicate}-duplicates,return=minimal'},
             json={
                 'id': item['id'],
                 'user_id': session['user_id'],

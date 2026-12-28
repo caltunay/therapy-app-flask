@@ -1,7 +1,9 @@
 """What every exercise made of items shares: levels, progress, skipping and the end screen."""
-from flask import make_response, render_template, request, session, url_for
+from flask import make_response, redirect, render_template, request, session, url_for
 
+import daily_session
 from answers import current_item, start_item
+from practice_plan import load_plan
 from word_hints import next_hint
 
 # The same number as one step of a daily session
@@ -11,7 +13,8 @@ ITEMS = 8
 class ExerciseRun:
     """A row of items, one page each. The item number is in the address.
 
-    levels maps each level to its label behind Ayar. The first one is the default.
+    In the daily session the address also has bugun=1, and the run is one step of the session.
+    levels maps each level to its label behind Ayar, easiest first. Everyone starts at the first.
     """
 
     def __init__(self, exercise, blueprint, title, levels=None, item_count=ITEMS, number_name='item'):
@@ -23,14 +26,48 @@ class ExerciseRun:
         self.number_name = number_name
         self.level_key = f'level_{exercise}'
         self.number_key = f'number_{exercise}'
+        daily_session.RUNS[exercise] = self
+
+    def instead_of_item(self):
+        """What to show if the asked item does not exist or is not the next one. None to go on."""
+        if self.is_in_session():
+            if load_plan() is None:
+                return self.unavailable()
+            self._finish_item_left_behind()
+            step = daily_session.find_step(self.exercise)
+            # An old page or another device. The step knows the right place.
+            if not step or self.asked_number() != step['done'] + 1:
+                return redirect(url_for('go_on'))
+        return self.finish() if self.is_over() else None
+
+    def _finish_item_left_behind(self):
+        """Geç leaves an item without a right answer. It still counts as done."""
+        item = current_item(self.exercise)
+        if item and item.get('step_item') == self.asked_number() - 1:
+            daily_session.finish_item(self.exercise, item)
 
     def choose_level(self):
-        """Take the level from the address, or keep the last one. None if the exercise has no levels."""
+        """Take the level from the address, or the patient's own. None if the exercise has no levels."""
         if not self.levels:
             return None
-        level = request.args.get('level', session.get(self.level_key))
+        plan = load_plan()
+        asked = request.args.get('level')
+        if asked in self.levels:
+            daily_session.change_level(self.exercise, asked)
+            level = asked
+        elif plan is not None:
+            level = plan['levels'].get(self.exercise)
+        else:
+            level = session.get(self.level_key)
         session[self.level_key] = level if level in self.levels else next(iter(self.levels))
         return session[self.level_key]
+
+    def wants_missed(self):
+        """Every second item may be one the patient missed before, so at most half of them are"""
+        return self.asked_number() % 2 == 0
+
+    def is_in_session(self):
+        return 'bugun' in request.args
 
     def is_over(self):
         return self.asked_number() > self.item_count
@@ -38,7 +75,16 @@ class ExerciseRun:
     def finish(self):
         self.open_item('')
         return render_template('exercise_done.html', title=self.title, again_url=self.url('index'),
-                               item_number=self.item_count + 1, item_count=self.item_count)
+                               item_number=self.item_count + 1, item_count=self.item_count,
+                               next_title=self._next_title())
+
+    def _next_title(self):
+        """The name of the next exercise in the daily session, or None"""
+        if not self.is_in_session():
+            return None
+        steps = daily_session.todays_session(load_plan())['steps']
+        return next((daily_session.RUNS[step['exercise']].title for step in steps
+                     if not daily_session.is_finished(step)), None)
 
     def open_item(self, expected, data=None, hints=None, accepted=None):
         """Remember the item now on screen, with its hints if it has any.
@@ -51,12 +97,14 @@ class ExerciseRun:
         session[self.number_key] = number
         start_item(self.exercise, expected, session.get(self.level_key),
                    asked_for_next=asked_for_next, data=data, hints=hints,
-                   accepted=accepted)
+                   accepted=accepted, step_item=number if self.is_in_session() else None)
 
     def render(self, template, **context):
         """Show the open item on the exercise screen"""
         number = session[self.number_key]
-        options = [{'label': label, 'url': self.url('index', level=level),
+        # A new level starts the row again, but a step of the daily session goes on
+        place = {self.number_name: number} if self.is_in_session() else {}
+        options = [{'label': label, 'url': self.url('index', level=level, **place),
                     'is_current': level == session[self.level_key]}
                    for level, label in self.levels.items()]
         response = make_response(render_template(
@@ -77,4 +125,7 @@ class ExerciseRun:
         return max(request.args.get(self.number_name, 1, type=int), 1)
 
     def url(self, page, **params):
+        """The address of a page of this exercise. It stays in the daily session."""
+        if self.is_in_session():
+            params['bugun'] = 1
         return url_for(f'{self.blueprint}.{page}', **params)

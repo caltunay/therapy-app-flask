@@ -19,9 +19,9 @@ def to_cards(numbers):
 @memory_bp.route('/')
 @login_required
 def index():
+    if instead := game.instead_of_item():
+        return instead
     set_size = game.choose_set_size()
-    if game.is_over():
-        return game.finish()
     session['original_numbers'] = random.sample(NUMBERS, set_size)
     return game.start_round(to_cards(session['original_numbers']))
 

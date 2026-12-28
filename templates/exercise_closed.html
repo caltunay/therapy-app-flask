@@ -1,3 +1,4 @@
+{# can_go_on says the daily session goes on with the next step #}
 {% extends "exercise.html" %}
 
 {% block title %}{{ title }}{% endblock %}
@@ -6,5 +7,11 @@
 {% block stage %}<p class="exercise-name">{{ text }}</p>{% endblock %}
 
 {% block buttons %}
+{% if can_go_on %}
+<a class="exercise-button is-main" href="{{ url_for('go_on') }}">Devam et</a>
+{% elif is_in_session %}
+<a class="exercise-button is-main" href="{{ url_for('index') }}">Geri dön</a>
+{% else %}
 <a class="exercise-button is-main" href="{{ url_for('exercises') }}">Egzersizlere dön</a>
+{% endif %}
 {% endblock %}

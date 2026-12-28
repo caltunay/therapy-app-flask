@@ -33,7 +33,7 @@ def test_failed_recording_is_not_scored(client, monkeypatch):
     saved = []
     monkeypatch.setattr(answers, '_save', lambda *args: saved.append(args))
     monkeypatch.setattr(word_pronunciation, 'tries_today', lambda exercise: 0)
-    monkeypatch.setattr(word_pronunciation, 'get_word_or_sentence', lambda level: 'elma')
+    monkeypatch.setattr(word_pronunciation, 'get_word_or_sentence', lambda *args, **kwargs: 'elma')
     monkeypatch.setattr(word_pronunciation, 'transcribe_audio', lambda audio: None)
     client.get('/word-pronunciation/')
     response = client.post('/word-pronunciation/answer', data={'audio': (io.BytesIO(b'x'), 'a.webm')})
@@ -45,6 +45,7 @@ def test_failed_recording_is_not_scored(client, monkeypatch):
 def test_blank_hides_the_answer_and_keeps_punctuation(client, monkeypatch, level):
     sentence = 'Ali, "İnek" süt verir.'
     monkeypatch.setattr(bosluk, 'get_random_sentence', lambda d: {'sentence': sentence})
+    monkeypatch.setattr(bosluk, 'get_sentence', lambda *args, **kwargs: {'sentence': sentence})
     for _ in range(40):
         page = html.unescape(client.get(f'/bosluk/?level={level}').get_data(as_text=True))
         before, after = re.search(r'id="sentence">(.*?)<span class="gap".*?</span>(.*?)</p>', page).groups()

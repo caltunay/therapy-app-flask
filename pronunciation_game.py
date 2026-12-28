@@ -1,4 +1,4 @@
-from flask import Blueprint, abort
+from flask import Blueprint, abort, session
 
 from answers import current_item, reply_to_text, sent_text
 from auth_service import login_required
@@ -16,10 +16,12 @@ run = ExerciseRun(EXERCISE, 'pronunciation_game', title='Dinleme Egzersizi',
 @pronunciation_game_bp.route('/')
 @login_required
 def index():
+    if instead := run.instead_of_item():
+        return instead
     level = run.choose_level()
-    if run.is_over():
-        return run.finish()
-    text = get_word_or_sentence(level)
+    shown = current_item(EXERCISE)
+    text = get_word_or_sentence(session['access_token'], EXERCISE, level, wants_missed=run.wants_missed(),
+                                current=shown['expected'] if shown else None)
     if not text:
         return run.unavailable()
     run.open_item(text)

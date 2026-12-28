@@ -1,11 +1,21 @@
+{# next_title is the next exercise in the daily session. Without it, the session is finished too. #}
 {% extends "exercise.html" %}
 
 {% block title %}{{ title }}{% endblock %}
-{% block heading %}Bitti. Tebrikler!{% endblock %}
+{% block heading %}{{ 'Bugünkü çalışman bitti. Tebrikler!' if is_in_session and not next_title else 'Bitti. Tebrikler!' }}{% endblock %}
 
-{% block stage %}<p class="exercise-name">{{ title }}</p>{% endblock %}
+{% block stage %}
+<p class="exercise-name">{{ title }}</p>
+{% if next_title %}<p class="exercise-name">Sırada: <b>{{ next_title }}</b></p>{% endif %}
+{% endblock %}
 
 {% block buttons %}
+{% if next_title %}
+<a class="exercise-button is-main" href="{{ url_for('go_on') }}">Devam et</a>
+{% elif is_in_session %}
+<a class="exercise-button is-main" href="{{ url_for('index') }}">Tamam</a>
+{% else %}
 <a class="exercise-button" href="{{ again_url }}">Bir daha yap</a>
 <a class="exercise-button is-main" href="{{ url_for('exercises') }}">Egzersizlere dön</a>
+{% endif %}
 {% endblock %}
