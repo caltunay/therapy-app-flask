@@ -1,0 +1,94 @@
+{% extends "exercise.html" %}
+
+{% macro face(card) %}
+{%- if card.image_url %}<img src="{{ card.image_url }}" alt="{{ card.name }}">{% else %}{{ card.name }}{% endif -%}
+{% endmacro %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block heading %}{{ 'Hangilerini gördün?' if choices else look_heading }}{% endblock %}
+
+{% block stage %}
+{% set set_columns = 2 if cards|length in (2, 4) else 3 %}
+{% set set_rows = 1 if cards|length <= 3 else 2 %}
+{% if choices %}
+<div class="cells is-places" id="places" data-set-columns="{{ set_columns }}" style="--columns: {{ cards|length }}; --rows: {{ set_rows }}">
+    {% for card in cards %}<div class="cell">?</div>{% endfor %}
+</div>
+{% set columns = 2 if choices|length == 4 else 3 if choices|length == 6 else 4 %}
+<div class="cells is-choices" id="choices" style="--columns: {{ columns }}; --rows: {{ (choices|length / columns)|round(0, 'ceil')|int }}">
+    {% for card in choices %}
+    <button type="button" class="cell" data-key="{{ card.key }}">{{ face(card) }}</button>
+    {% endfor %}
+</div>
+{% else %}
+<div class="cells" style="--columns: {{ set_columns }}; --rows: {{ set_rows }}">
+    {% for card in cards %}<div class="cell">{{ face(card) }}</div>{% endfor %}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block buttons %}
+<a class="exercise-button" href="{{ next_url }}">Geç</a>
+{% if not choices %}
+<a class="exercise-button is-main" href="{{ play_url }}">Hazırım</a>
+{% endif %}
+{% endblock %}
+
+{% block buttons_after %}
+<a class="exercise-button is-main" href="{{ next_url }}">{{ 'Sonraki' if item_number < item_count else 'Bitir' }}</a>
+{% endblock %}
+
+{% block scripts %}
+{% if choices %}
+<script>
+    const places = document.getElementById('places');
+    const choices = document.getElementById('choices');
+
+    // Going back can show an old round as it was. Its cards no longer match the login session.
+    window.addEventListener('pageshow', function (event) {
+        if (event.persisted) location.reload();
+    });
+
+    choices.addEventListener('click', function (event) {
+        const choice = event.target.closest('button');
+        if (!choice) return;
+        // Each choice counts once, so a double tap is not a second try
+        choice.disabled = true;
+
+        sendInOrder({{ check_url | tojson }}, {
+            method: 'POST',
+            body: new URLSearchParams({ key: choice.dataset.key })
+        })
+        .then(function (response) {
+            if (!response.ok) throw new Error(response.status);
+            return response.json();
+        })
+        .then(function (reply) {
+            // A tap sent just before the last right one was confirmed
+            if (choices.hidden) return;
+            if (!reply.is_right) {
+                choice.classList.add('is-wrong');
+                showMessage('Bu yoktu. Bir daha dene.');
+                return;
+            }
+            choice.classList.add('is-found');
+            places.children[reply.place].replaceChildren(...choice.cloneNode(true).childNodes);
+            places.children[reply.place].classList.add('is-found');
+            showMessage('');
+            if (reply.all_found) {
+                choices.hidden = true;
+                // The full set looks the same as when the patient first saw it
+                places.classList.add('is-complete');
+                places.style.setProperty('--columns', places.dataset.setColumns);
+                showRight('Hepsini buldun!');
+            }
+        })
+        .catch(function () {
+            choice.disabled = false;
+            showMessage('Bağlantı kurulamadı. Bir daha dene.');
+        });
+    });
+</script>
+{% endif %}
+{% endblock %}

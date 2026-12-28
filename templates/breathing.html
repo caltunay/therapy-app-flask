@@ -1,155 +1,50 @@
-{% extends "layout.html" %}
+{% extends "exercise.html" %}
 
-{% block title %}Nefes Çalışması{% endblock %}
+{% block title %}Nefes Egzersizi{% endblock %}
+{% block heading %}Daireyle nefes al{% endblock %}
 
-{% block content %}
-<div class="row justify-content-center">
-    <div class="col-lg-8 col-xl-6">
-        <!-- Header Card -->
-        <div class="card shadow-sm mb-4 fade-in">
-            <div class="card-body text-center header-bg">
-                <h1 class="card-title mb-0">
-                    <i class="bi bi-wind me-2"></i>Nefes Egzersizi
-                </h1>
-            </div>
-        </div>
-        
-        <!-- Controls Card -->
-        <div class="card shadow-sm mb-4">
-            <div class="card-header">
-                <h5 class="mb-0 text-center">
-                    <i class="bi bi-sliders me-2"></i>Ayarlar
-                </h5>
-            </div>
-            <div class="card-body">
-                <form id="breathing-form" action="{{ url_for('breathing_bp.index') }}" method="get">
-                    <div class="mb-4">
-                        <label for="breath-duration" class="form-label">
-                            Nefes alma/verme süresi: <span class="badge bg-primary" id="breath-duration-value">{{ breath_duration }}</span> saniye
-                        </label>
-                        <input type="range" min="1" max="10" value="{{ breath_duration }}" 
-                               class="form-range" id="breath-duration" name="breath_duration">
-                    </div>
+{% block stage %}
+<p class="breath-phase" id="breath-phase" role="status">Hazır mısın?</p>
+<div class="breath-space"><div class="breath-circle" id="breath-circle"></div></div>
+{% endblock %}
 
-                    <div class="mb-4">
-                        <label for="hold-duration" class="form-label">
-                            Nefesi tutma süresi: <span class="badge bg-secondary" id="hold-duration-value">{{ hold_duration }}</span> saniye
-                        </label>
-                        <input type="range" min="1" max="10" value="{{ hold_duration }}" 
-                               class="form-range" id="hold-duration" name="hold_duration">
-                    </div>
-                </form>
-                
-                <div class="text-center">
-                    <button id="start-btn" class="btn btn-success btn-lg me-2">
-                        <i class="bi bi-play-circle me-1"></i>Başlat
-                    </button>
-                    <button id="stop-btn" class="btn btn-danger btn-lg" style="display: none;">
-                        <i class="bi bi-stop-circle me-1"></i>Durdur
-                    </button>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Breathing Exercise Card -->
-        <div class="card shadow-sm">
-            <div class="card-body text-center">
-                <div class="breathing-label mb-4">
-                    <h3 class="text-muted" id="breathing-label">Hazır</h3>
-                </div>
-                
-                <div class="d-flex justify-content-center align-items-center" style="min-height: 200px;">
-                    <div class="breathing-circle rounded-circle shadow-lg pulse" 
-                         id="breathing-circle" 
-                         style="width:100px; height:100px; background: linear-gradient(135deg, #4CAF50, #45a049); transition: all 0.3s ease;">
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+{% block buttons %}
+<button type="button" class="exercise-button is-main" id="breath-button">Başlat</button>
 {% endblock %}
 
 {% block scripts %}
 <script>
-    document.addEventListener('DOMContentLoaded', function() {
-        const breathDurationSlider = document.getElementById('breath-duration');
-        const breathDurationValue = document.getElementById('breath-duration-value');
-        const holdDurationSlider = document.getElementById('hold-duration');
-        const holdDurationValue = document.getElementById('hold-duration-value');
-        const breathingCircle = document.getElementById('breathing-circle');
-        const breathingLabel = document.getElementById('breathing-label');
-        const startBtn = document.getElementById('start-btn');
-        const stopBtn = document.getElementById('stop-btn');
-        
-        let eventSource = null;
-        
-        // Update duration values when sliders change
-        breathDurationSlider.addEventListener('input', function() {
-            breathDurationValue.textContent = this.value;
-        });
+    const seconds = {{ seconds }};
+    const phases = [
+        { text: 'Nefes al', isFull: true },
+        { text: 'Tut', isFull: true },
+        { text: 'Nefes ver', isFull: false }
+    ];
+    const phaseText = document.getElementById('breath-phase');
+    const circle = document.getElementById('breath-circle');
+    const button = document.getElementById('breath-button');
+    let timer = null;
 
-        holdDurationSlider.addEventListener('input', function() {
-            holdDurationValue.textContent = this.value;
-        });
-        
-        // Start button event listener
-        startBtn.addEventListener('click', function() {
-            if (eventSource) return;
-            
-            startBtn.style.display = 'none';
-            stopBtn.style.display = 'inline-block';
-            
-            // Get current slider values
-            const breathDuration = breathDurationSlider.value;
-            const holdDuration = holdDurationSlider.value;
-            
-            // Start server-sent events
-            var source = new EventSource("{{ url_for('breathing_bp.start') }}?breath_duration=" + breathDuration + "&hold_duration=" + holdDuration);
-            eventSource = source;
-            
-            // Listen for breathing updates from the server
-            eventSource.onmessage = function(event) {
-                const data = JSON.parse(event.data);
-                
-                // Update circle size and color
-                breathingCircle.style.width = `${data.circle_size}px`;
-                breathingCircle.style.height = `${data.circle_size}px`;
-                breathingCircle.style.backgroundColor = data.color;
-                
-                // Update label
-                breathingLabel.textContent = data.label;
-            };
-            
-            eventSource.onerror = function() {
-                if (eventSource) {
-                    eventSource.close();
-                    eventSource = null;
-                }
-                stopBtn.style.display = 'none';
-                startBtn.style.display = 'inline-block';
-                breathingLabel.textContent = 'Hazır';
-            };
-        });
-        
-        // Stop button event listener
-        stopBtn.addEventListener('click', function() {
-            stopBtn.style.display = 'none';
-            startBtn.style.display = 'inline-block';
-            
-            if (eventSource) {
-                eventSource.close();
-                eventSource = null;
-            }
-            
-            // Reset to initial state
-            breathingCircle.style.width = '100px';
-            breathingCircle.style.height = '100px';
-            breathingCircle.style.backgroundColor = '#4CAF50';
-            breathingLabel.textContent = 'Hazır';
-        });
+    function breathe(phaseIndex) {
+        const phase = phases[phaseIndex];
+        phaseText.textContent = phase.text;
+        circle.style.transitionDuration = seconds + 's';
+        circle.classList.toggle('is-full', phase.isFull);
+        timer = setTimeout(() => breathe((phaseIndex + 1) % phases.length), seconds * 1000);
+    }
+
+    button.addEventListener('click', function () {
+        if (timer === null) {
+            button.textContent = 'Durdur';
+            breathe(0);
+            return;
+        }
+        clearTimeout(timer);
+        timer = null;
+        button.textContent = 'Başlat';
+        phaseText.textContent = 'Hazır mısın?';
+        circle.style.transitionDuration = '';
+        circle.classList.remove('is-full');
     });
 </script>
 {% endblock %}
-
-<a href="{{ url_for('breathing_bp.index') }}">Breathing</a>

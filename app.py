@@ -218,12 +218,6 @@ def reset_password():
 def breathing_redirect():
     return redirect(url_for('breathing_bp.index'))
 
-@app.route('/breathing/start')
-@login_required
-def breathing_start_redirect():
-    # Forward any query parameters
-    return redirect(url_for('breathing_bp.start') + '?' + request.query_string.decode())
-
 # (page, emoji, name) for each tile on the Egzersizler tab
 EXERCISES = [
     ('word_guessing.index', '📖', 'Kelime Çalışması'),
