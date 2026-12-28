@@ -35,6 +35,7 @@ def get_user_session_analytics(account_id):
         WHERE distinct_id = {account_id}
     ) AS distinct_sessions
     ON sessions.session_id = distinct_sessions.session_id
+    WHERE sessions.`$start_timestamp` >= now() - INTERVAL 8 DAY
     GROUP BY 
         day
     ORDER BY 
@@ -50,7 +51,7 @@ def get_user_session_analytics(account_id):
     }
 
     try:
-        response = requests.post(url, headers=headers, data=json.dumps(payload))
+        response = requests.post(url, headers=headers, data=json.dumps(payload), timeout=10)
         response.raise_for_status()
         
         data = response.json()
