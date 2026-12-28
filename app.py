@@ -18,6 +18,7 @@ from reverse_dictionary import reverse_dictionary_bp
 from data_services import get_random_entry, get_image_url
 from auth_service import auth_service, login_required
 from analytics_session_duration import get_user_session_analytics
+from weekly_minutes import last_seven_days
 
 # load env variables
 load_dotenv()
@@ -200,17 +201,38 @@ def breathing_start_redirect():
     # Forward any query parameters
     return redirect(url_for('breathing_bp.start') + '?' + request.query_string.decode())
 
+# (page, emoji, name) for each tile on the Egzersizler tab
+EXERCISES = [
+    ('word_guessing.index', '📖', 'Kelime Çalışması'),
+    ('pronunciation_game.index', '👂', 'Dinleme Egzersizi'),
+    ('bosluk_bp.index', '📝', 'Boşluk Doldurma'),
+    ('word_pronunciation.index', '🎤', 'Telaffuz Çalışması'),
+    ('memory_bp.index', '🧠', 'Hafıza Çalışması'),
+    ('image_memory_bp.index', '🖼️', 'Resim Hafızası'),
+    ('reverse_dictionary.index', '📚', 'Ters Sözlük'),
+    ('breathing_bp.index', '🫁', 'Nefes Egzersizi'),
+]
+
 @app.route('/', methods=['GET'])
 @login_required
 def index():
-    """Homepage with game menu"""
-    user_email = session.get('user_email')
-    analytics_data = None
-    
-    if user_email:
-        analytics_data = get_user_session_analytics(user_email)
-    
-    return render_template('index.html', analytics_data=analytics_data)
+    """Bugün tab"""
+    return render_template('index.html')
+
+@app.route('/egzersizler')
+@login_required
+def exercises():
+    """Egzersizler tab"""
+    return render_template('exercises.html', exercises=EXERCISES)
+
+@app.route('/ilerlemem')
+@login_required
+def progress():
+    """İlerlemem tab"""
+    analytics_data = get_user_session_analytics(session.get('user_email'))
+    # None means the minutes could not be loaded, which is not the same as 0 minutes
+    days = None if analytics_data is None else last_seven_days(analytics_data)
+    return render_template('progress.html', days=days)
 
 if __name__ == "__main__":
     app.run(debug=True, port=5001)
