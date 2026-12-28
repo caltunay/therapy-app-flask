@@ -21,16 +21,20 @@ One attempt at an **Item**. Several tries can lead to one **Answer**.
 _Avoid_: Guess, attempt
 
 **Right**:
-An **Answer** that exactly matches the expected text, or another word accepted as meaning the same. Capital letters, extra spaces and punctuation do not count.
+An **Answer** that exactly matches the expected text, or another word accepted as meaning the same. Capital letters, extra spaces and punctuation do not count. When the patient taps a **Choice**, right means they found it before the app showed it.
 _Avoid_: Correct, success
 
 **Close**:
-An **Answer** that is not **Right** but matches at least 75% of the letters.
+An **Answer** that is not **Right** but matches at least 75% of the letters. Never used when the patient taps a **Choice**.
 _Avoid_: Almost, partly correct
 
 **Clue**:
 The short, plain sentence that describes a word the patient has to name. It is the **Item**'s starting text, not a hint.
 _Avoid_: Definition, description, hint
+
+**Choice**:
+One of the pictures or words the patient can tap to answer an **Item**. Exactly one choice is **Right**.
+_Avoid_: Option, decoy, distractor
 
 **Family photo**:
 One photo of a person or pet the patient knows, with the name they say out loud and the relation.
