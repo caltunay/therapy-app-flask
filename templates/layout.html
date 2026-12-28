@@ -15,51 +15,76 @@
     <!-- Modular CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='main.css') }}">
     {% block head %}
-    {% if POSTHOG_PROJECT_KEY %}
-    <script>
-        window.POSTHOG_PROJECT_KEY = '{{ POSTHOG_PROJECT_KEY }}';
-    </script>
-    {% endif %}
+    {# Only for people who said yes. PostHog gets the account ID, page visits and time, nothing else. #}
+    {% if POSTHOG_PROJECT_KEY and posthog_account_id %}
     <script>
     !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init be ys Ss me gs ws capture Ne calculateEventProperties xs register register_once register_for_session unregister unregister_for_session Rs getFeatureFlag getFeatureFlagPayload isFeatureEnabled reloadFeatureFlags updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSurveysLoaded onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey canRenderSurveyAsync identify setPersonProperties group resetGroups setPersonPropertiesForFlags resetPersonPropertiesForFlags setGroupPropertiesForFlags resetGroupPropertiesForFlags reset get_distinct_id getGroups get_session_id get_session_replay_url alias set_config startSessionRecording stopSessionRecording sessionRecordingStarted captureException loadToolbar get_property getSessionProperty Is ks createPersonProfile Ps bs opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing clear_opt_in_out_capturing $s debug Es getPageViewId captureTraceFeedback captureTraceMetric".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
-    
-    if (window.POSTHOG_PROJECT_KEY) {
-        posthog.init(window.POSTHOG_PROJECT_KEY, {
+
+    (function () {
+        const projectKey = {{ POSTHOG_PROJECT_KEY | tojson }};
+        const accountId = {{ posthog_account_id | tojson }};
+
+        // Earlier versions kept the email in this browser. Remove it.
+        const oldName = 'ph_' + projectKey + '_posthog';
+        localStorage.removeItem('posthog_identified_email');
+        localStorage.removeItem(oldName);
+        const parentDomain = location.hostname.split('.').slice(-2).join('.');
+        document.cookie = oldName + '=; path=/; max-age=0';
+        document.cookie = oldName + '=; path=/; max-age=0; domain=.' + parentDomain;
+
+        const allowedEvents = ['$pageview', '$pageleave', 'still_here'];
+        const allowedProperties = [
+            'token', 'distinct_id', '$device_id', '$session_id', '$window_id', '$pageview_id',
+            '$current_url', '$host', '$pathname', '$prev_pageview_id', '$prev_pageview_pathname',
+            '$prev_pageview_duration', '$insert_id', '$time', '$lib', '$lib_version',
+            '$is_identified', '$process_person_profile'
+        ];
+
+        posthog.init(projectKey, {
             api_host: 'https://eu.i.posthog.com',
             defaults: '2025-05-24',
-            person_profiles: 'always', // 'identified_only' or 'always' to create profiles for anonymous users as well
+            // Each account has its own storage, so accounts sharing a browser never mix
+            persistence: 'localStorage',
+            persistence_name: 'account_' + accountId,
+            bootstrap: { distinctID: accountId, isIdentifiedID: true },
+            autocapture: false,
+            rageclick: false,
+            capture_dead_clicks: false,
+            capture_heatmaps: false,
+            capture_performance: false,
+            capture_exceptions: false,
+            disable_session_recording: true,
+            disable_surveys: true,
+            advanced_disable_flags: true,
+            before_send: function (event) {
+                if (!event || !allowedEvents.includes(event.event)) return null;
+                const properties = { $geoip_disable: true };
+                allowedProperties.forEach(function (name) {
+                    if (name in event.properties) properties[name] = event.properties[name];
+                });
+                if (properties.$current_url) {
+                    properties.$current_url = properties.$current_url.split(/[?#]/)[0];
+                }
+                event.properties = properties;
+                delete event.$set;
+                delete event.$set_once;
+                return event;
+            }
         });
-    }
-    </script>
-    
-    <!-- PostHog User Identification -->
-    {% if should_identify and user_email %}
-    <script>
-    if (window.posthog) {
-        // Store the last identified email to avoid redundant calls
-        const lastIdentifiedEmail = localStorage.getItem('posthog_identified_email');
-        const currentEmail = '{{ user_email }}';
-        
-        if (lastIdentifiedEmail !== currentEmail) {
-            posthog.identify(currentEmail, {
-                email: currentEmail
-            });
-            localStorage.setItem('posthog_identified_email', currentEmail);
+
+        // Without this, long practice on one page is lost: PostHog ends a session after 30 quiet
+        // minutes. Sent at most once a minute while in use. It never says what was tapped or typed.
+        let lastSent = Date.now();
+        function stillHere() {
+            if (Date.now() - lastSent < 60000) return;
+            lastSent = Date.now();
+            posthog.capture('still_here');
         }
-    }
+        document.addEventListener('pointerdown', stillHere);
+        document.addEventListener('keydown', stillHere);
+    })();
     </script>
     {% endif %}
-    
-    {% if should_reset %}
-    <script>
-    if (window.posthog) {
-        posthog.reset();
-        // Clear the stored identified email
-        localStorage.removeItem('posthog_identified_email');
-    }
-    </script>
-    {% endif %}
-    
     {% endblock %}
 </head>
 <body class="bg-light d-flex flex-column min-vh-100">
