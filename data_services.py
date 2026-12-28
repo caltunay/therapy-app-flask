@@ -35,12 +35,17 @@ def get_random_entry():
 
     return random.choice(data)
 
-def get_random_sentence(difficulty=None, apply_filter=True):
-    """Get a random sentence from the sentence-list table without filtering by difficulty
-    
+# Sentence ease_degree runs from 1 (easiest) to 4 (hardest)
+EASE_DEGREES = {
+    'kolay': [1, 2],
+    'zor': [3, 4]
+}
+
+def get_random_sentence(difficulty=None):
+    """Get a random sentence from the sentence-list table
+
     Args:
-        difficulty (str, optional): The difficulty level. Defaults to None.
-        apply_filter (bool, optional): Whether to apply the difficulty filter. Defaults to True.
+        difficulty (str, optional): 'kolay' or 'zor'. Any other value draws from all sentences.
     """
     headers = {
         "apikey": SUPABASE_ANON_PUBLIC_KEY,
@@ -48,6 +53,9 @@ def get_random_sentence(difficulty=None, apply_filter=True):
     }
     
     url = f"{SUPABASE_PROJECT_URL}/rest/v1/{SENTENCE_TABLE}?select=sentence,ease_degree"
+    if difficulty in EASE_DEGREES:
+        # One degree per request keeps the result near the API's default 1000 row limit
+        url += f"&ease_degree=eq.{random.choice(EASE_DEGREES[difficulty])}"
     response = requests.get(url, headers=headers)
     if response.status_code != 200:
         return None

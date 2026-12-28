@@ -5,6 +5,7 @@ import base64
 from Levenshtein import distance as levenshtein_distance
 from google.cloud import speech
 from auth_service import login_required
+from text_utils import turkish_lower
 from data_services import get_random_entry, get_random_sentence
 
 # Create blueprint
@@ -108,14 +109,14 @@ def try_fallback_configs(client, audio):
             print(f"Failed with {encoding.name}, sample rate {sample_rate}: {e}")
             continue
     
-    # If all attempts fail, return error message
-    return "Kayıt yapılamadı, lütfen tekrar deneyin"
+    # Nothing was recognised
+    return None
 
 def calculate_pronunciation_score(expected_text, transcribed_text):
     """Calculate pronunciation similarity using Levenshtein distance"""
     # Normalize texts (lowercase, strip whitespace)
-    expected = expected_text.lower().strip()
-    transcribed = transcribed_text.lower().strip()
+    expected = turkish_lower(expected_text).strip()
+    transcribed = turkish_lower(transcribed_text).strip()
     
     # Calculate Levenshtein distance
     distance = levenshtein_distance(expected, transcribed)
@@ -223,12 +224,11 @@ def assess_pronunciation():
         
         # Transcribe the audio
         transcript = transcribe_audio(audio_data)
-        print(f"Transcript result: '{transcript}'")
         
         # Check if transcription failed
-        if transcript == "Kayit yapilamadi, lutfen tekrar deneyin":
+        if not transcript:
             return jsonify({
-                'error': transcript
+                'error': 'Kayıt yapılamadı, lütfen tekrar deneyin'
             }), 400
         
         # Calculate similarity score

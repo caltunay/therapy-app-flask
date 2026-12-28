@@ -4,8 +4,27 @@ from data_services import get_random_sentence
 from gtts import gTTS
 from io import BytesIO
 from auth_service import login_required
+from text_utils import turkish_lower
 
 bosluk_bp = Blueprint('bosluk_bp', __name__, url_prefix='/bosluk')
+
+PUNCTUATION = '.,;:!?"\'()[]…“”‘’«»-–—'
+
+def pick_word(sentence):
+    """Pick a random word to hide.
+
+    Returns the word without its punctuation, and its position in sentence.split().
+    """
+    candidates = []
+    for position, token in enumerate(sentence.split()):
+        word = token.strip(PUNCTUATION)
+        if word.isalpha() and len(word) > 1:
+            candidates.append((word, position))
+    return random.choice(candidates) if candidates else ('', 0)
+
+def blank_word(token, censored):
+    """Swap the word inside a token for its censored form, keeping the punctuation"""
+    return token.replace(token.strip(PUNCTUATION), censored, 1)
 
 @bosluk_bp.route('/')
 @login_required
@@ -16,14 +35,9 @@ def index():
     words = []
     hide_indices = []
     for s in sentences:
-        ws = [w for w in s.split() if w.isalpha()]
-        if ws:
-            idx = random.randint(0, len(ws)-1)
-            words.append(ws[idx].lower())
-            hide_indices.append(idx)
-        else:
-            words.append('')
-            hide_indices.append(0)
+        word, position = pick_word(s)
+        words.append(turkish_lower(word))
+        hide_indices.append(position)
     main_sentence = sentences[0]
     main_words = main_sentence.split()
     main_idx = hide_indices[0]
@@ -32,8 +46,8 @@ def index():
 
     if difficulty == 'zor':
         # Zor: hide the whole word in the sentence and show whole words in boxes
-        if main_idx < len(main_words):
-            main_words[main_idx] = '_' * len(main_words[main_idx])
+        if hidden_word:
+            main_words[main_idx] = blank_word(main_words[main_idx], '_' * len(hidden_word))
         censored_sentence = ' '.join(main_words)
         # Shuffle the word boxes so the correct answer is not always first
         word_boxes = words.copy()
@@ -42,14 +56,14 @@ def index():
     else:
         # Kolay: randomly hide either first or second half of the word
         hide_first_half = random.choice([True, False])
-        if main_idx < len(main_words):
-            word = main_words[main_idx]
+        if hidden_word:
+            word = main_words[main_idx].strip(PUNCTUATION)
             half = len(word) // 2
             if hide_first_half:
                 censored = '_' * half + word[half:]
             else:
                 censored = word[:half] + '_' * (len(word) - half)
-            main_words[main_idx] = censored
+            main_words[main_idx] = blank_word(main_words[main_idx], censored)
         censored_sentence = ' '.join(main_words)
         # Prepare word halves for word boxes based on what was hidden
         word_halves = []
@@ -77,7 +91,7 @@ def guess():
     revealed_indices = session.get('bosluk_revealed_indices', [])
     if idx < 0 or idx >= len(hide_word):
         return jsonify({'success': False})
-    if hide_word[idx].lower() == letter.lower():
+    if turkish_lower(hide_word[idx]) == turkish_lower(letter):
         if idx not in revealed_indices:
             revealed_indices.append(idx)
             session['bosluk_revealed_indices'] = revealed_indices
@@ -105,20 +119,15 @@ def multi():
     words = []
     hide_indices = []
     for s in sentences:
-        ws = [w for w in s.split() if w.isalpha()]
-        if ws:
-            idx = random.randint(0, len(ws)-1)
-            words.append(ws[idx].lower())
-            hide_indices.append(idx)
-        else:
-            words.append('')
-            hide_indices.append(0)
+        word, position = pick_word(s)
+        words.append(turkish_lower(word))
+        hide_indices.append(position)
     # For the first sentence, hide the word
     main_sentence = sentences[0]
     main_words = main_sentence.split()
     main_idx = hide_indices[0]
-    if main_idx < len(main_words):
-        main_words[main_idx] = '_' * len(main_words[main_idx])
+    if words[0]:
+        main_words[main_idx] = blank_word(main_words[main_idx], '_' * len(words[0]))
     censored_sentence = ' '.join(main_words)
     # Pass all words to template
     return render_template('bosluk.html', sentence=censored_sentence, difficulty=difficulty, word_boxes=words)

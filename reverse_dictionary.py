@@ -6,6 +6,7 @@ from gtts import gTTS
 from io import BytesIO
 from Levenshtein import distance as levenshtein_distance
 from auth_service import login_required
+from text_utils import turkish_lower
 
 # Create blueprint
 reverse_dictionary_bp = Blueprint('reverse_dictionary', __name__, url_prefix='/reverse-dictionary')
@@ -45,8 +46,8 @@ def calculate_guess_score(expected_word, user_guess):
         }
     
     # Normalize strings for comparison
-    expected_normalized = expected_word.lower().strip()
-    guess_normalized = user_guess.lower().strip()
+    expected_normalized = turkish_lower(expected_word).strip()
+    guess_normalized = turkish_lower(user_guess).strip()
     
     # Calculate Levenshtein distance
     distance = levenshtein_distance(expected_normalized, guess_normalized)
@@ -206,7 +207,7 @@ def character_guess():
     if idx < 0 or idx >= len(word):
         return jsonify({'success': False})
     
-    if word[idx].lower() == letter.lower():
+    if turkish_lower(word[idx]) == turkish_lower(letter):
         if idx not in revealed_indices:
             revealed_indices.append(idx)
             session['reverse_dictionary_revealed_indices'] = revealed_indices
