@@ -43,3 +43,15 @@ _Avoid_: Family member, picture, contact
 **Hint**:
 Help the patient can take on an **Item**. In word finding, hints come in a fixed order: meaning, first syllable, full word. An **Answer** given after hints can still be **Right**.
 _Avoid_: Clue, cue
+
+**Daily session**:
+The three **Steps** the patient does in one day. The mix is the app's default or the patient's own pick.
+_Avoid_: Workout, lesson, programme
+
+**Step**:
+One exercise inside a **Daily session**, made of a fixed number of **Items**.
+_Avoid_: Stage, block, round
+
+**Level**:
+How hard one exercise is for one patient. Each exercise has its own level, and some have none.
+_Avoid_: Difficulty, mode, grade
