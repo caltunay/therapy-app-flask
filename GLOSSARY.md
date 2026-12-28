@@ -27,3 +27,7 @@ _Avoid_: Correct, success
 **Close**:
 An **Answer** that is not **Right** but matches at least 75% of the letters.
 _Avoid_: Almost, partly correct
+
+**Family photo**:
+One photo of a person or pet the patient knows, with the name they say out loud and the relation.
+_Avoid_: Family member, picture, contact
