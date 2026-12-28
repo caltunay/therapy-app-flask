@@ -334,14 +334,117 @@
     font-size: 1.4rem;
 }
 
-.letters {
+/* Hints. Each kind has its own colour, shared by its button and its card. */
+.exercise [data-kind=meaning] {
+    --hint-pale: #fff1c2;
+    --hint-edge: #d99a00;
+    --hint-number: var(--home-ink);
+}
+
+.exercise [data-kind=syllable] {
+    --hint-pale: #e9defc;
+    --hint-edge: #7a45c9;
+    --hint-number: #fff;
+}
+
+.exercise [data-kind=word] {
+    --hint-pale: #ffdccb;
+    --hint-edge: #b8430f;
+    --hint-number: #fff;
+}
+
+.hints {
+    display: grid;
+    gap: 6px;
+}
+
+.hints:empty {
+    display: none;
+}
+
+.hint {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px 10px 16px;
+    border: 3px solid var(--hint-edge);
+    border-radius: 18px;
+    background: var(--hint-pale);
+    animation: hint-pop .5s cubic-bezier(.2, 1.5, .4, 1);
+}
+
+.hint p {
+    flex: 1;
+    min-width: 0;
     margin: 0;
-    font-size: 2rem;
+    font-size: 1.5rem;
     font-weight: 700;
-    letter-spacing: .3em;
-    line-height: 1.3;
-    text-align: center;
-    overflow-wrap: anywhere;
+    line-height: 1.25;
+    overflow-wrap: break-word;
+}
+
+.hint b {
+    display: block;
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.hint button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+    font-size: 1.7rem;
+    line-height: 1;
+}
+
+.hint.is-old {
+    padding: 2px 6px 2px 14px;
+    border: 0;
+    border-radius: 12px;
+    background: #eef1f5;
+    color: #526071;
+    animation: hint-shrink .5s ease-out;
+}
+
+.hint.is-old p {
+    font-size: 1.1rem;
+    font-weight: 400;
+}
+
+.hint.is-old b {
+    display: inline;
+    margin-right: 6px;
+    font-weight: 700;
+    text-decoration: line-through 2px;
+}
+
+.hint.is-old button {
+    width: 48px;
+    height: 48px;
+    background: none;
+    font-size: 1.3rem;
+}
+
+@keyframes hint-pop {
+    0% { opacity: 0; transform: scale(.7); }
+}
+
+@keyframes hint-shrink {
+    0% { transform: scale(1.12); }
+}
+
+@keyframes hint-leave {
+    40% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0; transform: scale(.55); }
+}
+
+@keyframes hint-slide {
+    0% { opacity: 0; transform: translateX(60px); }
 }
 
 .exercise .listen {
@@ -423,8 +526,43 @@
 
 .exercise .is-hint {
     flex: 1 0 100%;
-    border-color: #d99a00;
-    background: #fff1c2;
+    gap: 12px;
+    border-color: var(--hint-edge);
+    background: var(--hint-pale);
+}
+
+.exercise .is-hint i {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    margin: 0;
+    border-radius: 50%;
+    background: var(--hint-edge);
+    color: var(--hint-number);
+    font-style: normal;
+}
+
+.is-hint.is-gone {
+    animation: hint-leave .45s ease-in forwards;
+}
+
+.is-hint.is-next {
+    animation: hint-slide .45s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hint,
+    .hint.is-old,
+    .is-hint.is-next {
+        animation: none;
+    }
+
+    .is-hint.is-gone {
+        animation: none;
+        opacity: 0;
+    }
 }
 
 /* The keyboard is open, or the phone is on its side */
@@ -492,9 +630,32 @@
     font-size: 2rem;
 }
 
-.is-short .task-text,
-.is-short .letters {
+.is-short .is-hint i {
+    width: 32px;
+    height: 32px;
+}
+
+.is-short .task-text {
     font-size: 1.4rem;
+}
+
+.is-short .hint:not(.is-old) {
+    padding: 4px 8px 4px 14px;
+}
+
+.is-short .hint p {
+    font-size: 1.2rem;
+}
+
+.is-short .hint b {
+    display: inline;
+    margin-right: 6px;
+    font-size: 1rem;
+}
+
+.is-short .hint button {
+    width: 48px;
+    height: 48px;
 }
 
 @media (min-width: 700px) {

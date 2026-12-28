@@ -21,6 +21,7 @@ from answers import score_text
 from app import app
 from auth_service import auth_service
 from consent import CONSENT_VERSION
+from word_hints import first_syllable, hint_steps
 
 
 @pytest.fixture
@@ -52,8 +53,10 @@ def saved(monkeypatch):
 def client(monkeypatch):
     words = iter({'s3_key': f'key{i}', 'eng_word': 'x', 'tr_word': word}
                  for i, word in enumerate(['masa', 'kedi', 'elma', 'araba', 'kitap', 'balık'] * 5))
-    for module in (word_guessing, image_memory, data_services):
+    for module in (image_memory, data_services):
         monkeypatch.setattr(module, 'get_random_entry', lambda: next(words))
+    monkeypatch.setattr(word_guessing, 'get_random_hinted_entry', lambda: {
+        **next(words), 'meaning_hint': 'Üstünde yemek yenir.', 'first_syllable': 'ma'})
     for module in (word_guessing, image_memory):
         monkeypatch.setattr(module, 'get_image_url', lambda key: f'https://example.com/{key}')
     monkeypatch.setattr(reverse_dictionary, 'get_random_dictionary_entry',
@@ -274,23 +277,71 @@ def test_next_after_a_try_saves_nothing_more(client, saved):
     assert only(saved)['result'] == 'wrong'
 
 
-@pytest.mark.parametrize('page', ['/word-guessing/', '/reverse-dictionary/'])
-def test_hints_show_letters_and_are_counted(client, saved, page):
-    client.get(page)
-    first = client.post(page + 'hint').get_json()
-    assert first['letters'].count('_') == 3 and first['has_more']
+def ask_hint(client, page, number):
+    return client.post(f'{page}hint?number={number}')
+
+
+def test_hints_come_in_order_and_the_word_after_the_last_is_right(client, saved):
+    page = '/word-guessing/'
+    assert 'İpucu: Anlamı' in client.get(page).get_data(as_text=True)
+    syllable = {'number': 2, 'kind': 'syllable', 'name': 'İlk hecesi'}
+    word = {'number': 3, 'kind': 'word', 'name': 'Kelime'}
+    assert ask_hint(client, page, 1).get_json() == {
+        'number': 1, 'kind': 'meaning', 'name': 'Anlamı', 'text': 'Üstünde yemek yenir.', 'next': syllable}
     send_text(client, page, 'x')
-    for _ in range(3):
-        last = client.post(page + 'hint').get_json()
-    assert last == {'letters': 'masa', 'has_more': False}
-    client.post(page + 'hint')  # no letters left
-    assert only(saved)['hints_used'] == 4
+    assert ask_hint(client, page, 2).get_json() == {**syllable, 'text': 'ma...', 'next': word}
+    assert ask_hint(client, page, 3).get_json() == {**word, 'text': 'masa', 'next': None}
     assert send_text(client, page, 'masa')['is_right']
-    assert client.post(page + 'hint').status_code == 400
+    assert outcome(only(saved)) == ('right', 100, 2, 3, None)
+    assert ask_hint(client, page, 3).status_code == 400
+
+
+def test_reverse_dictionary_hints_start_at_the_first_syllable(client, saved):
+    page = '/reverse-dictionary/'
+    assert 'İpucu: İlk hecesi' in client.get(page).get_data(as_text=True)
+    assert ask_hint(client, page, 1).get_json()['text'] == 'ma...'
+    last = ask_hint(client, page, 2).get_json()
+    assert (last['text'], last['next']) == ('masa', None)
+    send_text(client, page, 'masa')
+    assert only(saved)['hints_used'] == 2
+
+
+def test_asking_for_the_same_hint_again_counts_once(client, saved):
+    client.get('/word-guessing/')
+    for _ in range(2):
+        ask_hint(client, '/word-guessing/', 1)
+    send_text(client, '/word-guessing/', 'x')
+    assert only(saved)['hints_used'] == 1
+
+
+@pytest.mark.parametrize('number', ['0', '4', 'x', '-1'])
+def test_unknown_hints_are_refused(client, number):
+    client.get('/word-guessing/')
+    assert ask_hint(client, '/word-guessing/', number).status_code == 400
+    assert client.get(f'/word-guessing/listen-hint?number={number}').status_code == 400
+
+
+def test_hints_are_read_aloud(client, monkeypatch):
+    monkeypatch.setattr(read_aloud, '_speech', lambda text: text.encode())
+    client.get('/word-guessing/')
+    heard = [client.get(f'/word-guessing/listen-hint?number={number}').data.decode() for number in (1, 2, 3)]
+    assert heard == ['Üstünde yemek yenir.', 'ma', 'masa']
+
+
+@pytest.mark.parametrize('word, syllable', [
+    ('Araba', 'A'), ('Şemsiye', 'Şem'), ('Saat', 'Sa'), ('İnek', 'İ'), ('Kontrol Odası', 'Kon'),
+    ('Astronot', 'As'), ('Sandviç', 'Sand'), ('Çay Bardağı', 'Çay'), ('Türkçe', 'Türk'), ('kuş', 'kuş'),
+])
+def test_first_syllable(word, syllable):
+    assert first_syllable(word) == syllable
+
+
+def test_a_word_of_one_syllable_skips_the_syllable_hint():
+    assert [step['kind'] for step in hint_steps('kuş', 'Uçar.')] == ['meaning', 'word']
 
 
 @pytest.mark.parametrize('page, module, name', [
-    ('/word-guessing/', word_guessing, 'get_random_entry'),
+    ('/word-guessing/', word_guessing, 'get_random_hinted_entry'),
     ('/pronunciation-game/', data_services, 'get_random_entry'),
     ('/word-pronunciation/', data_services, 'get_random_entry'),
     ('/reverse-dictionary/', reverse_dictionary, 'get_random_dictionary_entry'),

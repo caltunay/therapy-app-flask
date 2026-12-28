@@ -1,5 +1,4 @@
 {% extends "typing_exercise.html" %}
-{% set has_hints = true %}
 
 {% block heading %}Bu hangi kelime?{% endblock %}
 
@@ -9,5 +8,5 @@
 {% else %}
 <p class="task-text{% if clue|length > 80 %} is-long{% endif %}">{{ clue }}</p>
 {% endif %}
-<p class="letters" id="letters" role="status" hidden></p>
+{{ hint_list() }}
 {% endblock %}

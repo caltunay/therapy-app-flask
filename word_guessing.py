@@ -2,10 +2,10 @@ from flask import Blueprint, abort
 
 from answers import current_item, is_solved, reply_to_text, sent_text
 from auth_service import login_required
-from data_services import get_image_url, get_random_entry
+from data_services import get_image_url, get_random_hinted_entry
 from exercise_run import ExerciseRun
-from letter_hints import show_next_letter
 from read_aloud import read_aloud
+from word_hints import hint_steps, read_hint, show_hint
 
 word_guessing_bp = Blueprint('word_guessing', __name__, url_prefix='/word-guessing')
 
@@ -18,10 +18,11 @@ run = ExerciseRun(EXERCISE, 'word_guessing', title='Kelime Çalışması')
 def index():
     if run.is_over():
         return run.finish()
-    entry = get_random_entry()
+    entry = get_random_hinted_entry()
     if not entry:
         return run.unavailable()
-    run.open_item(entry['tr_word'])
+    run.open_item(entry['tr_word'], steps=hint_steps(
+        entry['tr_word'], entry['meaning_hint'], entry['first_syllable']))
     return run.render('word_guessing.html', image_url=get_image_url(entry['s3_key']))
 
 
@@ -34,7 +35,13 @@ def answer():
 @word_guessing_bp.route('/hint', methods=['POST'])
 @login_required
 def hint():
-    return show_next_letter(EXERCISE)
+    return show_hint(EXERCISE)
+
+
+@word_guessing_bp.route('/listen-hint')
+@login_required
+def listen_hint():
+    return read_hint(EXERCISE)
 
 
 @word_guessing_bp.route('/listen')

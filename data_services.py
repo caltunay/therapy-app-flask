@@ -39,6 +39,10 @@ def get_random_entry():
     """Get one random picture word"""
     return call_random_picker('random_word')
 
+def get_random_hinted_entry():
+    """Get one random picture word that has a meaning hint"""
+    return call_random_picker('random_hinted_word')
+
 # Sentence ease_degree runs from 1 (easiest) to 4 (hardest)
 EASE_DEGREES = {
     'kolay': [1, 2],
