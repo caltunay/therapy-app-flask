@@ -122,6 +122,15 @@
     text-decoration: none;
 }
 
+/* Quiet on purpose, and far from the other buttons */
+.home-delete {
+    justify-self: start;
+    margin-top: 40px;
+    padding: 12px 0;
+    color: #b02a37;
+    font-size: 1.1rem;
+}
+
 /* Exercise tiles: 2 per row on a phone, 3 on a tablet */
 .tiles {
     display: grid;
