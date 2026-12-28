@@ -21,7 +21,7 @@ One attempt at an **Item**. Several tries can lead to one **Answer**.
 _Avoid_: Guess, attempt
 
 **Right**:
-An **Answer** that exactly matches the expected text, or another word accepted as meaning the same. Capital letters, extra spaces and punctuation do not count. When the patient taps a **Choice**, right means they found it before the app showed it.
+An **Answer** that exactly matches the expected text, or another word or phrase accepted as meaning the same. Capital letters, extra spaces and punctuation do not count. When the patient taps a **Choice**, right means they found it before the app showed it.
 _Avoid_: Correct, success
 
 **Close**:
@@ -32,8 +32,16 @@ _Avoid_: Almost, partly correct
 The short, plain sentence that describes a word the patient has to name. It is the **Item**'s starting text, not a hint.
 _Avoid_: Definition, description, hint
 
+**Phrase**:
+Something short the patient would say in daily life, such as "Su istiyorum". It is the expected text for a **Situation**.
+_Avoid_: Sentence, script, expression
+
+**Situation**:
+The short everyday moment that calls for a **Phrase**, such as being thirsty. It is the **Item**'s starting text, not a hint.
+_Avoid_: Scenario, clue, prompt
+
 **Choice**:
-One of the pictures or words the patient can tap to answer an **Item**. Exactly one choice is **Right**.
+One of the pictures, words or phrases the patient can tap to answer an **Item**. Exactly one choice is **Right**.
 _Avoid_: Option, decoy, distractor
 
 **Family photo**:
