@@ -1,0 +1,41 @@
+{% extends "layout.html" %}
+
+{% block title %}Hesabımı Sil{% endblock %}
+
+{# No PostHog here: an event sent while the account is being deleted would bring its profile back. #}
+{% block head %}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6">
+        <div class="card shadow-sm">
+            <div class="card-body fs-5">
+                {% if deleted %}
+                <h1 class="h2 mb-3">Hesabınız silindi</h1>
+                <p class="mb-0">Cevaplarınız da silindi. Çalışma sürenizin silinmesi birkaç gün sürebilir.</p>
+                {% else %}
+                <h1 class="h2 mb-3">Hesabımı sil</h1>
+                
+                {% if error %}
+                <div class="alert alert-danger" role="alert">
+                    {{ error }}
+                </div>
+                {% endif %}
+                
+                <p>Hesabınız, cevaplarınız ve çalışma süreniz silinir. <strong>Geri alınamaz.</strong></p>
+                
+                <form method="POST" onsubmit="this.querySelector('button').disabled = true">
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Şifreniz</label>
+                        <input type="password" class="form-control form-control-lg" id="password" name="password" autocomplete="current-password" required>
+                    </div>
+                    <button type="submit" class="btn btn-danger btn-lg w-100">Hesabımı sil</button>
+                </form>
+                
+                <a class="btn btn-outline-secondary btn-lg w-100 mt-3" href="{{ url_for('progress') }}">Vazgeç</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

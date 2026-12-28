@@ -147,7 +147,7 @@ def redirect_to_login():
     return redirect(url_for('login', next=this_page()))
 
 # Signed-in users can open these pages before they agree
-CONSENT_EXEMPT_ENDPOINTS = {'consent', 'logout'}
+CONSENT_EXEMPT_ENDPOINTS = {'consent', 'logout', 'account_deletion.delete_account'}
 
 def login_required(f):
     """Decorator to require login and consent for routes"""
