@@ -13,7 +13,7 @@ PASSWORD = 'abcdef'
 SERVICE_KEY = 'service-key-secret'
 POSTHOG_KEY = 'posthog-key-secret'
 LOGIN_URL = 'https://example.supabase.co/auth/v1/admin/users/account-1'
-POSTHOG_URL = 'https://eu.posthog.com/api/projects/7/persons/bulk_delete/'
+POSTHOG_DELETE_URL = 'https://eu.posthog.com/api/projects/7/persons/bulk_delete/'
 
 
 class FakeServices:
@@ -23,6 +23,8 @@ class FakeServices:
         self.broken = set()
         self.sign_in_error = None
         self.email_profiles = []
+        self.login_exists = True
+        self.lose_next_reply = False
 
     def sign_in(self, email, password):
         if self.sign_in_error:
@@ -31,7 +33,23 @@ class FakeServices:
             return {'success': False, 'error': 'Invalid login credentials'}
         return {'success': True, 'data': SimpleNamespace(user=SimpleNamespace(id='account-1'))}
 
+    def request(self, method, url, headers, timeout):
+        """Supabase login admin"""
+        response = requests.Response()
+        response.status_code = 200 if self.login_exists else 404
+        if headers['apikey'] != SERVICE_KEY:
+            response.status_code = 401
+        elif url in self.broken and method == 'DELETE':
+            response.status_code = 500
+        elif method == 'DELETE' and self.login_exists:
+            self.deletes.append((url, headers, None))
+            self.login_exists = False
+            if self.lose_next_reply:
+                raise requests.ReadTimeout()
+        return response
+
     def respond(self, url, headers, json=None, timeout=None):
+        """PostHog"""
         response = requests.Response()
         response.status_code = 500 if url in self.broken else 200
         if url.endswith('/query/'):
@@ -46,7 +64,7 @@ def services(monkeypatch):
     fake = FakeServices()
     monkeypatch.setattr(auth_service, 'sign_in', fake.sign_in)
     monkeypatch.setattr(account_deletion.requests, 'post', fake.respond)
-    monkeypatch.setattr(account_deletion.requests, 'delete', fake.respond)
+    monkeypatch.setattr(account_deletion.requests, 'request', fake.request)
     monkeypatch.setattr(app_module, 'get_user_session_analytics', lambda account_id: None)
     monkeypatch.setenv('SUPABASE_SERVICE_KEY', SERVICE_KEY)
     monkeypatch.setenv('POSTHOG_PERSON_API_KEY', POSTHOG_KEY)
@@ -77,7 +95,7 @@ def is_logged_in(client):
 def test_right_password_deletes_posthog_data_then_the_login(client, services):
     assert 'Hesabınız silindi' in delete_account(client)
     assert services.deletes == [
-        (POSTHOG_URL, {'Authorization': f'Bearer {POSTHOG_KEY}'},
+        (POSTHOG_DELETE_URL, {'Authorization': f'Bearer {POSTHOG_KEY}'},
          {'distinct_ids': ['account-1'], 'delete_events': True, 'delete_recordings': True}),
         (LOGIN_URL, {'apikey': SERVICE_KEY}, None),
     ]
@@ -107,8 +125,19 @@ def test_missing_key_deletes_nothing(client, services, monkeypatch, key):
     assert is_logged_in(client)
 
 
+def test_a_service_key_that_does_not_work_deletes_nothing(client, services, monkeypatch):
+    monkeypatch.setenv('SUPABASE_SERVICE_KEY', 'old-key')
+    assert 'silinemedi' in delete_account(client)
+    assert services.deletes == []
+
+
+def test_a_lost_reply_is_not_called_a_failure_when_the_login_is_gone(client, services):
+    services.lose_next_reply = True
+    assert 'Hesabınız silindi' in delete_account(client)
+
+
 def test_login_stays_when_posthog_fails_so_the_patient_can_try_again(client, services):
-    services.broken = {POSTHOG_URL}
+    services.broken = {POSTHOG_DELETE_URL}
     assert 'silinemedi' in delete_account(client)
     assert services.deletes == []
 

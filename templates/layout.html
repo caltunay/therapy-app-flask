@@ -134,7 +134,7 @@
     </footer>
 
     {% if session.get('user_id') %}
-    <!-- Home tabs. Every other blueprint is an exercise, so its pages light up Egzersizler. -->
+    <!-- Home tabs. Blueprint pages are exercises and light up Egzersizler, except account deletion. -->
     <nav class="tabs" aria-label="Ana menü">
         {% for endpoint, emoji, name in [
             ('index', '▶️', 'Bugün'),

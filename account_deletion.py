@@ -40,6 +40,7 @@ def delete_account():
         # Both keys are read before anything is deleted, so a missing one deletes nothing
         service_key = os.environ['SUPABASE_SERVICE_KEY']
         posthog_key = os.environ['POSTHOG_PERSON_API_KEY']
+        check_service_key(account_id, service_key)
         delete_posthog_people([account_id], posthog_key)
         delete_login(account_id, service_key)
     except (KeyError, requests.RequestException) as e:
@@ -52,14 +53,29 @@ def delete_account():
     return render_template('delete_account.html', deleted=True)
 
 
-def delete_login(account_id, service_key):
-    """Delete the login. The database deletes the saved answers with it."""
-    response = requests.delete(
+def call_login_admin(method, account_id, service_key):
+    return requests.request(
+        method,
         f"{os.environ['SUPABASE_PROJECT_URL']}/auth/v1/admin/users/{account_id}",
         # A new-style secret key (sb_secret_...) is not a token, so it goes on this header only
         headers={'apikey': service_key},
         timeout=10)
-    response.raise_for_status()
+
+
+def check_service_key(account_id, service_key):
+    """Fail now if the key does not work, before any data is deleted"""
+    call_login_admin('GET', account_id, service_key).raise_for_status()
+
+
+def delete_login(account_id, service_key):
+    """Delete the login. The database deletes the saved answers with it."""
+    try:
+        response = call_login_admin('DELETE', account_id, service_key)
+    except requests.RequestException:
+        # The reply was lost, but the login may be gone. Asking again gives a clear answer.
+        response = call_login_admin('DELETE', account_id, service_key)
+    if response.status_code != 404:
+        response.raise_for_status()
 
 
 def delete_posthog_people(distinct_ids, posthog_key):
