@@ -16,7 +16,7 @@ EXERCISE = 'word_pronunciation'
 # Google charges for each recording. One with no speech in it does not count.
 VOICE_TRIES_A_DAY = 40
 run = ExerciseRun(EXERCISE, 'word_pronunciation', title='Telaffuz Çalışması',
-                  levels={'kelime': 'Kelime', 'cumle': 'Cümle'})
+                  levels={'kelime': 'Kelime', 'cumle': 'Cümle'}, has_word_items=True)
 
 # Set up Google Cloud credentials based on environment
 env = os.environ.get('LOCAL', '').lower()

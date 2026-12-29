@@ -1,0 +1,32 @@
+{% extends "layout.html" %}
+
+{% block title %}Aile için - Terapi Uygulaması{% endblock %}
+
+{% block content %}
+<div class="home">
+    <a class="home-back" href="{{ url_for('progress') }}">← İlerlemem</a>
+    <h1>Aile için</h1>
+    {% if exercises is none %}
+    <p class="home-lead">Cevaplar şu an gösterilemiyor. Daha sonra tekrar bakın.</p>
+    {% else %}
+    <p class="home-lead">Son 7 günün cevapları</p>
+    <div class="results">
+        {% for exercise in exercises %}
+        <section>
+            <h2><span aria-hidden="true">{{ exercise.emoji }}</span> {{ exercise.name }}</h2>
+            {% if exercise.level %}<p>Seviye: <b>{{ exercise.level }}</b></p>{% endif %}
+            {% if exercise.counts.values() | sum %}
+            <dl>
+                {% for result, label in [('right', 'Doğru'), ('close', 'Yakın'), ('wrong', 'Yanlış'), ('skipped', 'Geçildi')] %}
+                <div><dt>{{ label }}</dt><dd>{{ exercise.counts[result] }}</dd></div>
+                {% endfor %}
+            </dl>
+            {% else %}
+            <p>Son 7 günde yapılmadı.</p>
+            {% endif %}
+        </section>
+        {% endfor %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

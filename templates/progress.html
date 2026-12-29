@@ -2,6 +2,19 @@
 
 {% block title %}İlerlemem - Terapi Uygulaması{% endblock %}
 
+{# A list of words the patient got right. Only the newest ones are named, so the page stays calm. #}
+{% macro word_list(heading, words) %}
+{% if words %}
+<section class="words">
+    <h2>{{ heading }}</h2>
+    <ul>
+        {% for word in words[:8] %}<li>{{ word }}</li>{% endfor %}
+        {% if words | length > 8 %}<li class="is-rest">ve {{ words | length - 8 }} kelime daha</li>{% endif %}
+    </ul>
+</section>
+{% endif %}
+{% endmacro %}
+
 {% block content %}
 <div class="home">
     {% if days is none %}
@@ -24,6 +37,13 @@
         {% endfor %}
     </ol>
     {% endif %}
+    {% if words_failed %}
+    <p class="home-lead">Kelimeler şu an gösterilemiyor. Daha sonra tekrar bak.</p>
+    {% else %}
+    {{ word_list('Bu hafta ' ~ found | length ~ ' kelime buldun', found) }}
+    {{ word_list('Eskiden zordu, şimdi buluyorsun', won_back) }}
+    {% endif %}
+    <a class="home-link" href="{{ url_for('family') }}">Aile için</a>
     <a class="home-delete" href="{{ url_for('account_deletion.delete_account') }}">Hesabımı sil</a>
 </div>
 {% endblock %}

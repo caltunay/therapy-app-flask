@@ -133,6 +133,29 @@
     text-align: center;
 }
 
+/* A higher level, on the end screen */
+.level-up {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    margin: 0;
+    padding: 20px 16px;
+    border-radius: 18px;
+    background: var(--right-green-pale);
+    color: var(--right-green);
+    text-align: center;
+    animation: hint-pop .5s cubic-bezier(.2, 1.5, .4, 1);
+}
+
+.level-up span {
+    font-size: 3.5rem;
+    line-height: 1.1;
+}
+
+.level-up b {
+    font-size: 1.65rem;
+}
+
 /* Bottom */
 .exercise-bottom {
     flex: none;
@@ -555,7 +578,8 @@
 @media (prefers-reduced-motion: reduce) {
     .hint,
     .hint.is-old,
-    .is-hint.is-next {
+    .is-hint.is-next,
+    .level-up {
         animation: none;
     }
 
