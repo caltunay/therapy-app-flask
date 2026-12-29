@@ -17,6 +17,7 @@ import read_aloud
 import reverse_dictionary
 import word_guessing
 import word_pronunciation
+import supabase_rest
 from answers import score_text
 from app import app
 from auth_service import auth_service
@@ -44,15 +45,15 @@ def saved(monkeypatch):
                  if params['exercise_name'] == f"eq.{row['exercise_name']}"]
         return SimpleNamespace(raise_for_status=lambda: None, json=lambda: tries)
 
-    monkeypatch.setattr(answers.requests, 'post', post)
-    monkeypatch.setattr(answers.requests, 'get', get)
+    monkeypatch.setattr(supabase_rest.http, 'post', post)
+    monkeypatch.setattr(supabase_rest.http, 'get', get)
     return rows
 
 
 @pytest.fixture
 def client(monkeypatch):
-    words = iter({'s3_key': f'key{i}', 'eng_word': 'x', 'tr_word': word}
-                 for i, word in enumerate(['masa', 'kedi', 'elma', 'araba', 'kitap', 'balık'] * 5))
+    words = iter([{'s3_key': f'key{i}', 'eng_word': 'x', 'tr_word': word}
+                 for i, word in enumerate(['masa', 'kedi', 'elma', 'araba', 'kitap', 'balık'] * 5)])
     monkeypatch.setattr(image_memory, 'get_random_entry', lambda: next(words))
     for module in (word_guessing, data_services):
         monkeypatch.setattr(module, 'get_word', lambda *args, **kwargs: {
@@ -164,7 +165,7 @@ def test_voice_tries_are_counted_from_midnight_in_turkey(client, monkeypatch):
             return datetime(2026, 12, 28, 21, 30, tzinfo=timezone.utc).astimezone(tz)
 
     monkeypatch.setattr(answers, 'datetime', Clock)
-    monkeypatch.setattr(answers.requests, 'get', lambda url, params, **kwargs: asked.append(params)
+    monkeypatch.setattr(supabase_rest.http, 'get', lambda url, params, **kwargs: asked.append(params)
                         or SimpleNamespace(raise_for_status=lambda: None, json=lambda: []))
     client.get('/word-pronunciation/')
     assert asked[0]['timestamp'] == 'gte.2026-12-29T00:00:00+03:00'
@@ -174,7 +175,7 @@ def test_telaffuz_stays_open_when_tries_cannot_be_counted(client, monkeypatch):
     def fail(*args, **kwargs):
         raise requests.ConnectionError('x')
 
-    monkeypatch.setattr(answers.requests, 'get', fail)
+    monkeypatch.setattr(supabase_rest.http, 'get', fail)
     assert 'speak-button' in client.get('/word-pronunciation/').get_data(as_text=True)
 
 
@@ -323,13 +324,15 @@ def test_the_next_clue_word_is_picked_for_the_patient(client, saved, monkeypatch
     asked = []
 
     def post(url, headers, json, timeout):
+        if '/rpc/' not in url:
+            # A skipped item being saved
+            return SimpleNamespace(raise_for_status=lambda: None)
         asked.append((url.split('/')[-1], headers['Authorization'], json))
         return SimpleNamespace(status_code=200, json=lambda: [
             {'word': f'kelime{len(asked)}', 'clue': 'Bir şey.', 'accepted': []}])
 
     monkeypatch.setattr(reverse_dictionary, 'get_clue_word', data_services.get_clue_word)
-    monkeypatch.setattr(data_services, 'requests', SimpleNamespace(
-        post=post, RequestException=requests.RequestException))
+    monkeypatch.setattr(supabase_rest.http, 'post', post)
     for number in (1, 2, 3):
         client.get(f'/reverse-dictionary/?item={number}')
     assert asked == [
@@ -420,7 +423,7 @@ def test_exercise_goes_on_when_saving_fails(client, monkeypatch, capsys):
     def fail(*args, **kwargs):
         raise requests.ConnectionError('masa')
 
-    monkeypatch.setattr(answers.requests, 'post', fail)
+    monkeypatch.setattr(supabase_rest.http, 'post', fail)
     client.get('/word-guessing/')
     assert send_text(client, '/word-guessing/', 'masa')['is_right']
     assert 'masa' not in capsys.readouterr().out.split('Answer not saved')[1]

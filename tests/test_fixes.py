@@ -8,6 +8,7 @@ import answers
 import bosluk
 import data_services
 import word_pronunciation
+import supabase_rest
 from app import app
 from auth_service import auth_service
 from consent import CONSENT_VERSION
@@ -67,7 +68,7 @@ def test_difficulty_filters_sentences(monkeypatch, difficulty, degrees):
         def json(self):
             return [{'sentence': 'x', 'ease_degree': 1}]
 
-    monkeypatch.setattr(data_services.requests, 'post',
+    monkeypatch.setattr(supabase_rest.http, 'post',
                         lambda url, json, **kwargs: bodies.append(json) or Response())
     assert data_services.get_random_sentence(difficulty)['sentence'] == 'x'
     assert bodies == [{'ease_degrees': degrees} if degrees else {}]

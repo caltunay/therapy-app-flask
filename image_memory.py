@@ -2,6 +2,7 @@ import random
 
 from flask import Blueprint, abort, request, session
 
+from background import start
 from auth_service import login_required
 from data_services import get_image_url, get_random_entry
 from memory_rounds import MemoryGame
@@ -17,11 +18,13 @@ def add_pictures(pictures, count):
     """Return the pictures plus random new ones, count in total. None if one cannot be loaded."""
     pictures = list(pictures)
     while len(pictures) < count:
-        entry = get_random_entry()
-        if not entry:
-            return None
-        if all(entry['s3_key'] != picture['s3_key'] for picture in pictures):
-            pictures.append({'s3_key': entry['s3_key'], 'tr_word': entry['tr_word']})
+        # All at once. A picture that came twice is replaced in the next turn.
+        asked = [start(get_random_entry) for _ in range(count - len(pictures))]
+        for entry in [future.result() for future in asked]:
+            if not entry:
+                return None
+            if all(entry['s3_key'] != picture['s3_key'] for picture in pictures):
+                pictures.append({'s3_key': entry['s3_key'], 'tr_word': entry['tr_word']})
     return pictures
 
 

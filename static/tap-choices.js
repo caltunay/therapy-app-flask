@@ -11,6 +11,7 @@ function setUpChoices({ onTap = function () {}, onWrong = function () {}, onOver
         if (!choice || isOver) return;
         // Each choice counts once, so a double tap is not a second try
         choice.disabled = true;
+        choice.classList.add('is-waiting');
         onTap(choice);
         sendText(choice.dataset.place)
             .then(function (reply) {
@@ -37,6 +38,7 @@ function setUpChoices({ onTap = function () {}, onWrong = function () {}, onOver
             .catch(function () {
                 choice.disabled = false;
                 showNoConnection();
-            });
+            })
+            .finally(function () { choice.classList.remove('is-waiting'); });
     });
 }

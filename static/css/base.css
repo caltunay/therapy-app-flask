@@ -31,3 +31,12 @@ body::before {
     pointer-events: none;
     z-index: -1;
 }
+
+/* A tap shows at once. is-waiting stays until the server answers. See static/tap-feedback.js. */
+a, button {
+    touch-action: manipulation;
+}
+
+a:active, button:active, .is-waiting {
+    filter: brightness(0.88);
+}

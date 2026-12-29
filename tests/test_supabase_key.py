@@ -40,7 +40,7 @@ def test_reset_link_carries_the_tokens_the_page_reads(sent):
 @pytest.mark.parametrize('token', [None, 'patient-token'])
 def test_only_a_patient_token_is_sent_as_a_token(monkeypatch, token):
     calls = []
-    monkeypatch.setattr(data_services.requests, 'post', lambda url, headers, **kwargs: (
+    monkeypatch.setattr(supabase_rest.http, 'post', lambda url, headers, **kwargs: (
         calls.append(headers) or SimpleNamespace(status_code=200, json=lambda: [])))
     data_services.call_random_picker('next_word', token)
     assert calls[0]['apikey'] == KEY

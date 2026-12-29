@@ -11,7 +11,7 @@ from flask import session
 
 from answers import ANSWER_TABLE, CLOSE, RIGHT, SKIPPED, WRONG
 from daily_session import RUNS, TURKISH_TIME
-from supabase_rest import patient_headers, table_url
+from supabase_rest import http, patient_headers, table_url
 from text_utils import normalize
 
 RESULTS = [RIGHT, CLOSE, WRONG, SKIPPED]
@@ -78,7 +78,7 @@ def _load(filters):
     rows = []
     try:
         while True:
-            response = requests.get(
+            response = http.get(
                 table_url(ANSWER_TABLE),
                 headers=patient_headers(),
                 params={

@@ -75,10 +75,15 @@ gets recordings, and passes them to reply_to_voice in word_pronunciation.py.
         // One try at a time, so a double tap is not a second try
         if (isChecking) return;
         isChecking = true;
+        const checkButton = typing.querySelector('[type=submit]');
+        checkButton.classList.add('is-waiting');
         sendText(text)
             .then(showReply)
             .catch(showNoConnection)
-            .finally(function () { isChecking = false; });
+            .finally(function () {
+                isChecking = false;
+                checkButton.classList.remove('is-waiting');
+            });
     });
 
     function showReply(reply) {

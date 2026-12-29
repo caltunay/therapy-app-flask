@@ -143,6 +143,8 @@ def find_step(exercise):
 
 def finish_item(exercise, item):
     """Count an item of the daily session once. After the last one the level may move."""
+    if not item.get('step_item'):
+        return
     step = find_step(exercise)
     if not step or item.get('step_item') != step['done'] + 1:
         return
@@ -157,8 +159,11 @@ def finish_item(exercise, item):
 
 def miss_item(exercise, item):
     """Remember that the open item had a wrong try or a hint"""
-    step = find_step(exercise)
     number = item.get('step_item')
+    # Outside the daily session there is no need to load the plan
+    if not number:
+        return
+    step = find_step(exercise)
     if step and number == step['done'] + 1 and step['missed_item'] != number:
         step['missed_item'] = number
         save_plan(load_plan())
