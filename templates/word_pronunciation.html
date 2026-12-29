@@ -20,6 +20,13 @@
     const buttons = document.getElementById('buttons');
     const speakHelp = document.getElementById('speak-help');
 
+    function showSaid(reply) {
+        speakHelp.hidden = true;
+        // The word is already on screen
+        showSolved({ message: reply.message });
+    }
+    if (SO_FAR.reply) showSaid(SO_FAR.reply);
+
     setUpRecording(document.getElementById('speak-button'), {
         onStart: function () {
             showMessage('');
@@ -39,9 +46,7 @@
                         return;
                     }
                     if (reply.is_right) {
-                        speakHelp.hidden = true;
-                        // The word is already on screen
-                        showSolved({ message: reply.message });
+                        showSaid(reply);
                         return;
                     }
                     showMessage(reply.message);

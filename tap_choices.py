@@ -24,13 +24,26 @@ def reply_to_tap(exercise):
                       is_done=is_right or len(tapped) == WRONG_TAPS)
     if not is_over(exercise):
         return jsonify({'is_over': False, 'message': MESSAGES[WRONG]})
+    return jsonify(over_reply(exercise))
+
+
+def over_reply(exercise):
+    """What the page shows once the item is over"""
+    item = current_item(exercise)
     is_right = item['result'] == RIGHT
-    return jsonify({
+    return {
         'is_over': True,
         'is_right': is_right,
         'message': f"{MESSAGES[RIGHT] if is_right else 'Doğrusu bu:'} {item['expected']}",
         'right_place': item['data']['choices'].index(item['expected']),
-    })
+    }
+
+
+def wrong_places(exercise):
+    """The places of the wrong choices already tapped"""
+    item = current_item(exercise)
+    return [item['data']['choices'].index(choice) for choice in item.get('tapped', [])
+            if choice != item['expected']]
 
 
 def choice_at(exercise, place):

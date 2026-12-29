@@ -15,8 +15,11 @@ LEVELS = {'Kolay': 'Kolay', 'Orta': 'Orta', 'Zor': 'Zor', 'Cok Zor': 'Çok Zor'}
 
 
 class MemoryGame(ExerciseRun):
-    def __init__(self, exercise, blueprint, title, look_heading):
-        super().__init__(exercise, blueprint, title, LEVELS, item_count=ROUNDS, number_name='round')
+    def __init__(self, exercise, blueprint, title, look_heading, set_key, choices_key):
+        super().__init__(exercise, blueprint, title, LEVELS, item_count=ROUNDS, number_name='round',
+                         session_keys=[set_key, choices_key])
+        self.set_key = set_key
+        self.choices_key = choices_key
         self.look_heading = look_heading
         self.found_key = f'found_{exercise}'
 
@@ -24,13 +27,20 @@ class MemoryGame(ExerciseRun):
         """Take the level from the address, or the patient's own. Returns how many cards to remember."""
         return SET_SIZES[self.choose_level()]
 
-    def start_round(self, cards):
-        """Remember the new round and show its set"""
+    def start_round(self, things, cards):
+        """Remember the new round and show its set. things are what the game keeps of the cards."""
         self.open_item(', '.join(card['name'] for card in cards))
-        return self._show(cards)
+        session[self.set_key] = things
+        session.pop(self.choices_key, None)
+        return self.show_set(cards)
+
+    def show_set(self, cards):
+        return self._show('index', cards)
 
     def is_current_round(self):
         """False when the patient went back to a round whose set is gone"""
+        if self.reopen():
+            return True
         return self.asked_number() == session.get(self.number_key) and not self.is_over()
 
     def restart_round(self):
@@ -39,7 +49,7 @@ class MemoryGame(ExerciseRun):
     def show_choices(self, cards, choices):
         # Every card is back on screen, so none counts as found
         session[self.found_key] = []
-        return self._show(cards, choices)
+        return self._show('play', cards, choices)
 
     def check(self, key, name, set_keys):
         """Save one tap and tell the page if it was right"""
@@ -56,7 +66,7 @@ class MemoryGame(ExerciseRun):
             'place': set_keys.index(key) if is_right else None,
         })
 
-    def _show(self, cards, choices=None):
+    def _show(self, page, cards, choices=None):
         return self.render(
-            'memory_game.html', look_heading=self.look_heading, cards=cards, choices=choices,
+            'memory_game.html', page=page, look_heading=self.look_heading, cards=cards, choices=choices,
             play_url=self.url('play', round=session[self.number_key]), check_url=self.url('check'))

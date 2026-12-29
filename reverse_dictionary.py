@@ -12,15 +12,18 @@ reverse_dictionary_bp = Blueprint('reverse_dictionary', __name__, url_prefix='/r
 EXERCISE = 'reverse_dictionary'
 # kolay shows the clue, zor reads it aloud
 run = ExerciseRun(EXERCISE, 'reverse_dictionary', title='Ters Sözlük',
-                  levels={'kolay': 'Yazılı', 'zor': 'Sesli'}, has_word_items=True)
+                  levels={'kolay': 'Yazılı', 'zor': 'Sesli'}, has_word_items=True,
+                  session_keys=['reverse_dictionary_clue'])
 
 
 @reverse_dictionary_bp.route('/')
 @login_required
 def index():
+    if run.reopen():
+        return _page()
     if instead := run.instead_of_item():
         return instead
-    level = run.choose_level()
+    run.choose_level()
     entry = get_clue_word(session['access_token'], wants_missed=run.wants_missed(),
                           current_word=run.text_on_screen())
     if not entry:
@@ -28,8 +31,12 @@ def index():
     # The clue already gives the meaning, so the hints start at the first syllable
     run.open_item(entry['word'], hints=hints_for(entry['word']), accepted=entry['accepted'])
     session['reverse_dictionary_clue'] = entry['clue']
-    return run.render('reverse_dictionary.html', clue=entry['clue'],
-                      is_spoken=level == 'zor')
+    return _page()
+
+
+def _page():
+    return run.render('reverse_dictionary.html', clue=session['reverse_dictionary_clue'],
+                      is_spoken=current_item(EXERCISE)['level'] == 'zor')
 
 
 @reverse_dictionary_bp.route('/answer', methods=['POST'])

@@ -38,6 +38,9 @@ function showHint(hint) {
     return card;
 }
 
+// The patient came back to this item
+for (const hint of SO_FAR.hints) showHint(hint);
+
 let isHinting = false;
 hintButton.addEventListener('click', function () {
     // The try on its way may be right, and then there is nothing left to hint at

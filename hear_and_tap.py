@@ -15,12 +15,15 @@ EXERCISE = 'hear_and_tap'
 # How many pictures to choose from, and if they are all of the same kind
 CHOICES = {'kolay': (2, False), 'orta': (4, False), 'zor': (4, True)}
 run = ExerciseRun(EXERCISE, 'hear_and_tap', title='Resmi Bul',
-                  levels={'kolay': 'Kolay', 'orta': 'Orta', 'zor': 'Zor'}, has_word_items=True)
+                  levels={'kolay': 'Kolay', 'orta': 'Orta', 'zor': 'Zor'}, has_word_items=True,
+                  session_keys=['hear_and_tap_pictures'])
 
 
 @hear_and_tap_bp.route('/')
 @login_required
 def index():
+    if run.reopen():
+        return _page()
     if instead := run.instead_of_item():
         return instead
     count, is_same_kind = CHOICES[run.choose_level()]
@@ -31,8 +34,13 @@ def index():
     choices = entry['choices']
     random.shuffle(choices)
     run.open_item(entry['word'], data={'choices': [choice['word'] for choice in choices]})
+    session['hear_and_tap_pictures'] = [choice['s3_key'] for choice in choices]
+    return _page()
+
+
+def _page():
     return run.render('hear_and_tap.html',
-                      image_urls=[get_image_url(choice['s3_key']) for choice in choices])
+                      image_urls=[get_image_url(s3_key) for s3_key in session['hear_and_tap_pictures']])
 
 
 @hear_and_tap_bp.route('/answer', methods=['POST'])

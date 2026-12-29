@@ -6,6 +6,27 @@ function setUpChoices({ onTap = function () {}, onWrong = function () {}, onOver
     const choices = document.getElementById('choices');
     let isOver = false;
 
+    function finish(reply) {
+        isOver = true;
+        for (const other of choices.querySelectorAll('[data-place]')) {
+            const isRight = Number(other.dataset.place) === reply.right_place;
+            other.disabled = true;
+            other.classList.toggle('is-found', isRight);
+            other.classList.toggle('is-wrong', !isRight);
+        }
+        document.getElementById('practice').hidden = false;
+        showEnd(reply.message, reply.is_right);
+        onOver(reply);
+    }
+
+    // The patient came back to this item
+    for (const place of SO_FAR.wrong_places) {
+        const choice = choices.querySelector(`[data-place="${place}"]`);
+        choice.disabled = true;
+        choice.classList.add('is-wrong');
+    }
+    if (SO_FAR.reply) finish(SO_FAR.reply);
+
     choices.addEventListener('click', function (event) {
         const choice = event.target.closest('[data-place]');
         if (!choice || isOver) return;
@@ -23,16 +44,7 @@ function setUpChoices({ onTap = function () {}, onWrong = function () {}, onOver
                     onWrong();
                     return;
                 }
-                isOver = true;
-                for (const other of choices.querySelectorAll('[data-place]')) {
-                    const isRight = Number(other.dataset.place) === reply.right_place;
-                    other.disabled = true;
-                    other.classList.toggle('is-found', isRight);
-                    other.classList.toggle('is-wrong', !isRight);
-                }
-                document.getElementById('practice').hidden = false;
-                showEnd(reply.message, reply.is_right);
-                onOver(reply);
+                finish(reply);
                 if (!reply.is_right) onWrong();
             })
             .catch(function () {

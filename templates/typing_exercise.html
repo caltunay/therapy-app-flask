@@ -20,9 +20,9 @@ gets recordings, and passes them to reply_to_voice in word_pronunciation.py.
 
 {% block buttons %}
 <form class="exercise-buttons typing{% if can_speak %} can-speak{% endif %}" id="typing">
-    {% if next_hint %}
+    {% if next_hint or so_far.hints %}
     <button type="button" class="exercise-button is-hint" id="hint-button"
-            data-number="{{ next_hint.number }}" data-kind="{{ next_hint.kind }}"
+            data-number="{{ next_hint.number }}" data-kind="{{ next_hint.kind }}" {% if not next_hint %}hidden{% endif %}
             data-show-hint="{{ url_for(request.blueprint ~ '.hint') }}"
             data-listen-hint="{{ url_for(request.blueprint ~ '.listen_hint', item=item_id) }}">
         <i>{{ next_hint.number }}</i><span>İpucu: {{ next_hint.name }}</span>
@@ -96,6 +96,7 @@ gets recordings, and passes them to reply_to_voice in word_pronunciation.py.
         typed.blur();
         showSolved(reply);
     }
+    if (SO_FAR.reply) showReply(SO_FAR.reply);
     {% if can_speak %}
 
     const speakButton = document.getElementById('speak-button');
@@ -129,7 +130,7 @@ gets recordings, and passes them to reply_to_voice in word_pronunciation.py.
     });
     {% endif %}
 </script>
-{% if next_hint %}
+{% if next_hint or so_far.hints %}
 <script src="{{ url_for('static', filename='word-hints.js') }}"></script>
 {% endif %}
 {% endblock %}

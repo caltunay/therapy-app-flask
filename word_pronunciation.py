@@ -85,9 +85,11 @@ def transcribe_audio(audio_data):
 @word_pronunciation_bp.route('/')
 @login_required
 def index():
-    if instead := run.instead_of_item():
+    is_again = run.reopen()
+    if is_again and is_solved(EXERCISE):
+        return _page()
+    if not is_again and (instead := run.instead_of_item()):
         return instead
-    level = run.choose_level()
     if tries_today(EXERCISE) >= VOICE_TRIES_A_DAY:
         # The daily session goes on with the next step
         if run.is_in_session():
@@ -96,12 +98,19 @@ def index():
                                can_go_on=run.is_in_session(),
                                text='Bugün çok konuştun. Telaffuz yarın yine açılacak. '
                                     'Yazarak çalışmaya devam edebilirsin.')
+    if is_again:
+        return _page()
+    level = run.choose_level()
     text = get_word_or_sentence(session['access_token'], EXERCISE, level, wants_missed=run.wants_missed(),
                                 current=run.text_on_screen())
     if not text:
         return run.unavailable()
     run.open_item(text)
-    return run.render('word_pronunciation.html', text=text)
+    return _page()
+
+
+def _page():
+    return run.render('word_pronunciation.html', text=current_item(EXERCISE)['expected'])
 
 @word_pronunciation_bp.route('/answer', methods=['POST'])
 @login_required

@@ -113,10 +113,14 @@ def reply_to_text(exercise, try_text, simplify=str, **extra):
     _record_try(exercise, item, try_text, score, result)
     if result != RIGHT:
         miss_item(exercise, item)
-    reply = {'is_right': result == RIGHT, 'message': MESSAGES[result], **extra}
     if result == RIGHT:
-        reply['answer'] = item['expected']
-    return jsonify(reply)
+        return jsonify({**right_reply(exercise), **extra})
+    return jsonify({'is_right': False, 'message': MESSAGES[result], **extra})
+
+
+def right_reply(exercise):
+    """What the page shows once a text is right"""
+    return {'is_right': True, 'message': MESSAGES[RIGHT], 'answer': current_item(exercise)['expected']}
 
 
 def record_choice(exercise, try_text, is_right, is_done=False):
