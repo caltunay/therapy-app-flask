@@ -46,24 +46,36 @@ def todays_session(plan):
     for place in range(3):
         if not exercises[place]:
             exercises[place] = _app_choice(place, number, exercises)
-    return {'date': today(), 'number': number, 'steps': [_new_step(exercise) for exercise in exercises]}
+    return {'date': today(), 'number': number, 'opened': None,
+            'steps': [_new_step(exercise) for exercise in exercises]}
 
 
-def start_url():
-    """Where the patient goes on: the first item not done yet. None if the plan cannot be loaded or saved.
+def next_step(daily):
+    """The step to go on with: the one opened last, or else the first not finished. None if all are."""
+    left = [step for step in daily['steps'] if not is_finished(step)]
+    # Sessions saved before steps could be picked have no opened exercise
+    opened = [step for step in left if step['exercise'] == daily.get('opened')]
+    return next(iter(opened + left), None)
 
-    When all three steps are finished, this is the Bugün tab.
+
+def start_url(exercise=None):
+    """The address of the first item not done yet, in this exercise if its step is not finished.
+
+    None if the plan cannot be loaded or saved. When all steps are finished, this is the Bugün tab.
     """
     plan = load_plan()
     if plan is None:
         return None
     daily = todays_session(plan)
-    # Without a saved session, the exercise would send the patient back here
-    if plan['daily_session'] is not daily and not _save_session(plan, daily):
-        return None
-    step = next((step for step in daily['steps'] if not is_finished(step)), None)
+    picked = [step for step in daily['steps'] if step['exercise'] == exercise and not is_finished(step)]
+    step = next(iter(picked), None) or next_step(daily)
     if not step:
         return url_for('index')
+    # Without a saved session, the exercise would send the patient back here
+    if daily.get('opened') != step['exercise']:
+        daily['opened'] = step['exercise']
+        if not _save_session(plan, daily):
+            return None
     run = RUNS[step['exercise']]
     return url_for(f'{run.blueprint}.index', bugun=1, **{run.number_name: step['done'] + 1})
 
@@ -76,6 +88,7 @@ def start_again():
     daily = todays_session(plan)
     if all(is_finished(step) for step in daily['steps']):
         daily['steps'] = [_new_step(step['exercise']) for step in daily['steps']]
+        daily['opened'] = None
         _save_session(plan, daily)
 
 
