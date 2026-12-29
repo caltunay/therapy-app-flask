@@ -49,7 +49,7 @@ def test_every_exercise_has_a_tile(client):
     html = client.get('/egzersizler').get_data(as_text=True)
     assert html.count('class="tile"') == len(EXERCISES)
     assert {endpoint.split('.')[0] for endpoint, _, _ in EXERCISES} == set(app.blueprints) - {
-        'account_deletion', 'family_photos'}
+        'account_deletion', 'family_photos', 'menu'}
 
 
 def test_today_starts_the_daily_session(client):

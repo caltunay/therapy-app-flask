@@ -97,15 +97,15 @@ class AuthService:
         except Exception as e:
             return {"success": False, "error": str(e)}
     
-    def save_consent(self, access_token: str, consent: dict) -> dict:
-        """Save the consent record on the account that owns this access token"""
+    def save_metadata(self, access_token: str, metadata: dict) -> dict:
+        """Save these fields, such as the consent record, on the account that owns this access token"""
         try:
             client = self._client()
             client.auth.set_session(access_token, '')
-            response = client.auth.update_user({"data": consent})
+            response = client.auth.update_user({"data": metadata})
             return {"success": True, "data": response}
         except Exception as e:
-            print(f"Consent save error: {e}")
+            print(f"Account save error: {type(e).__name__}")
             return {"success": False, "error": str(e)}
     
     def reset_password_for_email(self, email: str) -> dict:

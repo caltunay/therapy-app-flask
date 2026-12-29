@@ -1,0 +1,40 @@
+{% extends "layout.html" %}
+
+{% block title %}Hesabım - Terapi Uygulaması{% endblock %}
+
+{% block content %}
+<div class="home">
+    <a class="home-back" href="{{ url_for('menu.index') }}">← Menü</a>
+    <h1>Hesabım</h1>
+    <p class="home-lead account-email">{{ session.user_email }}</p>
+
+    <form class="home-form" method="post" action="{{ url_for('menu.change_name') }}">
+        {% if name_error %}<p class="home-error" role="alert">{{ name_error }}</p>{% endif %}
+        {% if name_saved %}<p class="home-saved" role="status">✓ Kaydedildi</p>{% endif %}
+        <label>Adınız
+            <input name="name" value="{{ session.name or '' }}" maxlength="{{ max_name_length }}" autocomplete="given-name">
+        </label>
+        <button class="home-save">Adı kaydet</button>
+    </form>
+
+    <form class="home-form" method="post" action="{{ url_for('menu.change_password') }}">
+        <h2>Şifre değiştir</h2>
+        {% if password_error %}<p class="home-error" role="alert">{{ password_error }}</p>{% endif %}
+        {% if password_saved %}<p class="home-saved" role="status">✓ Şifreniz değişti</p>{% endif %}
+        <p class="home-lead">Diğer cihazlarda yeniden giriş yapmanız gerekir.</p>
+        <label>Eski şifre
+            <input type="password" name="password" autocomplete="current-password" required>
+        </label>
+        <label>Yeni şifre
+            <input type="password" name="new_password" minlength="{{ min_password_length }}" autocomplete="new-password"
+                   placeholder="En az {{ min_password_length }} karakter" required>
+        </label>
+        <label>Yeni şifre, bir daha
+            <input type="password" name="confirm_password" autocomplete="new-password" required>
+        </label>
+        <button class="home-save">Şifreyi değiştir</button>
+    </form>
+
+    <a class="home-delete" href="{{ url_for('account_deletion.delete_account') }}">Hesabımı sil</a>
+</div>
+{% endblock %}
