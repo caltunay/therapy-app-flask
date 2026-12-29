@@ -25,7 +25,7 @@ RECOMMENDED = DEFAULTS[0] + DEFAULTS[1]
 UP_AND_DOWN = {8: (7, 3), 3: (3, 0)}
 STRONG_STEPS_FOR_A_SWAP = 3
 
-# Every exercise a step can hold, by name. Each ExerciseRun adds itself.
+# Every exercise a step can hold, by name. exercises/catalog.py fills it.
 RUNS = {}
 
 

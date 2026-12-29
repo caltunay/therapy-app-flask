@@ -1,23 +1,24 @@
-"""Every exercise in the app. A new one needs its blueprint and its tile here, and nothing else outside its file."""
-from therapy.exercises.bosluk import bosluk_bp
-from therapy.exercises.breathing import breathing_bp
-from therapy.exercises.family_exercises import family_naming_bp, family_tap_bp
-from therapy.exercises.hear_and_tap import hear_and_tap_bp
-from therapy.exercises.image_memory import image_memory_bp
-from therapy.exercises.memory import memory_bp
-from therapy.exercises.opposites import opposites_bp
-from therapy.exercises.phrases import phrases_bp
-from therapy.exercises.pronunciation_game import pronunciation_game_bp
-from therapy.exercises.reverse_dictionary import reverse_dictionary_bp
-from therapy.exercises.word_guessing import word_guessing_bp
-from therapy.exercises.word_pronunciation import word_pronunciation_bp
+"""Every exercise in the app. A new one goes in the lists here, and nowhere else outside its own file."""
+from therapy.exercises import (
+    bosluk, breathing, family_exercises, hear_and_tap, image_memory, memory, opposites, phrases,
+    pronunciation_game, reverse_dictionary, word_guessing, word_pronunciation
+)
 from therapy.practice import daily_session
 
 EXERCISE_BLUEPRINTS = [
-    bosluk_bp, breathing_bp, family_naming_bp, family_tap_bp, hear_and_tap_bp, image_memory_bp, memory_bp,
-    opposites_bp, phrases_bp, pronunciation_game_bp, reverse_dictionary_bp, word_guessing_bp,
-    word_pronunciation_bp,
+    bosluk.bosluk_bp, breathing.breathing_bp, family_exercises.family_naming_bp,
+    family_exercises.family_tap_bp, hear_and_tap.hear_and_tap_bp, image_memory.image_memory_bp,
+    memory.memory_bp, opposites.opposites_bp, phrases.phrases_bp, pronunciation_game.pronunciation_game_bp,
+    reverse_dictionary.reverse_dictionary_bp, word_guessing.word_guessing_bp,
+    word_pronunciation.word_pronunciation_bp,
 ]
+
+# The exercises a daily session can hold, in the order the patient and the family see them
+daily_session.RUNS.update({run.exercise: run for run in [
+    bosluk.run, memory.game, image_memory.game, word_pronunciation.run, pronunciation_game.run,
+    word_guessing.run, hear_and_tap.run, phrases.run, family_exercises.naming_run,
+    family_exercises.tap_run, reverse_dictionary.run, opposites.run,
+]})
 
 # (page, emoji, name) for each tile on the Egzersizler tab
 EXERCISES = [

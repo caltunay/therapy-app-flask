@@ -35,7 +35,6 @@ class ExerciseRun:
         self.session_keys = session_keys
         self.level_key = f'level_{exercise}'
         self.number_key = f'number_{exercise}'
-        daily_session.RUNS[exercise] = self
 
     def reopen(self):
         """Put the item named in the address back on screen. False if it names none or it is gone."""
