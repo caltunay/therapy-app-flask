@@ -1,8 +1,8 @@
-from flask import Blueprint, abort
+from flask import Blueprint, abort, session
 
 from answers import current_item, is_solved, reply_to_text, sent_text
 from auth_service import login_required
-from data_services import get_image_url, get_random_hinted_entry
+from data_services import get_image_url, get_word
 from exercise_run import ExerciseRun
 from read_aloud import read_aloud
 from word_hints import hints_for, read_hint, show_hint
@@ -16,9 +16,10 @@ run = ExerciseRun(EXERCISE, 'word_guessing', title='Kelime Çalışması')
 @word_guessing_bp.route('/')
 @login_required
 def index():
-    if run.is_over():
-        return run.finish()
-    entry = get_random_hinted_entry()
+    if instead := run.instead_of_item():
+        return instead
+    entry = get_word(session['access_token'], EXERCISE, needs_hints=True, wants_missed=run.wants_missed(),
+                     current_word=run.text_on_screen())
     if not entry:
         return run.unavailable()
     run.open_item(entry['tr_word'], hints=hints_for(

@@ -21,7 +21,7 @@ class MemoryGame(ExerciseRun):
         self.found_key = f'found_{exercise}'
 
     def choose_set_size(self):
-        """Take the level from the address, or keep the last one. Returns how many cards to remember."""
+        """Take the level from the address, or the patient's own. Returns how many cards to remember."""
         return SET_SIZES[self.choose_level()]
 
     def start_round(self, cards):

@@ -2,6 +2,8 @@
 The frame every exercise shares: Çık, progress and Ayar on top, one thing to work on in the
 middle, and the buttons fixed at the bottom. The home tabs, top bar and footer are left out.
 
+Çık goes to the Bugün tab in the daily session, and to Egzersizler otherwise.
+
 Optional variables:
   item_number, item_count   the progress bars
   next_url                  the next item
@@ -16,7 +18,7 @@ static/exercise.js shows messages and the right answer.
 
 {% block page %}
 <header class="exercise-top">
-    <a href="{{ url_for('exercises') }}">Çık</a>
+    <a href="{{ url_for('index' if is_in_session else 'exercises') }}">Çık</a>
     {% if item_count %}
     <div class="exercise-progress" role="img" aria-label="{{ [item_number, item_count]|min }} / {{ item_count }}">
         {% for number in range(1, item_count + 1) %}

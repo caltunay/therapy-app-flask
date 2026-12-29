@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, session, redirect, url_for, send_file, jsonify, Response, flash
+from flask import Flask, abort, render_template, request, session, redirect, url_for, send_file, jsonify, Response, flash
 import random
 from dotenv import load_dotenv
 import os 
@@ -16,9 +16,11 @@ from word_pronunciation import word_pronunciation_bp
 from pronunciation_game import pronunciation_game_bp
 from word_guessing import word_guessing_bp
 from reverse_dictionary import reverse_dictionary_bp
+import daily_session
 from data_services import get_random_entry, get_image_url
 from auth_service import auth_service, login_required
 from consent import CONSENT_VERSION, new_consent
+from practice_plan import load_plan
 from analytics_session_duration import get_user_session_analytics
 from weekly_minutes import last_seven_days
 
@@ -46,7 +48,8 @@ def inject_config():
     has_consent = session.get('consent_version') == CONSENT_VERSION
     return {
         'POSTHOG_PROJECT_KEY': os.getenv('POSTHOG_PROJECT_KEY'),
-        'posthog_account_id': session.get('user_id') if has_consent else None
+        'posthog_account_id': session.get('user_id') if has_consent else None,
+        'is_in_session': 'bugun' in request.args,
     }
 
 CONSENT_MISSING_ERROR = 'Devam etmek için kutuyu işaretleyin.'
@@ -234,7 +237,61 @@ EXERCISES = [
 @login_required
 def index():
     """Bugün tab"""
-    return render_template('index.html')
+    plan = load_plan()
+    if plan is None:
+        return render_template('index.html', steps=None)
+    steps = [{'exercise': step['exercise'], 'done': step['done'],
+              'count': daily_session.RUNS[step['exercise']].item_count,
+              'is_finished': daily_session.is_finished(step), **exercise_tile(step['exercise'])}
+             for step in daily_session.todays_session(plan)['steps']]
+    return render_template('index.html', steps=steps, easy_place=daily_session.swap_suggestion(plan))
+
+def exercise_tile(exercise):
+    """The emoji and name of an exercise that can be part of the daily session"""
+    blueprint = daily_session.RUNS[exercise].blueprint
+    return next({'emoji': emoji, 'name': name} for endpoint, emoji, name in EXERCISES
+                if endpoint == f'{blueprint}.index')
+
+@app.route('/bugun')
+@login_required
+def go_on():
+    """Open the daily session where the patient stopped"""
+    url = daily_session.start_url()
+    return redirect(url) if url else render_template('index.html', steps=None)
+
+@app.route('/bugun/bir-daha', methods=['POST'])
+@login_required
+def repeat_session():
+    daily_session.start_again()
+    return redirect(url_for('go_on'))
+
+@app.route('/bugun/degistir/<int:number>', methods=['GET', 'POST'])
+@login_required
+def swap_step(number):
+    """Pick another exercise for step 1, 2 or 3"""
+    if number not in (1, 2, 3):
+        abort(404)
+    place = number - 1
+    plan = load_plan()
+    if plan is None:
+        return redirect(url_for('index'))
+    if request.method == 'POST':
+        # Empty means that the app chooses
+        exercise = request.form.get('exercise') or None
+        if exercise and exercise not in daily_session.RUNS:
+            abort(400)
+        daily_session.swap(place, exercise)
+        return redirect(url_for('index'))
+    tiles = [{'exercise': exercise, 'is_recommended': exercise in daily_session.RECOMMENDED,
+              **exercise_tile(exercise)} for exercise in daily_session.RUNS]
+    return render_template('swap_step.html', number=number, tiles=tiles, picked=plan['picks'][place],
+                           current=daily_session.todays_session(plan)['steps'][place]['exercise'])
+
+@app.route('/bugun/kalsin', methods=['POST'])
+@login_required
+def keep_exercise():
+    daily_session.refuse_swap(request.form.get('exercise'))
+    return redirect(url_for('index'))
 
 @app.route('/egzersizler')
 @login_required

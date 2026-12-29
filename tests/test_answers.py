@@ -53,15 +53,16 @@ def saved(monkeypatch):
 def client(monkeypatch):
     words = iter({'s3_key': f'key{i}', 'eng_word': 'x', 'tr_word': word}
                  for i, word in enumerate(['masa', 'kedi', 'elma', 'araba', 'kitap', 'balık'] * 5))
-    for module in (image_memory, data_services):
-        monkeypatch.setattr(module, 'get_random_entry', lambda: next(words))
-    monkeypatch.setattr(word_guessing, 'get_random_hinted_entry', lambda: {
-        **next(words), 'meaning_hint': 'Üstünde yemek yenir.', 'first_syllable': 'ma'})
+    monkeypatch.setattr(image_memory, 'get_random_entry', lambda: next(words))
+    for module in (word_guessing, data_services):
+        monkeypatch.setattr(module, 'get_word', lambda *args, **kwargs: {
+            **next(words), 'meaning_hint': 'Üstünde yemek yenir.', 'first_syllable': 'ma'})
     for module in (word_guessing, image_memory):
         monkeypatch.setattr(module, 'get_image_url', lambda key: f'https://example.com/{key}')
     monkeypatch.setattr(reverse_dictionary, 'get_clue_word',
                         lambda *args, **kwargs: {'word': 'masa', 'clue': 'Üstünde yemek yenir.', 'accepted': []})
     monkeypatch.setattr(bosluk, 'get_random_sentence', lambda difficulty: {'sentence': 'Masa.'})
+    monkeypatch.setattr(bosluk, 'get_sentence', lambda *args, **kwargs: {'sentence': 'Masa.'})
     client = app.test_client()
     with client.session_transaction() as session:
         session['user_id'] = 'u1'
@@ -262,7 +263,7 @@ def test_asking_for_the_next_page_saves_a_skip(client, saved, page, next_page):
 
 
 def test_changing_the_level_is_not_a_skip(client, saved, monkeypatch):
-    monkeypatch.setattr(data_services, 'get_random_sentence', lambda: {'sentence': 'Ali gitti.'})
+    monkeypatch.setattr(data_services, 'get_sentence', lambda *args: {'sentence': 'Ali gitti.'})
     client.get('/pronunciation-game/?level=kelime')
     assert 'textarea' in client.get('/pronunciation-game/?level=cumle').get_data(as_text=True)
     assert not saved
@@ -373,14 +374,16 @@ def test_a_word_of_one_syllable_skips_the_syllable_hint():
 
 
 @pytest.mark.parametrize('page, module, name', [
-    ('/word-guessing/', word_guessing, 'get_random_hinted_entry'),
-    ('/pronunciation-game/', data_services, 'get_random_entry'),
-    ('/word-pronunciation/', data_services, 'get_random_entry'),
+    ('/word-guessing/', word_guessing, 'get_word'),
+    ('/pronunciation-game/', data_services, 'get_word'),
+    ('/word-pronunciation/', data_services, 'get_word'),
     ('/reverse-dictionary/', reverse_dictionary, 'get_clue_word'),
     ('/bosluk/', bosluk, 'get_random_sentence'),
 ])
 def test_page_says_so_when_no_word_was_found(client, saved, monkeypatch, page, module, name):
     monkeypatch.setattr(module, name, lambda *args, **kwargs: None)
+    if page == '/bosluk/':
+        monkeypatch.setattr(bosluk, 'get_sentence', lambda *args, **kwargs: None)
     response = client.get(page)
     assert response.status_code == 503
     assert 'Biraz sonra bir daha dene.' in response.get_data(as_text=True)

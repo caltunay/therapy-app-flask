@@ -1,9 +1,10 @@
-from flask import Blueprint, abort, jsonify, render_template, request
+from flask import Blueprint, abort, jsonify, render_template, request, session
 import os
 import base64
 from google.cloud import speech
 from answers import current_item, is_solved, reply_to_text, tries_today
 from auth_service import login_required
+from daily_session import close_step
 from data_services import get_word_or_sentence
 from exercise_run import ExerciseRun
 from read_aloud import read_aloud
@@ -84,14 +85,19 @@ def transcribe_audio(audio_data):
 @word_pronunciation_bp.route('/')
 @login_required
 def index():
+    if instead := run.instead_of_item():
+        return instead
     level = run.choose_level()
-    if run.is_over():
-        return run.finish()
     if tries_today(EXERCISE) >= VOICE_TRIES_A_DAY:
+        # The daily session goes on with the next step
+        if run.is_in_session():
+            close_step(EXERCISE)
         return render_template('exercise_closed.html', title=run.title, heading='Bugünlük bu kadar',
+                               can_go_on=run.is_in_session(),
                                text='Bugün çok konuştun. Telaffuz yarın yine açılacak. '
                                     'Yazarak çalışmaya devam edebilirsin.')
-    text = get_word_or_sentence(level)
+    text = get_word_or_sentence(session['access_token'], EXERCISE, level, wants_missed=run.wants_missed(),
+                                current=run.text_on_screen())
     if not text:
         return run.unavailable()
     run.open_item(text)

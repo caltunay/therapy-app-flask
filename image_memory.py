@@ -33,9 +33,9 @@ def to_cards(pictures):
 @image_memory_bp.route('/')
 @login_required
 def index():
+    if instead := game.instead_of_item():
+        return instead
     set_size = game.choose_set_size()
-    if game.is_over():
-        return game.finish()
     pictures = add_pictures([], set_size)
     if pictures is None:
         return NO_PICTURES

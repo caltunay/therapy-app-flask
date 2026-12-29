@@ -42,9 +42,13 @@ def get_random_entry():
     """Get one random picture word"""
     return call_random_picker('random_word')
 
-def get_random_hinted_entry():
-    """Get one random picture word that has a meaning hint"""
-    return call_random_picker('random_hinted_word')
+def get_word(access_token, exercise, wants_missed, current_word, needs_hints=False):
+    """Get the patient's next picture word in an exercise.
+
+    wants_missed asks for one they missed some days ago, if there is one.
+    """
+    return call_random_picker('next_word', access_token, exercise=exercise, needs_hints=needs_hints,
+                              wants_missed=wants_missed, current_word=current_word)
 
 # Sentence ease_degree runs from 1 (easiest) to 4 (hardest)
 EASE_DEGREES = {
@@ -62,12 +66,18 @@ def get_random_sentence(difficulty=None):
         return call_random_picker('random_sentence', ease_degrees=EASE_DEGREES[difficulty])
     return call_random_picker('random_sentence')
 
-def get_word_or_sentence(level):
-    """Get the text of a random sentence for the level 'cumle', and of a random word for any other"""
+def get_sentence(access_token, exercise, difficulty, wants_missed, current_sentence):
+    """Get the patient's next sentence in an exercise, with the word they last had to find in it"""
+    return call_random_picker('next_sentence', access_token, exercise=exercise,
+                              ease_degrees=EASE_DEGREES.get(difficulty),
+                              wants_missed=wants_missed, current_sentence=current_sentence)
+
+def get_word_or_sentence(access_token, exercise, level, wants_missed, current):
+    """Get the text of the next sentence for the level 'cumle', and of the next word for any other"""
     if level == 'cumle':
-        entry = get_random_sentence()
+        entry = get_sentence(access_token, exercise, None, wants_missed, current)
         return entry['sentence'] if entry else None
-    entry = get_random_entry()
+    entry = get_word(access_token, exercise, wants_missed, current)
     return entry['tr_word'] if entry else None
 
 def get_clue_word(access_token, wants_missed, current_word):

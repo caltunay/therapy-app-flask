@@ -50,9 +50,9 @@ def test_every_exercise_has_a_tile(client):
     assert {endpoint.split('.')[0] for endpoint, _, _ in EXERCISES} == set(app.blueprints) - {'account_deletion'}
 
 
-def test_today_links_to_the_exercises(client):
+def test_today_starts_the_daily_session(client):
     html = client.get('/').get_data(as_text=True)
-    assert 'class="home-go" href="/egzersizler"' in html
+    assert 'class="home-go" href="/bugun">Bugüne başla<' in html
 
 
 def test_last_seven_days_fills_gaps_and_drops_older_days():
