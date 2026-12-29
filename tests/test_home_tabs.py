@@ -3,10 +3,11 @@ from datetime import datetime
 
 import pytest
 
-import app as app_module
-from app import EXERCISES, app
-from consent import CONSENT_VERSION
-from weekly_minutes import last_seven_days
+from app import app
+from therapy.exercises.catalog import EXERCISES
+from therapy.pages import progress as progress_page
+from therapy.practice.weekly_minutes import last_seven_days
+from therapy.shared.consent import CONSENT_VERSION
 
 TABS = ['/', '/egzersizler', '/ilerlemem']
 
@@ -23,8 +24,8 @@ def client():
 
 
 def show_minutes(client, monkeypatch, records):
-    monkeypatch.setattr(app_module, 'get_user_session_analytics', lambda account_id: records)
-    monkeypatch.setattr(app_module, 'week_answers', lambda: [])
+    monkeypatch.setattr(progress_page, 'get_user_session_analytics', lambda account_id: records)
+    monkeypatch.setattr(progress_page, 'week_answers', lambda: [])
     return client.get('/ilerlemem').get_data(as_text=True)
 
 
@@ -49,7 +50,7 @@ def test_every_exercise_has_a_tile(client):
     html = client.get('/egzersizler').get_data(as_text=True)
     assert html.count('class="tile"') == len(EXERCISES)
     assert {endpoint.split('.')[0] for endpoint, _, _ in EXERCISES} == set(app.blueprints) - {
-        'account_deletion', 'family_photos', 'menu'}
+        'account_deletion', 'auth', 'exercise_list', 'family_photos', 'menu', 'progress', 'today'}
 
 
 def test_today_starts_the_daily_session(client):
@@ -88,7 +89,7 @@ def test_progress_says_so_when_minutes_cannot_be_loaded(client, monkeypatch):
 
 def test_progress_looks_up_minutes_by_account_id(client, monkeypatch):
     asked_for = []
-    monkeypatch.setattr(app_module, 'get_user_session_analytics',
+    monkeypatch.setattr(progress_page, 'get_user_session_analytics',
                         lambda account_id: asked_for.append(account_id) or [])
     client.get('/ilerlemem')
     assert asked_for == ['u1']

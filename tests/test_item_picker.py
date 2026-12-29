@@ -3,10 +3,10 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from flask import session
 
-import data_services
-import item_picker
 from app import app
-from item_picker import pick_next
+from therapy.practice import item_picker
+from therapy.practice.item_picker import pick_next
+from therapy.services import data_services
 
 
 @pytest.fixture

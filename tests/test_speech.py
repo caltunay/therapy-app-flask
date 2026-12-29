@@ -1,7 +1,7 @@
 from types import SimpleNamespace
 
-import word_pronunciation
-from word_pronunciation import transcribe_audio
+from therapy.services import speech
+from therapy.services.speech import transcribe_audio
 
 WEBM = b'\x1aE\xdf\xa3rest'
 
@@ -18,7 +18,7 @@ def fake_google(monkeypatch, replies):
         results = [SimpleNamespace(alternatives=[SimpleNamespace(transcript=reply)])] if reply else []
         return SimpleNamespace(results=results)
 
-    monkeypatch.setattr(word_pronunciation, 'get_speech_client',
+    monkeypatch.setattr(speech, 'get_speech_client',
                         lambda: SimpleNamespace(recognize=recognize))
     return configs
 

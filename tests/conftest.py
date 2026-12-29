@@ -12,9 +12,9 @@ os.environ['POSTHOG_QUERY_API_KEY'] = ''
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-import daily_session
-import practice_plan
 from flask import session
+
+from therapy.practice import daily_session, practice_plan
 
 
 @pytest.fixture(autouse=True)

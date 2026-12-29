@@ -4,25 +4,15 @@ import uuid
 from types import SimpleNamespace
 
 import pytest
-import requests
 from flask import url_for
 
-import answers
-import bosluk
-import daily_session
-import data_services
-import family_photos
-import image_memory
-import item_picker
-import practice_plan
-import reverse_dictionary
-import word_guessing
-import word_pronunciation
-import supabase_rest
 from app import app
-from bosluk import pick_word
-from consent import CONSENT_VERSION
-from daily_session import DEFAULTS, RUNS
+from therapy.exercises import bosluk, image_memory, reverse_dictionary, word_guessing, word_pronunciation
+from therapy.exercises.bosluk import pick_word
+from therapy.practice import answers, daily_session, item_picker, practice_plan, voice
+from therapy.practice.daily_session import DEFAULTS, RUNS
+from therapy.services import data_services, family_photo_store, supabase_rest
+from therapy.shared.consent import CONSENT_VERSION
 
 read_real_plan = practice_plan._read_plan
 
@@ -38,8 +28,9 @@ def day(monkeypatch):
 @pytest.fixture
 def client(monkeypatch, day):
     monkeypatch.setattr(answers, '_save', lambda exercise, item: None)
+    monkeypatch.setattr(voice, 'tries_today', lambda exercise: 0)
     monkeypatch.setattr(word_pronunciation, 'tries_today', lambda exercise: 0)
-    monkeypatch.setattr(word_pronunciation, 'transcribe_audio', lambda audio: 'masa')
+    monkeypatch.setattr(voice, 'transcribe_audio', lambda audio: 'masa')
     pictures = iter([{'s3_key': f'key{i}', 'tr_word': f'w{i}'} for i in range(1000)])
     monkeypatch.setattr(image_memory, 'get_random_entry', lambda: next(pictures))
     for module in (word_guessing, data_services):
@@ -55,8 +46,8 @@ def client(monkeypatch, day):
         monkeypatch.setattr(module, 'get_image_url', lambda key: f'https://example.com/{key}')
     # As long as names get
     people = [{'id': str(uuid.uuid4()), 'name': f'{number:x}' * 30, 'relation': 'Arkadaşım'} for number in range(4)]
-    monkeypatch.setattr(family_photos, '_read_photos', lambda: people)
-    monkeypatch.setattr(family_photos, 'get_image_url', lambda key: f'https://example.com/{key}')
+    monkeypatch.setattr(family_photo_store, '_read_photos', lambda: people)
+    monkeypatch.setattr(family_photo_store, 'get_image_url', lambda key: f'https://example.com/{key}')
     client = app.test_client()
     log_in(client)
     return client
@@ -400,6 +391,7 @@ def test_strong_steps_below_the_top_level_do_not_count(client, plans):
 
 def test_closed_telaffuz_does_not_block_the_session(client, plans, monkeypatch):
     pick(client, 'word_pronunciation')
+    monkeypatch.setattr(voice, 'tries_today', lambda exercise: 40)
     monkeypatch.setattr(word_pronunciation, 'tries_today', lambda exercise: 40)
     html = client.get(next_page(client)).get_data(as_text=True)
     assert 'Bugünlük bu kadar' in html and 'href="/bugun">Devam et' in html

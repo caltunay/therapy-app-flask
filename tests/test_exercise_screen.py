@@ -2,15 +2,11 @@ import re
 
 import pytest
 
-import answers
-import bosluk
-import data_services
-import image_memory
-import reverse_dictionary
-import word_guessing
-import word_pronunciation
 from app import app
-from consent import CONSENT_VERSION
+from therapy.exercises import bosluk, image_memory, reverse_dictionary, word_guessing, word_pronunciation
+from therapy.practice import answers, voice
+from therapy.services import data_services
+from therapy.shared.consent import CONSENT_VERSION
 
 MEMORY_GAMES = ['/memory/', '/image_memory/']
 WORD_EXERCISES = {
@@ -44,6 +40,7 @@ def client(monkeypatch, saved):
         monkeypatch.setattr(module, 'get_sentence', lambda *args, **kwargs: {'sentence': 'Ali okula gitti.'})
     monkeypatch.setattr(reverse_dictionary, 'get_clue_word',
                         lambda *args, **kwargs: {'word': 'şemsiye', 'clue': 'Yağmurda tutarız.', 'accepted': []})
+    monkeypatch.setattr(voice, 'tries_today', lambda exercise: 0)
     monkeypatch.setattr(word_pronunciation, 'tries_today', lambda exercise: 0)
     client = app.test_client()
     with client.session_transaction() as session:

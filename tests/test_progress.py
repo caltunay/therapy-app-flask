@@ -5,14 +5,14 @@ from types import SimpleNamespace
 
 import pytest
 import requests
-
-import answer_history
-import app as app_module
-import supabase_rest
-from app import app
-from consent import CONSENT_VERSION
-from daily_session import RUNS
 from test_daily_session import client, day, do_step, pick  # noqa: F401 (client and day are fixtures)
+
+from app import app
+from therapy.pages import progress as progress_page
+from therapy.practice import answer_history
+from therapy.practice.daily_session import RUNS
+from therapy.services import supabase_rest
+from therapy.shared.consent import CONSENT_VERSION
 
 
 def answer(word, result='right', days_ago=0, exercise='word_guessing', level=None):
@@ -24,7 +24,7 @@ def answer(word, result='right', days_ago=0, exercise='word_guessing', level=Non
 @pytest.fixture
 def show(monkeypatch):
     """Open a page as a patient with these saved answers. None means Supabase does not reply."""
-    monkeypatch.setattr(app_module, 'get_user_session_analytics', lambda account_id: [])
+    monkeypatch.setattr(progress_page, 'get_user_session_analytics', lambda account_id: [])
 
     def show(rows, page='/ilerlemem'):
         def get(url, headers, params, timeout):

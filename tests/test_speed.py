@@ -3,9 +3,9 @@ import time
 
 import requests
 
-import background
-import supabase_rest
 from app import app
+from therapy.services import supabase_rest
+from therapy.shared import background
 
 
 def test_css_and_js_are_kept_for_a_year():

@@ -1,0 +1,15 @@
+# The packages the app uses itself. After a change here, rebuild requirements.txt:
+#   uv pip compile requirements.in -o requirements.txt --python-version 3.12
+boto3
+Flask
+google-cloud-speech
+gTTS
+gunicorn
+itsdangerous
+pillow
+python-dotenv
+python-Levenshtein
+requests
+supabase
+urllib3
+Werkzeug

@@ -2,14 +2,12 @@ import io
 
 import pytest
 
-import answers
-import item_picker
-import opposites
-import word_pronunciation
 from app import app
-from consent import CONSENT_VERSION
-from opposite_pairs import _PAIRS, PAIRS
-from text_utils import normalize
+from therapy.content.opposite_pairs import _PAIRS, PAIRS
+from therapy.exercises import opposites, shared_routes, word_pronunciation
+from therapy.practice import answers, item_picker, voice
+from therapy.shared.consent import CONSENT_VERSION
+from therapy.shared.text_utils import normalize
 
 PAGE = '/opposites/'
 GENC = PAIRS['yaşlı']
@@ -28,6 +26,8 @@ def saved(monkeypatch):
 def client(monkeypatch, saved):
     monkeypatch.setattr(opposites, 'pick_next', lambda *args, **kwargs: 'yaşlı')
     monkeypatch.setattr(opposites, 'read_aloud', lambda text: text)
+    monkeypatch.setattr(shared_routes, 'read_aloud', lambda text: text)
+    monkeypatch.setattr(voice, 'tries_today', lambda exercise: 0)
     monkeypatch.setattr(word_pronunciation, 'tries_today', lambda exercise: 0)
     client = app.test_client()
     with client.session_transaction() as session:
@@ -134,7 +134,7 @@ def test_repeating_the_word_on_screen_is_not_close(client, saved, monkeypatch):
 
 
 def test_the_answer_can_be_spoken(client, saved, monkeypatch):
-    monkeypatch.setattr(word_pronunciation, 'transcribe_audio', lambda audio: 'İhtiyar')
+    monkeypatch.setattr(voice, 'transcribe_audio', lambda audio: 'İhtiyar')
     client.get(f'{PAGE}?level=zor')
     reply = client.post(f'{PAGE}answer', data={'audio': (io.BytesIO(b'x'), 'ses')}).get_json()
     assert reply['is_right']

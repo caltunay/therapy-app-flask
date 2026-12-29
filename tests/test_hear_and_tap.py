@@ -2,11 +2,11 @@ import re
 
 import pytest
 
-import answers
-import data_services
-import hear_and_tap
 from app import app
-from consent import CONSENT_VERSION
+from therapy.exercises import hear_and_tap, shared_routes
+from therapy.practice import answers
+from therapy.services import data_services
+from therapy.shared.consent import CONSENT_VERSION
 
 PAGE = '/hear-and-tap/'
 WORDS = ['kedi', 'masa', 'araba', 'elma']
@@ -108,7 +108,7 @@ def test_the_same_wrong_picture_counts_once(client, saved):
 
 
 def test_replaying_the_word_is_not_a_hint(client, saved, monkeypatch):
-    monkeypatch.setattr(hear_and_tap, 'read_aloud', lambda text: text)
+    monkeypatch.setattr(shared_routes, 'read_aloud', lambda text: text)
     client.get(PAGE)
     for _ in range(3):
         assert client.get(f'{PAGE}listen').get_data(as_text=True) == 'kedi'

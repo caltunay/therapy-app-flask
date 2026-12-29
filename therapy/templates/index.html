@@ -1,0 +1,51 @@
+{% extends "layout.html" %}
+
+{% block title %}Bugün - Terapi Uygulaması{% endblock %}
+
+{% block content %}
+<div class="home">
+    {% if steps is none %}
+    <h1>Merhaba!</h1>
+    <p class="home-lead">Bugünkü çalışman şu an açılamadı. Biraz sonra bir daha dene.</p>
+    <a class="home-go" href="{{ url_for('exercise_list.index') }}">Egzersiz seç</a>
+    {% else %}
+    {% set left = steps | rejectattr('is_finished') | list %}
+    {% if session.name %}<p class="home-lead home-name">Merhaba, {{ session.name }}</p>{% endif %}
+    <h1>{{ left | length ~ ' egzersiz kaldı' if left else 'Bugün bitti. Tebrikler!' }}</h1>
+    {% if easy_place is not none %}
+    {% set easy = steps[easy_place] %}
+    <div class="suggestion">
+        <p><b>{{ easy.name }}</b> artık sana kolay geliyor. Değiştirelim mi?</p>
+        <div>
+            <form method="post" action="{{ url_for('today.keep_exercise') }}">
+                <button name="exercise" value="{{ easy.exercise }}">Kalsın</button>
+            </form>
+            <a href="{{ url_for('today.swap_step', number=easy_place + 1) }}">Değiştir</a>
+        </div>
+    </div>
+    {% endif %}
+    <ol class="steps">
+        {% for step in steps %}
+        <li class="{% if step.is_finished %}is-done{% elif step.is_next %}is-next{% endif %}">
+            {# A finished exercise has nothing left to open. An a without href is not a link. #}
+            <a class="step-open" {% if not step.is_finished %}href="{{ url_for('today.go_on', egzersiz=step.exercise) }}"{% endif %}>
+                <span class="step-emoji" aria-hidden="true">{{ step.emoji }}</span>
+                <span class="step-name">{{ step.name }}
+                    {% if step.is_finished %}<small>✓ Bitti</small>
+                    {% elif step.done %}<small>{{ step.done }} / {{ step.count }}</small>{% endif %}
+                </span>
+            </a>
+            <a class="step-swap" href="{{ url_for('today.swap_step', number=loop.index) }}" aria-label="{{ step.name }}: değiştir">Değiştir</a>
+        </li>
+        {% endfor %}
+    </ol>
+    {% if left %}
+    <a class="home-go" href="{{ url_for('today.go_on') }}">{{ 'Devam et' if steps | selectattr('done') | list else 'Bugüne başla' }}</a>
+    {% else %}
+    <form method="post" action="{{ url_for('today.repeat_session') }}">
+        <button class="home-go">Bir daha yap</button>
+    </form>
+    {% endif %}
+    {% endif %}
+</div>
+{% endblock %}

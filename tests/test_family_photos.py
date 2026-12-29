@@ -7,13 +7,12 @@ import requests
 from botocore.exceptions import EndpointConnectionError
 from PIL import Image
 
-import answers
-import family_exercises
-import family_photos
-import item_picker
-import word_pronunciation
 from app import app
-from consent import CONSENT_VERSION
+from therapy.exercises import shared_routes, word_pronunciation
+from therapy.pages import family_photos
+from therapy.practice import answers, item_picker, voice
+from therapy.services import family_photo_store
+from therapy.shared.consent import CONSENT_VERSION
 
 GPS = 34853
 ORIENTATION = 274
@@ -78,17 +77,17 @@ class FakeTable:
 @pytest.fixture
 def s3(monkeypatch):
     fake = FakeS3()
-    monkeypatch.setattr(family_photos, 's3_client', lambda: fake)
-    monkeypatch.setattr(family_photos, 'get_image_url', lambda key: f'https://example.com/{key}')
+    monkeypatch.setattr(family_photo_store, 's3_client', lambda: fake)
+    monkeypatch.setattr(family_photo_store, 'get_image_url', lambda key: f'https://example.com/{key}')
     return fake
 
 
 @pytest.fixture
 def table(monkeypatch):
     fake = FakeTable()
-    monkeypatch.setattr(family_photos, '_read_photos', lambda: list(fake.rows))
-    monkeypatch.setattr(family_photos.requests, 'post', fake.post)
-    monkeypatch.setattr(family_photos.requests, 'delete', fake.delete)
+    monkeypatch.setattr(family_photo_store, '_read_photos', lambda: list(fake.rows))
+    monkeypatch.setattr(family_photo_store.requests, 'post', fake.post)
+    monkeypatch.setattr(family_photo_store.requests, 'delete', fake.delete)
     return fake
 
 
@@ -262,20 +261,20 @@ def test_nobody_can_delete_the_photo_of_another_account(client, s3):
 def test_deleting_an_account_finds_only_its_own_files(s3):
     s3.files = {'family/u1/a.jpg': [b'1', b'2'], 'family/u1/b.jpg': [b'1'], 'family/u12/c.jpg': [b'1']}
     with app.app_context():
-        files = family_photos.find_files('u1')
+        files = family_photo_store.find_files('u1')
         assert len(files) == 3
-        family_photos.delete_files(files)
+        family_photo_store.delete_files(files)
     assert list(s3.files) == ['family/u12/c.jpg']
 
 
 def test_a_file_s3_refuses_to_delete_is_an_error(monkeypatch, s3):
     monkeypatch.setattr(s3, 'delete_objects', lambda **kwargs: {'Errors': [{'Code': 'AccessDenied'}]})
-    with pytest.raises(family_photos.ClientError):
-        family_photos.delete_files([{'Key': 'a', 'VersionId': 'null'}])
+    with pytest.raises(family_photo_store.ClientError):
+        family_photo_store.delete_files([{'Key': 'a', 'VersionId': 'null'}])
 
 
 def test_the_page_says_so_when_the_photos_cannot_be_loaded(client, monkeypatch):
-    monkeypatch.setattr(family_photos, '_read_photos', lambda: None)
+    monkeypatch.setattr(family_photo_store, '_read_photos', lambda: None)
     assert 'gösterilemiyor' in text_of(client.get('/ailem/'))
     assert client.get(NAMING).status_code == 503
 
@@ -308,8 +307,9 @@ def test_diger_is_not_a_hint(client, table):
 
 def test_the_name_can_be_spoken(client, table, monkeypatch):
     have(table, 'Ayşe')
+    monkeypatch.setattr(voice, 'tries_today', lambda exercise: 0)
     monkeypatch.setattr(word_pronunciation, 'tries_today', lambda exercise: 0)
-    monkeypatch.setattr(word_pronunciation, 'transcribe_audio', lambda audio: 'Ayşe')
+    monkeypatch.setattr(voice, 'transcribe_audio', lambda audio: 'Ayşe')
     assert 'id="speak-button"' in text_of(client.get(NAMING))
     assert client.get(f'{NAMING}listen').status_code == 404
     reply = client.post(f'{NAMING}answer', data={'audio': (BytesIO(b'x'), 'ses')}).get_json()
@@ -352,7 +352,7 @@ def test_choices_are_different_people_from_the_page(client, table, level, people
 
 
 def test_tapping_the_right_photo(client, table, saved, monkeypatch):
-    monkeypatch.setattr(family_exercises, 'read_aloud', lambda text: text)
+    monkeypatch.setattr(shared_routes, 'read_aloud', lambda text: text)
     have(table, 'Ali', 'Ayşe', 'Boncuk')
     client.get(TAP)
     item = item_of(client, 'family_tap')
