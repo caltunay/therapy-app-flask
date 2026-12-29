@@ -21,7 +21,9 @@ from family_photos import family_photos_bp
 from family_exercises import family_naming_bp, family_tap_bp
 from reverse_dictionary import reverse_dictionary_bp
 from opposites import opposites_bp
+import background
 import daily_session
+import static_files
 from answer_history import count_results, missed_answers, week_answers, words_found, words_won_back
 from data_services import get_random_entry, get_image_url
 from auth_service import auth_service, login_required
@@ -53,6 +55,10 @@ app.register_blueprint(family_naming_bp)
 app.register_blueprint(family_tap_bp)
 app.register_blueprint(reverse_dictionary_bp)
 app.register_blueprint(opposites_bp)
+
+app.after_request(background.wait_for_saves)
+app.url_defaults(static_files.add_version)
+app.after_request(static_files.keep_versioned)
 
 # Context processor to make environment variables available to all templates
 @app.context_processor
@@ -322,11 +328,13 @@ def exercises():
 @login_required
 def progress():
     """İlerlemem tab"""
-    analytics_data = get_user_session_analytics(session['user_id'])
-    # None means the minutes could not be loaded, which is not the same as 0 minutes
-    days = None if analytics_data is None else last_seven_days(analytics_data)
+    # PostHog is slow, so the answers are loaded in the meantime
+    analytics = background.start(get_user_session_analytics, session['user_id'])
     week = week_answers()
     missed = missed_answers() if week else []
+    analytics_data = analytics.result()
+    # None means the minutes could not be loaded, which is not the same as 0 minutes
+    days = None if analytics_data is None else last_seven_days(analytics_data)
     return render_template('progress.html', days=days, words_failed=week is None or missed is None,
                            found=words_found(week or []),
                            won_back=words_won_back(week or [], missed or []))

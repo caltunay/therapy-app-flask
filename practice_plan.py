@@ -6,7 +6,7 @@ share one account on several devices. daily_session.py holds the rules.
 import requests
 from flask import g, session
 
-from supabase_rest import patient_headers, table_url
+from supabase_rest import http, patient_headers, table_url
 
 PLAN_TABLE = 'practice_plans'
 
@@ -20,7 +20,7 @@ def load_plan():
 
 def _read_plan():
     try:
-        response = requests.get(
+        response = http.get(
             table_url(PLAN_TABLE),
             headers=patient_headers(),
             params={'select': 'picks,levels,strong_steps,daily_session',
@@ -41,7 +41,7 @@ def save_plan(plan):
     Returns False if it was not saved. That never stops an exercise.
     """
     try:
-        response = requests.post(
+        response = http.post(
             f'{table_url(PLAN_TABLE)}?on_conflict=user_id',
             headers={**patient_headers(), 'Prefer': 'resolution=merge-duplicates,return=minimal'},
             json={**plan, 'user_id': session['user_id']},

@@ -8,6 +8,7 @@ import requests
 
 import answer_history
 import app as app_module
+import supabase_rest
 from app import app
 from consent import CONSENT_VERSION
 from daily_session import RUNS
@@ -41,7 +42,7 @@ def show(monkeypatch):
             page = found[params['offset']:params['offset'] + params['limit']]
             return SimpleNamespace(raise_for_status=lambda: None, json=lambda: page)
 
-        monkeypatch.setattr(requests, 'get', get)
+        monkeypatch.setattr(supabase_rest.http, 'get', get)
         browser = app.test_client()
         with browser.session_transaction() as session:
             session.update(user_id='u1', access_token='token-1', consent_version=CONSENT_VERSION)

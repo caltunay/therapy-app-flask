@@ -46,12 +46,14 @@
         if (!choice) return;
         // Each choice counts once, so a double tap is not a second try
         choice.disabled = true;
+        choice.classList.add('is-waiting');
 
         sendForReply({{ check_url | tojson }}, {
             method: 'POST',
             body: new URLSearchParams({ key: choice.dataset.key })
         })
         .then(function (reply) {
+            choice.classList.remove('is-waiting');
             // A tap sent just before the last right one was confirmed
             if (choices.hidden) return;
             if (!reply.is_right) {
@@ -74,7 +76,8 @@
         .catch(function () {
             choice.disabled = false;
             showNoConnection();
-        });
+        })
+        .finally(function () { choice.classList.remove('is-waiting'); });
     });
 </script>
 {% endif %}

@@ -24,21 +24,28 @@ function showEnd(text, isRight) {
     document.getElementById('exercise-bottom').classList.toggle('is-right', isRight);
     document.getElementById('buttons').hidden = true;
     document.getElementById('buttons-after').hidden = false;
+    buttonsChangedAt = performance.now();
     const bar = document.querySelector('.exercise-progress .is-current');
     if (bar) bar.classList.replace('is-current', 'is-done');
 }
 
 // A slow double tap must not also press the button that takes the first one's place,
-// on this page or the next. So the bottom buttons rest for a moment after each tap and page load.
-const REST_MS = 700;
-let restUntil = performance.now() + REST_MS;
+// on this page or the next. So the bottom buttons rest after each tap, also one on the page before,
+// and for a moment after new buttons appear, before anyone can have read them.
+const REST_AFTER_TAP_MS = 700;
+const REST_AFTER_CHANGE_MS = 400;
+const LAST_TAP = 'last_bottom_tap';
+let buttonsChangedAt = performance.now();
 document.getElementById('exercise-bottom').addEventListener('click', function (event) {
-    if (performance.now() < restUntil) {
+    const sinceTap = Date.now() - Number(sessionStorage.getItem(LAST_TAP));
+    // Below 0 the clock of the device was changed
+    const isSecondTap = sinceTap >= 0 && sinceTap < REST_AFTER_TAP_MS;
+    if (isSecondTap || performance.now() - buttonsChangedAt < REST_AFTER_CHANGE_MS) {
         event.preventDefault();
         event.stopPropagation();
         return;
     }
-    restUntil = performance.now() + REST_MS;
+    sessionStorage.setItem(LAST_TAP, Date.now());
 }, true);
 
 const optionsButton = document.getElementById('options-button');

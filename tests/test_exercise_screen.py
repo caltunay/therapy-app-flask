@@ -32,7 +32,7 @@ def saved(monkeypatch):
 
 @pytest.fixture
 def client(monkeypatch, saved):
-    entries = iter({'s3_key': f'key{number}', 'tr_word': f'kelime{number}'} for number in range(1000))
+    entries = iter([{'s3_key': f'key{number}', 'tr_word': f'kelime{number}'} for number in range(1000)])
     monkeypatch.setattr(image_memory, 'get_random_entry', lambda: next(entries))
     for module in (word_guessing, data_services):
         monkeypatch.setattr(module, 'get_word', lambda *args, **kwargs: {

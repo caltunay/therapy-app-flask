@@ -11,8 +11,9 @@ import requests
 from flask import abort, jsonify, request, session
 from Levenshtein import distance as levenshtein_distance
 
+from background import start_save
 from daily_session import TURKISH_TIME, finish_item, miss_item
-from supabase_rest import patient_headers, table_url
+from supabase_rest import http, patient_headers, table_url
 from text_utils import normalize, turkish_lower
 
 ANSWER_TABLE = 'user_exercise_engagement'
@@ -162,7 +163,7 @@ def tries_today(exercise):
     """How many tries the patient made since midnight in Turkey. 0 if it cannot be loaded."""
     midnight = datetime.now(TURKISH_TIME).replace(hour=0, minute=0, second=0, microsecond=0)
     try:
-        response = requests.get(
+        response = http.get(
             table_url(ANSWER_TABLE),
             headers=patient_headers(),
             params={
@@ -198,27 +199,31 @@ def _record_try(exercise, item, try_text, score, result, is_done=False):
 
 
 def _save(exercise, item):
-    """Write the answer to Supabase as the logged-in user. A failure never stops the exercise."""
+    """Write the answer to Supabase as the logged-in user, while the rest of the request goes on"""
     # A skip must never replace a try that is already saved
     on_duplicate = 'merge' if item['tries'] else 'ignore'
+    start_save(
+        _send_answer,
+        {**patient_headers(), 'Prefer': f'resolution={on_duplicate}-duplicates,return=minimal'},
+        {
+            'id': item['id'],
+            'user_id': session['user_id'],
+            'exercise_name': exercise,
+            'to_be_guessed': item['expected'],
+            'user_guess': item['try_text'],
+            'result': item['result'],
+            'score': item['score'],
+            'tries': item['tries'],
+            'hints_used': item['hints'],
+            'level': item['level'],
+            'exercise_data': item['data'],
+        })
+
+
+def _send_answer(headers, row):
+    """A failure never stops the exercise"""
     try:
-        response = requests.post(
-            f'{table_url(ANSWER_TABLE)}?on_conflict=id',
-            headers={**patient_headers(), 'Prefer': f'resolution={on_duplicate}-duplicates,return=minimal'},
-            json={
-                'id': item['id'],
-                'user_id': session['user_id'],
-                'exercise_name': exercise,
-                'to_be_guessed': item['expected'],
-                'user_guess': item['try_text'],
-                'result': item['result'],
-                'score': item['score'],
-                'tries': item['tries'],
-                'hints_used': item['hints'],
-                'level': item['level'],
-                'exercise_data': item['data'],
-            },
-            timeout=5)
+        response = http.post(f'{table_url(ANSWER_TABLE)}?on_conflict=id', headers=headers, json=row, timeout=5)
         response.raise_for_status()
     except requests.RequestException as e:
         # Only the error type: the full message can hold personal data

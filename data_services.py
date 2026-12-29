@@ -1,8 +1,10 @@
 import os
+from functools import lru_cache
+
 import requests
 import boto3
 
-from supabase_rest import SUPABASE_KEY, SUPABASE_PROJECT_URL
+from supabase_rest import SUPABASE_KEY, SUPABASE_PROJECT_URL, http
 
 # Get environment variables
 AWS_ACCESS_KEY = os.getenv('AWS_ACCESS_KEY')
@@ -20,7 +22,7 @@ def call_function(function, access_token=None, **params):
         # Only a patient's token goes here. The app's own key is not a token.
         headers["Authorization"] = f"Bearer {access_token}"
     try:
-        response = requests.post(
+        response = http.post(
             f"{SUPABASE_PROJECT_URL}/rest/v1/rpc/{function}",
             headers=headers,
             json=params,
@@ -98,6 +100,7 @@ def get_last_answers(access_token, exercise):
     """Get the patient's last answer to each item of an exercise. None if they cannot be loaded."""
     return call_function('last_answers', access_token, exercise=exercise)
 
+@lru_cache(maxsize=1)
 def s3_client():
     return boto3.client('s3',
                     region_name=AWS_REGION,

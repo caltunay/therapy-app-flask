@@ -18,6 +18,7 @@ import practice_plan
 import reverse_dictionary
 import word_guessing
 import word_pronunciation
+import supabase_rest
 from app import app
 from bosluk import pick_word
 from consent import CONSENT_VERSION
@@ -39,7 +40,7 @@ def client(monkeypatch, day):
     monkeypatch.setattr(answers, '_save', lambda exercise, item: None)
     monkeypatch.setattr(word_pronunciation, 'tries_today', lambda exercise: 0)
     monkeypatch.setattr(word_pronunciation, 'transcribe_audio', lambda audio: 'masa')
-    pictures = iter({'s3_key': f'key{i}', 'tr_word': f'w{i}'} for i in range(1000))
+    pictures = iter([{'s3_key': f'key{i}', 'tr_word': f'w{i}'} for i in range(1000)])
     monkeypatch.setattr(image_memory, 'get_random_entry', lambda: next(pictures))
     for module in (word_guessing, data_services):
         monkeypatch.setattr(module, 'get_word', lambda *args, **kwargs: {
@@ -443,8 +444,8 @@ def test_the_plan_is_read_and_written_as_the_patient(monkeypatch):
         calls.append((url, sent))
         return SimpleNamespace(raise_for_status=lambda: None, json=lambda: [])
 
-    monkeypatch.setattr(requests, 'get', reply)
-    monkeypatch.setattr(requests, 'post', reply)
+    monkeypatch.setattr(supabase_rest.http, 'get', reply)
+    monkeypatch.setattr(supabase_rest.http, 'post', reply)
     with app.test_request_context():
         from flask import session
         session.update(user_id='u1', access_token='token-1')
