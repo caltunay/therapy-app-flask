@@ -19,7 +19,8 @@ function showSolved(reply) {
 const player = new Audio();
 let playingButton = null;
 
-function play(url, button) {
+// isQuiet is for a sound nobody tapped for: no message if the phone blocks it
+function play(url, button, { isQuiet = false } = {}) {
     if (playingButton) playingButton.classList.remove('is-playing');
     playingButton = button;
     button.classList.add('is-playing');
@@ -30,7 +31,7 @@ function play(url, button) {
         // Stopped by a newer sound or by the next step
         if (error.name === 'AbortError') return;
         button.classList.remove('is-playing');
-        showMessage('Ses açılamadı. Bir daha dene.');
+        if (!isQuiet) showMessage('Ses açılamadı. Bir daha dene.');
         player.removeAttribute('src');
     });
 }

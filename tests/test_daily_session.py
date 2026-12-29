@@ -124,7 +124,7 @@ def test_the_default_is_word_finding_listening_and_one_that_changes(client, day)
         client.get('/bugun')
         seen.append(names(home(client)))
     assert [names[0] for names in seen] == ['Kelime Çalışması', 'Ters Sözlük'] * 3
-    assert {names[1] for names in seen} == {'Dinleme Egzersizi'}
+    assert [names[1] for names in seen] == ['Resmi Bul', 'Dinleme Egzersizi'] * 3
     assert [names[2] for names in seen] == [
         'Boşluk Doldurma', 'Telaffuz Çalışması', 'Hafıza Çalışması',
         'Boşluk Doldurma', 'Telaffuz Çalışması', 'Resim Hafızası']
@@ -312,7 +312,7 @@ def test_choosing_the_same_exercise_keeps_the_place(client, plans):
 def test_what_can_be_picked(client):
     html = client.get('/bugun/degistir/2').get_data(as_text=True)
     assert re.findall(r'name="exercise" value="(\w+)"', html) == list(RUNS)
-    assert html.count('Önerilen') == 3 and html.count('Şu anki') == 1
+    assert html.count('Önerilen') == 4 and html.count('Şu anki') == 1
     for exercise in ('breathing', 'x'):
         assert client.post('/bugun/degistir/1', data={'exercise': exercise}).status_code == 400
     assert client.get('/bugun/degistir/4').status_code == 404
@@ -321,7 +321,7 @@ def test_what_can_be_picked(client):
 def test_an_exercise_in_another_step_trades_places(client, plans):
     do_item(client, next_page(client))
     pick(client, 'bosluk')
-    assert [step['exercise'] for step in steps(plans)] == ['bosluk', 'pronunciation_game', 'word_guessing']
+    assert [step['exercise'] for step in steps(plans)] == ['bosluk', 'hear_and_tap', 'word_guessing']
     assert steps(plans)[2]['done'] == 1
     assert plans['u1']['picks'] == ['bosluk', None, None]
     client.post('/bugun/degistir/3', data={'exercise': 'bosluk'})
@@ -394,7 +394,7 @@ def test_closed_telaffuz_does_not_block_the_session(client, plans, monkeypatch):
     monkeypatch.setattr(word_pronunciation, 'tries_today', lambda exercise: 40)
     html = client.get(next_page(client)).get_data(as_text=True)
     assert 'Bugünlük bu kadar' in html and 'href="/bugun">Devam et' in html
-    assert next_page(client) == '/pronunciation-game/?bugun=1&item=1'
+    assert next_page(client) == '/hear-and-tap/?bugun=1&item=1'
     assert plans['u1']['levels'] == {} and plans['u1']['strong_steps'] == {}
 
 

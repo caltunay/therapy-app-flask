@@ -14,10 +14,14 @@ function sendForReply(url, options) {
     });
 }
 
-// Turns the bottom area green and swaps in the buttons for a right answer
 function showRight(text) {
+    showEnd(text, true);
+}
+
+// Swaps in the buttons for a finished item. The bottom area turns green for a right answer.
+function showEnd(text, isRight) {
     showMessage(text);
-    document.getElementById('exercise-bottom').classList.add('is-right');
+    document.getElementById('exercise-bottom').classList.toggle('is-right', isRight);
     document.getElementById('buttons').hidden = true;
     document.getElementById('buttons-after').hidden = false;
     const bar = document.querySelector('.exercise-progress .is-current');

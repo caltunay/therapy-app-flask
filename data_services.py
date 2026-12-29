@@ -84,6 +84,12 @@ def get_clue_word(access_token, wants_missed, current_word):
     return call_random_picker('next_clue_word', access_token,
                               wants_missed=wants_missed, current_word=current_word)
 
+def get_picture_choices(access_token, count, is_same_kind, wants_missed, current_word):
+    """Get the patient's next word to find, and the pictures to choose from. The right one is among them."""
+    return call_random_picker('next_picture_choices', access_token, choice_count=count,
+                              is_same_kind=is_same_kind, wants_missed=wants_missed,
+                              current_word=current_word)
+
 def get_image_url(s3_key):
     """Generate a presigned URL for the S3 object"""
     s3 = boto3.client('s3',
