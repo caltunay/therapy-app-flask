@@ -10,8 +10,8 @@ AWS_SECRET_ACCESS_KEY = os.getenv('AWS_SECRET_ACCESS_KEY')
 AWS_REGION = os.getenv('AWS_REGION')
 AWS_BUCKET = 'therapy-app-s3'
 
-def call_random_picker(function, access_token=None, **params):
-    """Call a Supabase function that picks one row. Returns None if there is none.
+def call_function(function, access_token=None, **params):
+    """Call a Supabase function. Returns its rows, or None if it failed.
 
     With an access token, the function runs as that patient and can read their answers.
     """
@@ -34,7 +34,11 @@ def call_random_picker(function, access_token=None, **params):
         print(f"{function} failed: {response.status_code}")
         return None
 
-    rows = response.json()
+    return response.json()
+
+def call_random_picker(function, access_token=None, **params):
+    """Call a Supabase function that picks one row. Returns None if there is none."""
+    rows = call_function(function, access_token, **params)
     return rows[0] if rows else None
 
 def get_random_entry():
@@ -89,6 +93,10 @@ def get_picture_choices(access_token, count, is_same_kind, wants_missed, current
     return call_random_picker('next_picture_choices', access_token, choice_count=count,
                               is_same_kind=is_same_kind, wants_missed=wants_missed,
                               current_word=current_word)
+
+def get_last_answers(access_token, exercise):
+    """Get the patient's last answer to each item of an exercise. None if they cannot be loaded."""
+    return call_function('last_answers', access_token, exercise=exercise)
 
 def get_image_url(s3_key):
     """Generate a presigned URL for the S3 object"""

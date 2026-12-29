@@ -20,6 +20,10 @@ Before adding or changing words or clues in Ters Sözlük, read `docs/agents/ter
 
 Before adding or changing words or pictures in Resmi Bul, read `docs/agents/tap-pictures.md`.
 
+### Zıt Kelimeler pairs
+
+Before adding or changing pairs in Zıt Kelimeler, read `docs/agents/opposites.md`.
+
 ## Working rules
 
 These override any skill that says otherwise.

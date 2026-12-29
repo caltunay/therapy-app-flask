@@ -1,0 +1,7 @@
+{# The word whose opposite the patient looks for, with a button to hear it again #}
+<div class="word-with-sound">
+    <p class="task-text">{{ word }}</p>
+    <button type="button" id="listen-word" aria-label="Dinle" data-listen="{{ url_for('opposites.listen_word', item=item_id) }}">
+        <i class="bi bi-volume-up-fill" aria-hidden="true"></i>
+    </button>
+</div>

@@ -524,6 +524,12 @@
     overflow-wrap: anywhere;
 }
 
+.exercise .text-choices .is-found {
+    background: var(--right-green-pale);
+    box-shadow: inset 0 0 0 4px var(--right-green);
+    color: var(--right-green);
+}
+
 .exercise .text-choices .is-wrong {
     background: #eef1f5;
     color: #5f6b7a;
@@ -545,6 +551,14 @@
     font-size: 1.6rem;
     line-height: 1.4;
     resize: none;
+}
+
+.can-speak textarea {
+    flex: 1 1 50%;
+}
+
+.can-speak #speak-button {
+    flex: 0 0 auto;
 }
 
 .exercise .is-hint {
@@ -635,6 +649,10 @@
 .is-short .typing textarea {
     order: -1;
     padding: 6px 14px;
+}
+
+.is-short .can-speak #speak-button {
+    order: -1;
 }
 
 .is-short .is-hint {
@@ -760,4 +778,41 @@
 
 .stage-pictures #practice {
     margin-top: 14px;
+}
+
+/* Zıt Kelimeler: the word and its Dinle button */
+.word-with-sound {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+}
+
+.word-with-sound .task-text {
+    min-width: 0;
+    font-size: 2.6rem;
+}
+
+.exercise .word-with-sound button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 68px;
+    height: 68px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--home-blue);
+    color: #fff;
+    font-size: 2rem;
+    line-height: 1;
+}
+
+.is-short .word-with-sound .task-text {
+    font-size: 1.8rem;
+}
+
+.exercise.is-short .word-with-sound button {
+    width: 52px;
+    height: 52px;
+    font-size: 1.5rem;
 }

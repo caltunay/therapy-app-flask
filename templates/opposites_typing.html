@@ -1,0 +1,17 @@
+{% extends "typing_exercise.html" %}
+
+{% block heading %}Bunun zıddı ne?{% endblock %}
+
+{% block task %}
+{% include "_opposite_word.html" %}
+{{ hint_list() }}
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+    // Some phones only allow sound after a tap. There the patient taps Dinle first.
+    const listenWord = document.getElementById('listen-word');
+    play(new URL(listenWord.dataset.listen, location.href).href, listenWord, { isQuiet: true });
+</script>
+{% endblock %}
