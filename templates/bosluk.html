@@ -19,6 +19,13 @@
 {{ super() }}
 <script>
     const choices = document.getElementById('choices');
+    function showWhole(reply) {
+        choices.hidden = true;
+        document.getElementById('sentence').textContent = reply.sentence;
+        showSolved(reply);
+    }
+    if (SO_FAR.reply) showWhole(SO_FAR.reply);
+
     choices.addEventListener('click', function (event) {
         const choice = event.target.closest('button');
         if (!choice) return;
@@ -33,9 +40,7 @@
                     showMessage(reply.message);
                     return;
                 }
-                choices.hidden = true;
-                document.getElementById('sentence').textContent = reply.sentence;
-                showSolved(reply);
+                showWhole(reply);
             })
             .catch(function () {
                 choice.disabled = false;

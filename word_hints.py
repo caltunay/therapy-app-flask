@@ -65,12 +65,24 @@ def next_hint(exercise):
 
 def show_hint(exercise):
     """Reply with the hint the page asked for, count it, and say what comes after it"""
-    item, number, hint = _asked_hint(exercise)
+    item, number, _ = _asked_hint(exercise)
     if is_solved(exercise):
         abort(400)
     count_hints(exercise, number)
+    return jsonify({**_shown(item, number), 'next': _offer(item, number + 1)})
+
+
+def hints_so_far(exercise):
+    """The hints the patient has already seen on the item on screen"""
+    item = current_item(exercise)
+    return [_shown(item, number) for number in range(1, item['hints'] + 1)]
+
+
+def _shown(item, number):
+    """A hint with its text, as the page shows it"""
+    hint = item['hint_list'][number - 1]
     text = hint['text'] + '...' if hint['kind'] in STARTS else hint['text']
-    return jsonify({**_offer(item, number), 'text': text, 'next': _offer(item, number + 1)})
+    return {**_offer(item, number), 'text': text}
 
 
 def read_hint(exercise):

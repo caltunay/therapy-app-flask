@@ -16,6 +16,8 @@ run = ExerciseRun(EXERCISE, 'pronunciation_game', title='Dinleme Egzersizi',
 @pronunciation_game_bp.route('/')
 @login_required
 def index():
+    if run.reopen():
+        return _page()
     if instead := run.instead_of_item():
         return instead
     level = run.choose_level()
@@ -24,7 +26,11 @@ def index():
     if not text:
         return run.unavailable()
     run.open_item(text)
-    return run.render('pronunciation_game.html', is_sentence=level == 'cumle')
+    return _page()
+
+
+def _page():
+    return run.render('pronunciation_game.html', is_sentence=current_item(EXERCISE)['level'] == 'cumle')
 
 
 @pronunciation_game_bp.route('/answer', methods=['POST'])

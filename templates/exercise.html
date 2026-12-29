@@ -7,6 +7,7 @@ middle, and the buttons fixed at the bottom. The home tabs, top bar and footer a
 Optional variables:
   item_number, item_count   the progress bars
   next_url                  the next item
+  address                   where going back or loading the page again finds this same item
   options                   the large buttons behind Ayar, each with label, url and is_current
 Blocks: heading, stage, buttons, and buttons_after (shown once the answer is right).
 stage_class is-fitted makes the picture shrink so the middle fits without scrolling.
@@ -57,6 +58,9 @@ static/exercise.js shows messages and the right answer.
         </div>
     </div>
 </div>
+{% if address %}
+<script>history.replaceState(history.state, '', {{ address | tojson }});</script>
+{% endif %}
 <script src="{{ url_for('static', filename='exercise.js') }}"></script>
 {% endblock %}
 

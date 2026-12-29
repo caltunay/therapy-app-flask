@@ -24,6 +24,7 @@ from opposites import opposites_bp
 import background
 from menu import menu_bp, text_size
 import daily_session
+import past_items
 import static_files
 from answer_history import count_results, missed_answers, week_answers, words_found, words_won_back
 from data_services import get_random_entry, get_image_url
@@ -181,7 +182,7 @@ def logout():
     auth_service.sign_out(session['access_token'])
     session.clear()
     flash('Başarıyla çıkış yaptınız.', 'success')
-    return redirect(url_for('login'))
+    return past_items.forget(redirect(url_for('login')), daily_session.RUNS.values())
 
 @app.route('/forgot-password', methods=['GET', 'POST'])
 def forgot_password():

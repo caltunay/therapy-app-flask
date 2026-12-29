@@ -43,6 +43,8 @@ def simplify(text):
 @phrases_bp.route('/')
 @login_required
 def index():
+    if run.reopen():
+        return _page()
     if instead := run.instead_of_item():
         return instead
     level = run.choose_level()
@@ -50,12 +52,20 @@ def index():
     entry = PHRASES[phrase]
     if level not in CHOICES:
         run.open_item(phrase, hints=phrase_hints(phrase), accepted=entry['accepted'])
-        return run.render('phrases_say.html', situation=entry['situation'],
-                          can_speak=tries_today(EXERCISE) < VOICE_TRIES_A_DAY)
+        return _page()
     choices = [phrase, *entry['wrong'][:CHOICES[level] - 1]]
     random.shuffle(choices)
     run.open_item(phrase, data={'choices': choices})
-    return run.render('phrases_tap.html', situation=entry['situation'], choices=choices)
+    return _page()
+
+
+def _page():
+    item = current_item(EXERCISE)
+    situation = PHRASES[item['expected']]['situation']
+    if item['level'] in CHOICES:
+        return run.render('phrases_tap.html', situation=situation, choices=item['data']['choices'])
+    return run.render('phrases_say.html', situation=situation,
+                      can_speak=tries_today(EXERCISE) < VOICE_TRIES_A_DAY)
 
 
 @phrases_bp.route('/answer', methods=['POST'])

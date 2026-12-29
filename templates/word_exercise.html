@@ -32,6 +32,8 @@ new for each item, so the browser cannot replay an old one.
 {% block scripts %}
 <script>
     const ANSWER_URL = {{ url_for(request.blueprint ~ '.answer') | tojson }};
+    // What the patient already did on this item, if they came back to it. See so_far in exercise_run.py.
+    const SO_FAR = {{ so_far | tojson }};
 </script>
 <script src="{{ url_for('static', filename='word-exercise.js') }}"></script>
 {% endblock %}

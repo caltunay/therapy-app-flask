@@ -14,8 +14,16 @@ bosluk_bp = Blueprint('bosluk_bp', __name__, url_prefix='/bosluk')
 EXERCISE = 'bosluk'
 CHOICES = 5
 PUNCTUATION = '.,;:!?"\'()[]…“”‘’«»-–—'
-run = ExerciseRun(EXERCISE, 'bosluk_bp', title='Boşluk Doldurma',
-                  levels={'kolay': 'Kolay', 'zor': 'Zor'})
+
+
+class GapRun(ExerciseRun):
+    def so_far(self):
+        return {**super().so_far(), 'reply': _right_reply() if is_solved(EXERCISE) else None}
+
+
+run = GapRun(EXERCISE, 'bosluk_bp', title='Boşluk Doldurma',
+             levels={'kolay': 'Kolay', 'zor': 'Zor'},
+             session_keys=['bosluk_right_choice', 'bosluk_page'])
 
 
 def pick_word(sentence, last_word=None):
@@ -50,6 +58,8 @@ def split_word(word, level, is_first_half_hidden):
 @bosluk_bp.route('/')
 @login_required
 def index():
+    if run.reopen():
+        return _page()
     if instead := run.instead_of_item():
         return instead
     level = run.choose_level()
@@ -73,7 +83,12 @@ def index():
 
     run.open_item(turkish_lower(word), data={'sentence': sentence})
     session['bosluk_right_choice'] = turkish_lower(hidden)
-    return run.render('bosluk.html', before=before + word_start, after=word_end + after, choices=choices)
+    session['bosluk_page'] = {'before': before + word_start, 'after': word_end + after, 'choices': choices}
+    return _page()
+
+
+def _page():
+    return run.render('bosluk.html', **session['bosluk_page'])
 
 
 @bosluk_bp.route('/answer', methods=['POST'])
@@ -88,8 +103,13 @@ def answer():
     record_choice(EXERCISE, choice, is_right)
     if not is_right:
         return jsonify({'is_right': False, 'message': MESSAGES[WRONG]})
-    return jsonify({'is_right': True, 'message': f"{MESSAGES[RIGHT]} {item['expected']}",
-                    'sentence': item['data']['sentence']})
+    return jsonify(_right_reply())
+
+
+def _right_reply():
+    item = current_item(EXERCISE)
+    return {'is_right': True, 'message': f"{MESSAGES[RIGHT]} {item['expected']}",
+            'sentence': item['data']['sentence']}
 
 
 @bosluk_bp.route('/listen')

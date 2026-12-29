@@ -74,13 +74,26 @@ tap_run = FamilyRun(TAP, 'family_tap', title='Yakınımı Bul', min_photos=3, ha
 @family_naming_bp.route('/')
 @login_required
 def index():
+    if naming_run.reopen() and (page := _naming_page()):
+        return page
     if instead := naming_run.instead_of_item():
         return instead
     photo = naming_run.next_photo()
     # "Diğer" says nothing about who it is
     relation = photo['relation'] if photo['relation'] != OTHER else None
     naming_run.open_item(photo['name'], hints=hints_for(photo['name'], relation=relation))
-    return naming_run.render('family_naming.html', image_url=photo_url(photo), can_speak=True)
+    return _naming_page()
+
+
+def _naming_page():
+    image_urls = _photo_urls([current_item(NAMING)['expected']])
+    return image_urls and naming_run.render('family_naming.html', image_url=image_urls[0], can_speak=True)
+
+
+def _photo_urls(names):
+    """None if one of the photos was deleted or renamed since the item was opened"""
+    photos = {photo['name']: photo for photo in load_photos() or []}
+    return [photo_url(photos[name]) for name in names] if photos.keys() >= set(names) else None
 
 
 @family_naming_bp.route('/answer', methods=['POST'])
@@ -115,6 +128,8 @@ def listen():
 @family_tap_bp.route('/', endpoint='index')
 @login_required
 def tap_index():
+    if tap_run.reopen() and (page := _tap_page()):
+        return page
     if instead := tap_run.instead_of_item():
         return instead
     count = CHOICES[tap_run.choose_level()]
@@ -123,7 +138,12 @@ def tap_index():
     choices = [photo, *random.sample(others, min(count - 1, len(others)))]
     random.shuffle(choices)
     tap_run.open_item(photo['name'], data={'choices': [choice['name'] for choice in choices]})
-    return tap_run.render('family_tap.html', image_urls=[photo_url(choice) for choice in choices])
+    return _tap_page()
+
+
+def _tap_page():
+    image_urls = _photo_urls(current_item(TAP)['data']['choices'])
+    return image_urls and tap_run.render('family_tap.html', image_urls=image_urls)
 
 
 @family_tap_bp.route('/answer', methods=['POST'], endpoint='answer')

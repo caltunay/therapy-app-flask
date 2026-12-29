@@ -23,6 +23,8 @@ run = ExerciseRun(EXERCISE, 'opposites', title='Zıt Kelimeler',
 @opposites_bp.route('/')
 @login_required
 def index():
+    if run.reopen():
+        return _page()
     if instead := run.instead_of_item():
         return instead
     level = run.choose_level()
@@ -30,12 +32,19 @@ def index():
     if level == 'zor':
         run.open_item(pair.opposite, data={'word': pair.word}, hints=hints_for(pair.opposite),
                       accepted=pair.accepted)
-        return run.render('opposites_typing.html', word=pair.word, can_speak=True)
+        return _page()
     wrong_choices = [pair.unrelated] if level == 'kolay' else pair.related
     choices = [pair.opposite, *wrong_choices]
     random.shuffle(choices)
     run.open_item(pair.opposite, data={'word': pair.word, 'choices': choices})
-    return run.render('opposites_tap.html', word=pair.word, choices=choices)
+    return _page()
+
+
+def _page():
+    data = current_item(EXERCISE)['data']
+    if 'choices' in data:
+        return run.render('opposites_tap.html', **data)
+    return run.render('opposites_typing.html', word=data['word'], can_speak=True)
 
 
 @opposites_bp.route('/answer', methods=['POST'])

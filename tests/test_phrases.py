@@ -195,5 +195,6 @@ def test_the_login_cookie_stays_small(client, monkeypatch):
         for level in ('orta', 'zor'):
             monkeypatch.setattr(phrases, 'pick_next', lambda *args, **kwargs: phrase)
             response = client.get(f'{PAGE}?level={level}')
-            sizes.append(len(response.headers['Set-Cookie']))
+            sizes += [len(cookie) for cookie in response.headers.getlist('Set-Cookie')
+                      if cookie.startswith('session=')]
     assert max(sizes) < 1200
