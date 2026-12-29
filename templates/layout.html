@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr"{% if text_size == 'large' %} class="large-text"{% endif %}>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
@@ -93,13 +93,18 @@
     {% endblock %}
 </head>
 <body class="{% block body_class %}bg-light d-flex flex-column min-vh-100{% if session.get('user_id') %} has-tabs{% endif %}{% endblock %}">
+    {# Pages opened from the menu. The other blueprints are exercises. #}
+    {% set menu_blueprints = ['menu', 'family_photos', 'account_deletion'] %}
     {% block page %}
     <header class="topbar">
         <a class="topbar-brand" href="{{ url_for('index') }}">
             <i class="bi bi-heart-pulse me-1" aria-hidden="true"></i>Afazi Terapi
         </a>
         {% if session.get('user_id') %}
-        <a class="topbar-link" href="{{ url_for('logout') }}">Çıkış</a>
+        <a class="topbar-link topbar-menu" href="{{ url_for('menu.index') }}"
+           {% if request.endpoint == 'menu.index' %}aria-current="page"{% elif request.blueprint in menu_blueprints %}aria-current="true"{% endif %}>
+            <i class="bi bi-list" aria-hidden="true"></i>Menü
+        </a>
         {% else %}
         <a class="topbar-link" href="{{ url_for('login') }}">Giriş</a>
         <a class="topbar-link" href="{{ url_for('signup') }}">Kayıt</a>
@@ -140,7 +145,7 @@
     </footer>
 
     {% if session.get('user_id') %}
-    <!-- Home tabs. Blueprint pages are exercises and light up Egzersizler, except account deletion. -->
+    <!-- Home tabs. Exercises light up Egzersizler. -->
     <nav class="tabs" aria-label="Ana menü">
         {% for endpoint, emoji, name in [
             ('index', '▶️', 'Bugün'),
@@ -151,7 +156,7 @@
            {% if request.endpoint == endpoint %}aria-current="page"
            {% elif endpoint == 'index' and request.endpoint == 'swap_step' %}aria-current="true"
            {% elif endpoint == 'progress' and request.endpoint == 'family' %}aria-current="true"
-           {% elif endpoint == 'exercises' and request.blueprint and request.blueprint != 'account_deletion' %}aria-current="true"{% endif %}>
+           {% elif endpoint == 'exercises' and request.blueprint and request.blueprint not in menu_blueprints %}aria-current="true"{% endif %}>
             <span aria-hidden="true">{{ emoji }}</span>{{ name }}
         </a>
         {% endfor %}

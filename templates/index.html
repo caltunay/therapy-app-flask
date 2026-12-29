@@ -10,6 +10,7 @@
     <a class="home-go" href="{{ url_for('exercises') }}">Egzersiz seç</a>
     {% else %}
     {% set left = steps | rejectattr('is_finished') | list %}
+    {% if session.name %}<p class="home-lead home-name">Merhaba, {{ session.name }}</p>{% endif %}
     <h1>{{ left | length ~ ' egzersiz kaldı' if left else 'Bugün bitti. Tebrikler!' }}</h1>
     {% if easy_place is not none %}
     {% set easy = steps[easy_place] %}

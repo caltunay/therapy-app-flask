@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="home">
-    <a class="home-back" href="{{ url_for('exercises') }}">← Egzersizler</a>
+    <a class="home-back" href="{{ url_for('menu.index') }}">← Menü</a>
     <h1>Ailem</h1>
     {% if load_failed %}
     <p class="home-lead">Fotoğraflar şu an gösterilemiyor. Biraz sonra bir daha deneyin.</p>
@@ -23,7 +23,7 @@
     {% if photos | length >= max_photos %}
     <p class="home-lead">{{ max_photos }} fotoğraf var. Yeni eklemek için önce birini silin.</p>
     {% else %}
-    <form class="family-form" id="family-form" method="post" enctype="multipart/form-data">
+    <form class="home-form" id="family-form" method="post" enctype="multipart/form-data">
         <h2>Yeni fotoğraf</h2>
         <p class="home-lead">Sadece kişi ve evcil hayvan fotoğrafı ekleyin.</p>
         {% if error %}<p class="home-error" role="alert">{{ error }}</p>{% endif %}

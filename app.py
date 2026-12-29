@@ -22,6 +22,7 @@ from family_exercises import family_naming_bp, family_tap_bp
 from reverse_dictionary import reverse_dictionary_bp
 from opposites import opposites_bp
 import background
+from menu import menu_bp, text_size
 import daily_session
 import static_files
 from answer_history import count_results, missed_answers, week_answers, words_found, words_won_back
@@ -55,6 +56,7 @@ app.register_blueprint(family_naming_bp)
 app.register_blueprint(family_tap_bp)
 app.register_blueprint(reverse_dictionary_bp)
 app.register_blueprint(opposites_bp)
+app.register_blueprint(menu_bp)
 
 app.after_request(background.wait_for_saves)
 app.url_defaults(static_files.add_version)
@@ -68,6 +70,7 @@ def inject_config():
         'POSTHOG_PROJECT_KEY': os.getenv('POSTHOG_PROJECT_KEY'),
         'posthog_account_id': session.get('user_id') if has_consent else None,
         'is_in_session': 'bugun' in request.args,
+        'text_size': text_size(),
     }
 
 CONSENT_MISSING_ERROR = 'Devam etmek için kutuyu işaretleyin.'
@@ -100,7 +103,9 @@ def login():
             session['access_token'] = user_data.session.access_token
             session['refresh_token'] = user_data.session.refresh_token
             session['user_email'] = user_data.user.email
-            session['consent_version'] = (user_data.user.user_metadata or {}).get('consent_version')
+            metadata = user_data.user.user_metadata or {}
+            session['consent_version'] = metadata.get('consent_version')
+            session['name'] = metadata.get('name')
             
             # Redirect to original page or home
             next_page = request.args.get('next', '')
@@ -159,7 +164,7 @@ def consent():
         if not request.form.get('consent'):
             return render_template('consent.html', error=CONSENT_MISSING_ERROR)
         
-        result = auth_service.save_consent(session['access_token'], new_consent())
+        result = auth_service.save_metadata(session['access_token'], new_consent())
         if not result['success']:
             return render_template('consent.html',
                                 error='Kaydedemedik. Lütfen çıkış yapıp tekrar giriş yapın.')
