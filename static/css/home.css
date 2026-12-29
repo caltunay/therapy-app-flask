@@ -121,10 +121,7 @@
 
 .steps li {
     display: flex;
-    align-items: center;
-    gap: 12px;
     min-height: 84px;
-    padding: 8px 8px 8px 14px;
     border: 2px solid var(--home-line);
     border-radius: 18px;
     background: #fff;
@@ -137,6 +134,29 @@
 
 .steps .is-done {
     background: var(--home-grey);
+}
+
+/* Two buttons side by side, each as tall as the row, with a line between them */
+.step-open {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+    padding: 8px 8px 8px 14px;
+    border-radius: 16px 0 0 16px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.step-swap {
+    border-left: 2px solid var(--home-line);
+    border-radius: 0 16px 16px 0;
+}
+
+.step-open[href]:active,
+.step-swap:active {
+    background: #cfe1ff;
 }
 
 .step-emoji {
@@ -162,7 +182,7 @@
     color: #08734f;
 }
 
-.steps a,
+.step-swap,
 .home-back {
     display: flex;
     align-items: center;
