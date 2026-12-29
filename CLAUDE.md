@@ -20,6 +20,10 @@ Before adding or changing words or clues in Ters Sözlük, read `docs/agents/ter
 
 Before adding or changing words or pictures in Resmi Bul, read `docs/agents/tap-pictures.md`.
 
+### Günlük Sözler phrases
+
+Before adding or changing phrases in Günlük Sözler, read `docs/agents/phrases.md`.
+
 ## Working rules
 
 These override any skill that says otherwise.

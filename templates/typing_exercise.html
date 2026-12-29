@@ -94,11 +94,14 @@ gets recordings, and passes them to reply_to_voice in word_pronunciation.py.
     {% if can_speak %}
 
     const speakButton = document.getElementById('speak-button');
+    // The sounds in the middle part would be recorded too
+    const middle = document.querySelector('.exercise-main');
     setUpRecording(speakButton, {
         onStart: function () {
             showMessage('Seni dinliyorum...');
             // Only Bitti works while the patient speaks
             for (const part of typing.children) part.inert = part !== speakButton;
+            middle.inert = true;
         },
         onDone: function (sound) {
             showMessage('Bir saniye...');
@@ -115,6 +118,7 @@ gets recordings, and passes them to reply_to_voice in word_pronunciation.py.
                 .catch(showNoConnection)
                 .finally(function () {
                     for (const part of typing.children) part.inert = false;
+                    middle.inert = false;
                 });
         }
     });

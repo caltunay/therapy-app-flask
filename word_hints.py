@@ -8,7 +8,10 @@ from flask import abort, jsonify, request
 from answers import count_hints, current_item, is_solved
 from read_aloud import read_aloud
 
-NAMES = {'meaning': 'Anlamı', 'syllable': 'İlk hecesi', 'word': 'Kelime'}
+NAMES = {'meaning': 'Anlamı', 'syllable': 'İlk hecesi', 'word': 'Kelime',
+         'first_word': 'İlk kelime', 'phrase': 'Tamamı'}
+# These show only the start, so dots follow
+STARTS = {'syllable', 'first_word'}
 
 VOWELS = set('aeıioöuüâîûAEIİOÖUÜÂÎÛ')
 # After another consonant these pairs stay together: kon-trol, not kont-rol
@@ -43,6 +46,14 @@ def hints_for(word, meaning=None, syllable=None):
     return hints + [{'kind': 'word', 'text': word}]
 
 
+def phrase_hints(phrase):
+    """The hints for something to say: the first word, then all of it. One word starts at its first syllable."""
+    words = phrase.rstrip('.?!').split()
+    if len(words) == 1:
+        return hints_for(words[0])
+    return [{'kind': 'first_word', 'text': words[0].rstrip(',')}, {'kind': 'phrase', 'text': phrase}]
+
+
 def next_hint(exercise):
     """What the hint button offers now: number, kind and name. None if there is nothing left."""
     item = current_item(exercise)
@@ -55,7 +66,7 @@ def show_hint(exercise):
     if is_solved(exercise):
         abort(400)
     count_hints(exercise, number)
-    text = hint['text'] + '...' if hint['kind'] == 'syllable' else hint['text']
+    text = hint['text'] + '...' if hint['kind'] in STARTS else hint['text']
     return jsonify({**_offer(item, number), 'text': text, 'next': _offer(item, number + 1)})
 
 
