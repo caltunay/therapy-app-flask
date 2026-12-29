@@ -2,10 +2,9 @@ import os
 import requests
 import boto3
 
-# Get environment variables
-SUPABASE_ANON_PUBLIC_KEY = os.getenv('SUPABASE_ANON_PUBLIC_KEY')
-SUPABASE_PROJECT_URL = os.getenv('SUPABASE_PROJECT_URL')
+from supabase_rest import SUPABASE_KEY, SUPABASE_PROJECT_URL
 
+# Get environment variables
 AWS_ACCESS_KEY = os.getenv('AWS_ACCESS_KEY')
 AWS_SECRET_ACCESS_KEY = os.getenv('AWS_SECRET_ACCESS_KEY')
 AWS_REGION = os.getenv('AWS_REGION')
@@ -16,10 +15,10 @@ def call_random_picker(function, access_token=None, **params):
 
     With an access token, the function runs as that patient and can read their answers.
     """
-    headers = {
-        "apikey": SUPABASE_ANON_PUBLIC_KEY,
-        "Authorization": f"Bearer {access_token or SUPABASE_ANON_PUBLIC_KEY}"
-    }
+    headers = {"apikey": SUPABASE_KEY}
+    if access_token:
+        # Only a patient's token goes here. The app's own key is not a token.
+        headers["Authorization"] = f"Bearer {access_token}"
     try:
         response = requests.post(
             f"{SUPABASE_PROJECT_URL}/rest/v1/rpc/{function}",

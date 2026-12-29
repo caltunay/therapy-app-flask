@@ -39,10 +39,10 @@ streamlit==1.44.1
 tenacity==9.1.2
 toml==0.10.2
 tornado==6.4.2
-typing_extensions==4.13.2
+typing_extensions==4.16.0
 tzdata==2025.2
 urllib3==2.4.0
 Werkzeug==3.1.3
-supabase==2.15.2
+supabase==2.34.3
 google-cloud-speech==2.21.0
 python-Levenshtein==0.25.1
