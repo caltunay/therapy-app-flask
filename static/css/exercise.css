@@ -727,3 +727,37 @@
         height: 210px;
     }
 }
+
+/* Resmi Bul: a low Dinle button leaves the room to the pictures */
+.exercise.exercise .stage-pictures .listen {
+    grid-auto-flow: column;
+    justify-content: center;
+    gap: 10px;
+    width: 200px;
+    height: 68px;
+    margin-bottom: 14px;
+    border-radius: 34px;
+}
+
+.exercise .stage-pictures .listen[hidden] {
+    display: none;
+}
+
+.stage-pictures .listen i {
+    font-size: 2rem;
+}
+
+.stage-pictures .cells {
+    --around: 460px;
+    --largest: 300px;
+    max-width: calc(var(--columns) * clamp(100px, (100dvh - var(--around)) / var(--rows) * 4 / 3, var(--largest)));
+}
+
+/* Most photos are wider than they are tall */
+.stage-pictures .cell {
+    aspect-ratio: 4 / 3;
+}
+
+.stage-pictures #practice {
+    margin-top: 14px;
+}

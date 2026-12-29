@@ -111,10 +111,11 @@ def reply_to_text(exercise, try_text, **extra):
     return jsonify(reply)
 
 
-def record_choice(exercise, try_text, is_right):
-    """Save a tap where one choice is right"""
+def record_choice(exercise, try_text, is_right, is_done=False):
+    """Save a tap where one choice is right. is_done ends the item even if the tap is wrong."""
     item = current_item(exercise)
-    _record_try(exercise, item, try_text, 100 if is_right else 0, RIGHT if is_right else WRONG)
+    _record_try(exercise, item, try_text, 100 if is_right else 0, RIGHT if is_right else WRONG,
+                is_done=is_done)
     if not is_right:
         miss_item(exercise, item)
 

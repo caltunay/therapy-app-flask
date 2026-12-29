@@ -15,6 +15,7 @@ from image_memory import image_memory_bp
 from word_pronunciation import word_pronunciation_bp
 from pronunciation_game import pronunciation_game_bp
 from word_guessing import word_guessing_bp
+from hear_and_tap import hear_and_tap_bp
 from reverse_dictionary import reverse_dictionary_bp
 import daily_session
 from answer_history import count_results, missed_answers, week_answers, words_found, words_won_back
@@ -41,6 +42,7 @@ app.register_blueprint(image_memory_bp)
 app.register_blueprint(word_pronunciation_bp)
 app.register_blueprint(pronunciation_game_bp)
 app.register_blueprint(word_guessing_bp)
+app.register_blueprint(hear_and_tap_bp)
 app.register_blueprint(reverse_dictionary_bp)
 
 # Context processor to make environment variables available to all templates
@@ -225,6 +227,7 @@ def breathing_redirect():
 # (page, emoji, name) for each tile on the Egzersizler tab
 EXERCISES = [
     ('word_guessing.index', '📖', 'Kelime Çalışması'),
+    ('hear_and_tap.index', '👆', 'Resmi Bul'),
     ('pronunciation_game.index', '👂', 'Dinleme Egzersizi'),
     ('bosluk_bp.index', '📝', 'Boşluk Doldurma'),
     ('word_pronunciation.index', '🎤', 'Telaffuz Çalışması'),

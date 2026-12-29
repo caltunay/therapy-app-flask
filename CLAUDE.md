@@ -16,6 +16,10 @@ Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents
 
 Before adding or changing words or clues in Ters Sözlük, read `docs/agents/ters-sozluk-words.md`.
 
+### Resmi Bul pictures
+
+Before adding or changing words or pictures in Resmi Bul, read `docs/agents/tap-pictures.md`.
+
 ## Working rules
 
 These override any skill that says otherwise.

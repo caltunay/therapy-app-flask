@@ -15,7 +15,7 @@ TURKISH_TIME = timezone(timedelta(hours=3))
 # The app's own choice for each step. It takes the next one in the row each session.
 DEFAULTS = [
     ['word_guessing', 'reverse_dictionary'],
-    ['pronunciation_game'],
+    ['hear_and_tap', 'pronunciation_game'],
     ['bosluk', 'word_pronunciation', 'memory', 'bosluk', 'word_pronunciation', 'image_memory'],
 ]
 RECOMMENDED = DEFAULTS[0] + DEFAULTS[1]
