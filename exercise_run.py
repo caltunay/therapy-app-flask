@@ -15,15 +15,18 @@ class ExerciseRun:
 
     In the daily session the address also has bugun=1, and the run is one step of the session.
     levels maps each level to its label behind Ayar, easiest first. Everyone starts at the first.
+    has_word_items says the items are single words, which İlerlemem lists. The level 'cumle' is left out there.
     """
 
-    def __init__(self, exercise, blueprint, title, levels=None, item_count=ITEMS, number_name='item'):
+    def __init__(self, exercise, blueprint, title, levels=None, item_count=ITEMS, number_name='item',
+                 has_word_items=False):
         self.exercise = exercise
         self.blueprint = blueprint
         self.title = title
         self.levels = levels or {}
         self.item_count = item_count
         self.number_name = number_name
+        self.has_word_items = has_word_items
         self.level_key = f'level_{exercise}'
         self.number_key = f'number_{exercise}'
         daily_session.RUNS[exercise] = self
@@ -81,7 +84,12 @@ class ExerciseRun:
         self.open_item('')
         return render_template('exercise_done.html', title=self.title, again_url=self.url('index'),
                                item_number=self.item_count + 1, item_count=self.item_count,
-                               next_title=self._next_title())
+                               next_title=self._next_title(), new_level=self._new_level())
+
+    def _new_level(self):
+        """The label of the level this step of the daily session just moved up to, or None"""
+        step = daily_session.find_step(self.exercise) if self.is_in_session() else None
+        return self.levels.get(step.get('new_level')) if step else None
 
     def _next_title(self):
         """The name of the next exercise in the daily session, or None"""

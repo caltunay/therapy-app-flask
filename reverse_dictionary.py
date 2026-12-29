@@ -12,7 +12,7 @@ reverse_dictionary_bp = Blueprint('reverse_dictionary', __name__, url_prefix='/r
 EXERCISE = 'reverse_dictionary'
 # kolay shows the clue, zor reads it aloud
 run = ExerciseRun(EXERCISE, 'reverse_dictionary', title='Ters Sözlük',
-                  levels={'kolay': 'Yazılı', 'zor': 'Sesli'})
+                  levels={'kolay': 'Yazılı', 'zor': 'Sesli'}, has_word_items=True)
 
 
 @reverse_dictionary_bp.route('/')

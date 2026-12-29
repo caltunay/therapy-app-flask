@@ -24,6 +24,7 @@ def client():
 
 def show_minutes(client, monkeypatch, records):
     monkeypatch.setattr(app_module, 'get_user_session_analytics', lambda account_id: records)
+    monkeypatch.setattr(app_module, 'week_answers', lambda: [])
     return client.get('/ilerlemem').get_data(as_text=True)
 
 

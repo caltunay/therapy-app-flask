@@ -17,6 +17,7 @@ from pronunciation_game import pronunciation_game_bp
 from word_guessing import word_guessing_bp
 from reverse_dictionary import reverse_dictionary_bp
 import daily_session
+from answer_history import count_results, missed_answers, week_answers, words_found, words_won_back
 from data_services import get_random_entry, get_image_url
 from auth_service import auth_service, login_required
 from consent import CONSENT_VERSION, new_consent
@@ -306,7 +307,31 @@ def progress():
     analytics_data = get_user_session_analytics(session['user_id'])
     # None means the minutes could not be loaded, which is not the same as 0 minutes
     days = None if analytics_data is None else last_seven_days(analytics_data)
-    return render_template('progress.html', days=days)
+    week = week_answers()
+    missed = missed_answers() if week else []
+    return render_template('progress.html', days=days, words_failed=week is None or missed is None,
+                           found=words_found(week or []),
+                           won_back=words_won_back(week or [], missed or []))
+
+@app.route('/ilerlemem/aile')
+@login_required
+def family():
+    """Aile için: the level and the answers of each exercise in the last 7 days"""
+    week = week_answers()
+    if week is None:
+        return render_template('family.html', exercises=None)
+    plan = load_plan()
+    counts = count_results(week)
+    exercises = [{'counts': counts[exercise], 'level': level_label(run, plan), **exercise_tile(exercise)}
+                 for exercise, run in daily_session.RUNS.items()]
+    return render_template('family.html', exercises=exercises)
+
+def level_label(run, plan):
+    """The patient's level in an exercise. None if it has no levels or the plan cannot be loaded."""
+    if plan is None or not run.levels:
+        return None
+    # Without a saved level, the patient is at the first one
+    return run.levels.get(plan['levels'].get(run.exercise), next(iter(run.levels.values())))
 
 if __name__ == "__main__":
     app.run(debug=True, port=5001)

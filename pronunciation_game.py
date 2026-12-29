@@ -10,7 +10,7 @@ pronunciation_game_bp = Blueprint('pronunciation_game', __name__, url_prefix='/p
 
 EXERCISE = 'pronunciation_game'
 run = ExerciseRun(EXERCISE, 'pronunciation_game', title='Dinleme Egzersizi',
-                  levels={'kelime': 'Kelime', 'cumle': 'Cümle'})
+                  levels={'kelime': 'Kelime', 'cumle': 'Cümle'}, has_word_items=True)
 
 
 @pronunciation_game_bp.route('/')

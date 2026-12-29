@@ -10,7 +10,7 @@ from word_hints import hints_for, read_hint, show_hint
 word_guessing_bp = Blueprint('word_guessing', __name__, url_prefix='/word-guessing')
 
 EXERCISE = 'word_guessing'
-run = ExerciseRun(EXERCISE, 'word_guessing', title='Kelime Çalışması')
+run = ExerciseRun(EXERCISE, 'word_guessing', title='Kelime Çalışması', has_word_items=True)
 
 
 @word_guessing_bp.route('/')

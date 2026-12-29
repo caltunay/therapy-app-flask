@@ -1,4 +1,5 @@
-{# next_title is the next exercise in the daily session. Without it, the session is finished too. #}
+{# next_title is the next exercise in the daily session. Without it, the session is finished too.
+   new_level is the level the patient just moved up to, if any. #}
 {% extends "exercise.html" %}
 
 {% block title %}{{ title }}{% endblock %}
@@ -6,6 +7,9 @@
 
 {% block stage %}
 <p class="exercise-name">{{ title }}</p>
+{% if new_level %}
+<p class="level-up"><span aria-hidden="true">🎉</span><b>Seviyen yükseldi!</b>Yeni seviye: {{ new_level }}</p>
+{% endif %}
 {% if next_title %}<p class="exercise-name">Sırada: <b>{{ next_title }}</b></p>{% endif %}
 {% endblock %}
 
