@@ -1,0 +1,46 @@
+{% extends "word_exercise.html" %}
+
+{% block heading %}Ne dersin?{% endblock %}
+
+{% block task %}
+{% include "_situation.html" %}
+<div class="phrase-choices is-choices" id="choices">
+    {% for choice in choices %}
+    <div>
+        <button type="button" data-place="{{ loop.index0 }}">{{ choice }}</button>
+        <button type="button" aria-label="Dinle: {{ choice }}"
+                data-listen="{{ url_for('phrases.listen_choice', place=loop.index0, item=item_id) }}">
+            <i class="bi bi-volume-up-fill" aria-hidden="true"></i>
+        </button>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block buttons %}
+<a class="exercise-button" href="{{ next_url }}">Geç</a>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script src="{{ url_for('static', filename='tap-choices.js') }}"></script>
+<script>
+    const situationButton = document.getElementById('situation-button');
+    // Some phones only allow sound after a tap
+    play(new URL(situationButton.dataset.listen, location.href).href, situationButton, { isQuiet: true });
+
+    setUpChoices({
+        // Loading during the tap lets iPhones play the phrase later, when the reply is here
+        onTap: function () {
+            player.pause();
+            player.load();
+        },
+        onOver: function () {
+            // Leaves only the right phrase, so it and the buttons under it fit on a phone
+            for (const wrong of document.querySelectorAll('#choices .is-wrong')) wrong.parentElement.hidden = true;
+            const listenButton = document.querySelector('#practice [data-listen]');
+            play(new URL(listenButton.dataset.listen, location.href).href, listenButton, { isQuiet: true });
+        }
+    });
+</script>
+{% endblock %}

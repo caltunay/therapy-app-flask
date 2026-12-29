@@ -16,6 +16,7 @@ from word_pronunciation import word_pronunciation_bp
 from pronunciation_game import pronunciation_game_bp
 from word_guessing import word_guessing_bp
 from hear_and_tap import hear_and_tap_bp
+from phrases import phrases_bp
 from family_photos import family_photos_bp
 from family_exercises import family_naming_bp, family_tap_bp
 from reverse_dictionary import reverse_dictionary_bp
@@ -46,6 +47,7 @@ app.register_blueprint(word_pronunciation_bp)
 app.register_blueprint(pronunciation_game_bp)
 app.register_blueprint(word_guessing_bp)
 app.register_blueprint(hear_and_tap_bp)
+app.register_blueprint(phrases_bp)
 app.register_blueprint(family_photos_bp)
 app.register_blueprint(family_naming_bp)
 app.register_blueprint(family_tap_bp)
@@ -236,6 +238,7 @@ EXERCISES = [
     ('word_guessing.index', '📖', 'Kelime Çalışması'),
     ('hear_and_tap.index', '👆', 'Resmi Bul'),
     ('pronunciation_game.index', '👂', 'Dinleme Egzersizi'),
+    ('phrases.index', '💬', 'Günlük Sözler'),
     ('bosluk_bp.index', '📝', 'Boşluk Doldurma'),
     ('word_pronunciation.index', '🎤', 'Telaffuz Çalışması'),
     ('memory_bp.index', '🧠', 'Hafıza Çalışması'),

@@ -126,15 +126,15 @@ def do_round(client, page, wrong_first=False):
 
 def test_the_default_is_word_finding_listening_and_one_that_changes(client, day):
     seen = []
-    for number in range(7):
+    for number in range(9):
         day['now'] = f'2026-12-{10 + number}'
         client.get('/bugun')
         seen.append(names(home(client)))
-    assert [names[0] for names in seen] == ['Kelime Çalışması', 'Ters Sözlük'] * 3 + ['Kelime Çalışması']
-    assert [names[1] for names in seen] == ['Resmi Bul', 'Dinleme Egzersizi'] * 3 + ['Resmi Bul']
+    assert [names[0] for names in seen] == ['Kelime Çalışması', 'Ters Sözlük'] * 4 + ['Kelime Çalışması']
+    assert [names[1] for names in seen] == ['Resmi Bul', 'Dinleme Egzersizi'] * 4 + ['Resmi Bul']
     assert [names[2] for names in seen] == [
-        'Boşluk Doldurma', 'Telaffuz Çalışması', 'Hafıza Çalışması',
-        'Boşluk Doldurma', 'Telaffuz Çalışması', 'Resim Hafızası',
+        'Boşluk Doldurma', 'Telaffuz Çalışması', 'Günlük Sözler', 'Hafıza Çalışması',
+        'Boşluk Doldurma', 'Telaffuz Çalışması', 'Günlük Sözler', 'Resim Hafızası',
         'Zıt Kelimeler']
 
 

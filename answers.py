@@ -95,13 +95,17 @@ def sent_text():
     return text.strip() if isinstance(text, str) else ''
 
 
-def reply_to_text(exercise, try_text, **extra):
-    """Score and save a typed or spoken try, and tell the page. Only a right reply holds the word."""
+def reply_to_text(exercise, try_text, simplify=str, **extra):
+    """Score and save a typed or spoken try, and tell the page. Only a right reply holds the word.
+
+    simplify changes both texts before they are compared, to ignore differences that do not matter.
+    """
     item = current_item(exercise)
     if not item or not try_text:
         abort(400)
     # The best match counts. A full match always has the highest score.
-    score, result = max(score_text(word, try_text) for word in [item['expected'], *item.get('accepted', [])])
+    score, result = max(score_text(simplify(word), simplify(try_text))
+                        for word in [item['expected'], *item.get('accepted', [])])
     # Saying the word on screen again is not close, even if its opposite looks like it: binmek, inmek
     if result == CLOSE and normalize(try_text) == normalize((item['data'] or {}).get('word', '')):
         score, result = 0, WRONG

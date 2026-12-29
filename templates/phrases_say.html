@@ -1,0 +1,17 @@
+{% extends "typing_exercise.html" %}
+
+{% block heading %}Ne dersin?{% endblock %}
+
+{% block task %}
+{% include "_situation.html" %}
+{{ hint_list() }}
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script>
+    const situationButton = document.getElementById('situation-button');
+    // Some phones only allow sound after a tap
+    play(new URL(situationButton.dataset.listen, location.href).href, situationButton, { isQuiet: true });
+</script>
+{% endblock %}

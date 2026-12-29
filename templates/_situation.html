@@ -1,0 +1,8 @@
+{# The situation in Günlük Sözler. It is read aloud when the page opens, and again on a tap. #}
+<div class="situation">
+    <p class="task-text">{{ situation }}</p>
+    <button type="button" id="situation-button" aria-label="Tekrar dinle"
+            data-listen="{{ url_for('phrases.listen_situation', item=item_id) }}">
+        <i class="bi bi-volume-up-fill" aria-hidden="true"></i>
+    </button>
+</div>

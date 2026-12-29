@@ -108,11 +108,11 @@ def index():
 def answer():
     return reply_to_voice(EXERCISE)
 
-def reply_to_voice(exercise):
+def reply_to_voice(exercise, simplify=str):
     """Check and save one recording. Only its text is saved, never the audio.
 
     Other exercises use this too, when the patient can say or type the answer. Every try of that
-    exercise today counts toward its limit, also the typed ones.
+    exercise today counts toward its limit, also the typed ones. simplify is for reply_to_text.
     """
     if 'audio' not in request.files or not current_item(exercise) or is_solved(exercise):
         abort(400)
@@ -122,7 +122,7 @@ def reply_to_voice(exercise):
     transcript = transcribe_audio(request.files['audio'].read())
     if not transcript:
         return jsonify({'is_right': False, 'message': 'Seni duyamadım. Bir daha dene.'})
-    return reply_to_text(exercise, transcript, is_closed=used + 1 >= VOICE_TRIES_A_DAY)
+    return reply_to_text(exercise, transcript, simplify, is_closed=used + 1 >= VOICE_TRIES_A_DAY)
 
 @word_pronunciation_bp.route('/listen')
 @login_required
