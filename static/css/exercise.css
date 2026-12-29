@@ -795,3 +795,40 @@
 .stage-family .cell {
     aspect-ratio: 1;
 }
+
+/* Zıt Kelimeler: the word and its Dinle button */
+.word-with-sound {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+}
+
+.word-with-sound .task-text {
+    min-width: 0;
+    font-size: 2.6rem;
+}
+
+.exercise .word-with-sound button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 68px;
+    height: 68px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--home-blue);
+    color: #fff;
+    font-size: 2rem;
+    line-height: 1;
+}
+
+.is-short .word-with-sound .task-text {
+    font-size: 1.8rem;
+}
+
+.exercise.is-short .word-with-sound button {
+    width: 52px;
+    height: 52px;
+    font-size: 1.5rem;
+}

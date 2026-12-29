@@ -11,9 +11,9 @@ import answers
 import bosluk
 import daily_session
 import data_services
-import family_exercises
 import family_photos
 import image_memory
+import item_picker
 import practice_plan
 import reverse_dictionary
 import word_guessing
@@ -49,13 +49,13 @@ def client(monkeypatch, day):
     monkeypatch.setattr(bosluk, 'get_random_sentence', lambda level: {'sentence': 'Masa.'})
     monkeypatch.setattr(reverse_dictionary, 'get_clue_word',
                         lambda *args, **kwargs: {'word': 'masa', 'clue': 'Üstünde yemek yenir.', 'accepted': []})
+    monkeypatch.setattr(item_picker, 'get_last_answers', lambda token, exercise: [])
     for module in (word_guessing, image_memory):
         monkeypatch.setattr(module, 'get_image_url', lambda key: f'https://example.com/{key}')
     # As long as names get
     people = [{'id': str(uuid.uuid4()), 'name': f'{number:x}' * 30, 'relation': 'Arkadaşım'} for number in range(4)]
     monkeypatch.setattr(family_photos, '_read_photos', lambda: people)
     monkeypatch.setattr(family_photos, 'get_image_url', lambda key: f'https://example.com/{key}')
-    monkeypatch.setattr(family_exercises, 'get_last_answers', lambda *args: {})
     client = app.test_client()
     log_in(client)
     return client
@@ -126,15 +126,16 @@ def do_round(client, page, wrong_first=False):
 
 def test_the_default_is_word_finding_listening_and_one_that_changes(client, day):
     seen = []
-    for number in range(6):
+    for number in range(7):
         day['now'] = f'2026-12-{10 + number}'
         client.get('/bugun')
         seen.append(names(home(client)))
-    assert [names[0] for names in seen] == ['Kelime Çalışması', 'Ters Sözlük'] * 3
-    assert [names[1] for names in seen] == ['Resmi Bul', 'Dinleme Egzersizi'] * 3
+    assert [names[0] for names in seen] == ['Kelime Çalışması', 'Ters Sözlük'] * 3 + ['Kelime Çalışması']
+    assert [names[1] for names in seen] == ['Resmi Bul', 'Dinleme Egzersizi'] * 3 + ['Resmi Bul']
     assert [names[2] for names in seen] == [
         'Boşluk Doldurma', 'Telaffuz Çalışması', 'Hafıza Çalışması',
-        'Boşluk Doldurma', 'Telaffuz Çalışması', 'Resim Hafızası']
+        'Boşluk Doldurma', 'Telaffuz Çalışması', 'Resim Hafızası',
+        'Zıt Kelimeler']
 
 
 def test_a_day_off_does_not_skip_an_exercise(client, day):

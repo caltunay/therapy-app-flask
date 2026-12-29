@@ -102,6 +102,9 @@ def reply_to_text(exercise, try_text, **extra):
         abort(400)
     # The best match counts. A full match always has the highest score.
     score, result = max(score_text(word, try_text) for word in [item['expected'], *item.get('accepted', [])])
+    # Saying the word on screen again is not close, even if its opposite looks like it: binmek, inmek
+    if result == CLOSE and normalize(try_text) == normalize((item['data'] or {}).get('word', '')):
+        score, result = 0, WRONG
     _record_try(exercise, item, try_text, score, result)
     if result != RIGHT:
         miss_item(exercise, item)

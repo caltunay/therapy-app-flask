@@ -10,6 +10,7 @@ from PIL import Image
 import answers
 import family_exercises
 import family_photos
+import item_picker
 import word_pronunciation
 from app import app
 from consent import CONSENT_VERSION
@@ -103,7 +104,8 @@ def saved(monkeypatch):
 def last(monkeypatch):
     """The last answer to each name"""
     answers_by_name = {}
-    monkeypatch.setattr(family_exercises, 'get_last_answers', lambda token, exercise: answers_by_name)
+    monkeypatch.setattr(item_picker, 'get_last_answers', lambda token, exercise: [
+        {'item': name, **answer} for name, answer in answers_by_name.items()])
     return answers_by_name
 
 
@@ -322,7 +324,7 @@ def test_a_row_shows_each_photo_once(client, table, last, count, items):
         html = text_of(client.get(f'{NAMING}?item={number}'))
         assert f'/ {items}"' in html
         name = item_of(client, 'family_naming')['expected']
-        last[name] = {'seen_at': f'2026-12-29T10:0{number}', 'is_missed': False}
+        last[name] = {'seen_at': f'2026-12-29T10:0{number}+00:00', 'is_missed': False}
         names.add(name)
     assert len(names) == items
     assert 'Tebrikler' in text_of(client.get(f'{NAMING}?item={items + 1}'))
@@ -330,8 +332,8 @@ def test_a_row_shows_each_photo_once(client, table, last, count, items):
 
 def test_a_name_missed_some_days_ago_comes_first_on_every_second_item(client, table, last):
     have(table, 'Ali', 'Can', 'Ece')
-    last.update({'Ali': {'seen_at': '2026-01-01T10:00', 'is_missed': False},
-                 'Can': {'seen_at': '2026-01-02T10:00', 'is_missed': True}})
+    last.update({'Ali': {'seen_at': '2026-01-01T10:00+00:00', 'is_missed': False},
+                 'Can': {'seen_at': '2026-01-02T10:00+00:00', 'is_missed': True}})
     client.get(f'{NAMING}?item=1')
     assert item_of(client, 'family_naming')['expected'] == 'Ece'
     client.get(f'{NAMING}?item=2')

@@ -19,6 +19,7 @@ from hear_and_tap import hear_and_tap_bp
 from family_photos import family_photos_bp
 from family_exercises import family_naming_bp, family_tap_bp
 from reverse_dictionary import reverse_dictionary_bp
+from opposites import opposites_bp
 import daily_session
 from answer_history import count_results, missed_answers, week_answers, words_found, words_won_back
 from data_services import get_random_entry, get_image_url
@@ -49,6 +50,7 @@ app.register_blueprint(family_photos_bp)
 app.register_blueprint(family_naming_bp)
 app.register_blueprint(family_tap_bp)
 app.register_blueprint(reverse_dictionary_bp)
+app.register_blueprint(opposites_bp)
 
 # Context processor to make environment variables available to all templates
 @app.context_processor
@@ -241,6 +243,7 @@ EXERCISES = [
     ('reverse_dictionary.index', '📚', 'Ters Sözlük'),
     ('family_naming.index', '👪', 'Bu Kim?'),
     ('family_tap.index', '🔎', 'Yakınımı Bul'),
+    ('opposites.index', '↔️', 'Zıt Kelimeler'),
     ('breathing_bp.index', '🫁', 'Nefes Egzersizi'),
 ]
 

@@ -11,7 +11,7 @@ AWS_REGION = os.getenv('AWS_REGION')
 AWS_BUCKET = 'therapy-app-s3'
 
 def call_function(function, access_token=None, **params):
-    """Call a Supabase function. Returns its rows, or None if that failed.
+    """Call a Supabase function. Returns its rows, or None if it failed.
 
     With an access token, the function runs as that patient and can read their answers.
     """
@@ -95,8 +95,8 @@ def get_picture_choices(access_token, count, is_same_kind, wants_missed, current
                               current_word=current_word)
 
 def get_last_answers(access_token, exercise):
-    """The patient's last answer to each item of an exercise, by item. Empty if it cannot be loaded."""
-    return {row['item']: row for row in call_function('last_answers', access_token, exercise=exercise) or []}
+    """Get the patient's last answer to each item of an exercise. None if they cannot be loaded."""
+    return call_function('last_answers', access_token, exercise=exercise)
 
 def s3_client():
     return boto3.client('s3',

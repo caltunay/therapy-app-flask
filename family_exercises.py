@@ -2,16 +2,15 @@
 tap the photo (Yakınımı Bul). See family_photos.py for the photos.
 """
 import random
-from datetime import datetime, timedelta, timezone
 
-from flask import Blueprint, abort, render_template, request, session, url_for
+from flask import Blueprint, abort, render_template, request, url_for
 
 from answers import current_item, is_solved, reply_to_text, sent_text
 from auth_service import login_required
 from daily_session import close_step
-from data_services import get_last_answers
 from exercise_run import ExerciseRun
 from family_photos import OTHER, load_photos, photo_url
+from item_picker import pick_next
 from read_aloud import read_aloud
 from tap_choices import reply_to_tap
 from word_hints import hints_for, read_hint, show_hint
@@ -61,23 +60,10 @@ class FamilyRun(ExerciseRun):
             action_url=url_for('family_photos.index'), action_name='Fotoğraf ekle')
 
     def next_photo(self):
-        """Never seen first, then seen longest ago, as in the other exercises.
-
-        Every second item may first be one the patient missed at least 3 days ago.
-        """
-        answers = get_last_answers(session['access_token'], self.exercise)
-        three_days_ago = (datetime.now(timezone.utc) - timedelta(days=3)).isoformat()
-
-        def place(photo):
-            answer = answers.get(photo['name'])
-            if not answer:
-                return True, '', random.random()
-            is_due = self.wants_missed() and answer['is_missed'] and answer['seen_at'] < three_days_ago
-            return not is_due, answer['seen_at'], random.random()
-
+        photos = {photo['name']: photo for photo in load_photos()}
         # The one on screen comes again only if it is the only one
-        others = [photo for photo in load_photos() if photo['name'] != self.text_on_screen()]
-        return min(others or load_photos(), key=place)
+        current = self.text_on_screen() if len(photos) > 1 else None
+        return photos[pick_next(self.exercise, photos, self.wants_missed(), current)]
 
 
 naming_run = FamilyRun(NAMING, 'family_naming', title='Bu Kim?', min_photos=1, has_word_items=True)
