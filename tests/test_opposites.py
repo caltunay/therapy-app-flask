@@ -20,7 +20,7 @@ def saved(monkeypatch):
     """The answers that would be written to Supabase, one state per save"""
     rows = []
     monkeypatch.setattr(answers, '_save', lambda exercise, item: rows.append(
-        {key: item[key] for key in ('expected', 'try_text', 'result', 'tries', 'hints', 'level')}))
+        {key: item[key] for key in ('expected', 'try_text', 'result', 'score', 'tries', 'hints', 'level')}))
     return rows
 
 
@@ -123,6 +123,14 @@ def test_a_related_word_is_not_right(client):
     client.get(f'{PAGE}?level=zor')
     reply = write(client, 'çocuk')
     assert reply == {'is_right': False, 'message': 'Henüz değil. Bir daha dene.'}
+
+
+def test_repeating_the_word_on_screen_is_not_close(client, saved, monkeypatch):
+    monkeypatch.setattr(opposites, 'pick_next', lambda *args, **kwargs: 'inmek')
+    client.get(f'{PAGE}?level=zor')
+    assert write(client, 'binmek')['message'] == 'Henüz değil. Bir daha dene.'
+    assert (saved[-1]['result'], saved[-1]['score']) == ('wrong', 0)
+    assert write(client, 'inme')['message'] == 'Çok yakın. Bir daha dene.'
 
 
 def test_the_answer_can_be_spoken(client, saved, monkeypatch):
