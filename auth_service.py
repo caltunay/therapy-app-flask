@@ -7,6 +7,7 @@ import time
 from flask import redirect, request, session, url_for
 from functools import wraps
 from consent import CONSENT_VERSION
+from supabase_rest import SUPABASE_KEY, SUPABASE_PROJECT_URL
 
 load_dotenv()
 
@@ -23,15 +24,18 @@ def token_expiry(access_token):
 
 class AuthService:
     def __init__(self):
-        self.url = os.getenv('SUPABASE_PROJECT_URL')
-        self.key = os.getenv('SUPABASE_ANON_PUBLIC_KEY')
+        self.url = SUPABASE_PROJECT_URL
+        self.key = SUPABASE_KEY
 
     def _client(self) -> Client:
         """Return a new client. Clients hold a login session, so users must never share one."""
         return create_client(
             self.url,
             self.key,
-            options=ClientOptions(auto_refresh_token=False, persist_session=False)
+            # 'implicit' keeps the tokens in the password reset link, where reset_password.html
+            # reads them. The library's default sends a code the page cannot use.
+            options=ClientOptions(auto_refresh_token=False, persist_session=False,
+                                  flow_type='implicit')
         )
     
     def sign_up(self, email: str, password: str, consent: dict) -> dict:
