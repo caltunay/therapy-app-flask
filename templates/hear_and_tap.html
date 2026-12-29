@@ -19,52 +19,21 @@
 
 {% block scripts %}
 {{ super() }}
+<script src="{{ url_for('static', filename='tap-choices.js') }}"></script>
 <script>
-    const choices = document.getElementById('choices');
     const listenButton = document.querySelector('.listen');
     const listenUrl = new URL(listenButton.dataset.listen, location.href).href;
-    let isOver = false;
 
     // Some phones only allow sound after a tap. There the patient taps Dinle first.
     play(listenUrl, listenButton, { isQuiet: true });
 
-    choices.addEventListener('click', function (event) {
-        const choice = event.target.closest('button');
-        if (!choice || isOver) return;
-        // Each picture counts once, so a double tap is not a second try
-        choice.disabled = true;
+    setUpChoices({
         // The word plays again. iPhones block sounds that start later than the tap itself.
-        play(listenUrl, listenButton);
-        sendText(choice.dataset.place)
-            .then(function (reply) {
-                // A tap sent just before the last one was confirmed
-                if (isOver) return;
-                if (!reply.is_over) {
-                    choice.classList.add('is-wrong');
-                    showMessage(reply.message);
-                    return;
-                }
-                showOver(reply);
-            })
-            .catch(function () {
-                choice.disabled = false;
-                showNoConnection();
-            });
-    });
-
-    function showOver(reply) {
-        isOver = true;
-        for (const choice of choices.children) {
-            const isRight = Number(choice.dataset.place) === reply.right_place;
-            choice.disabled = true;
-            choice.classList.toggle('is-found', isRight);
-            choice.classList.toggle('is-wrong', !isRight);
+        onTap: function () { play(listenUrl, listenButton); },
+        onOver: function () {
+            movePlayingMark(listenButton, document.querySelector('#practice [data-listen]'));
+            listenButton.hidden = true;
         }
-        const practice = document.getElementById('practice');
-        practice.hidden = false;
-        movePlayingMark(listenButton, practice.querySelector('[data-listen]'));
-        listenButton.hidden = true;
-        showEnd(reply.message, reply.is_right);
-    }
+    });
 </script>
 {% endblock %}
