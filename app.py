@@ -241,10 +241,12 @@ def index():
     plan = load_plan()
     if plan is None:
         return render_template('index.html', steps=None)
-    steps = [{'exercise': step['exercise'], 'done': step['done'],
+    daily = daily_session.todays_session(plan)
+    next_step = daily_session.next_step(daily)
+    steps = [{'exercise': step['exercise'], 'done': step['done'], 'is_next': step is next_step,
               'count': daily_session.RUNS[step['exercise']].item_count,
               'is_finished': daily_session.is_finished(step), **exercise_tile(step['exercise'])}
-             for step in daily_session.todays_session(plan)['steps']]
+             for step in daily['steps']]
     return render_template('index.html', steps=steps, easy_place=daily_session.swap_suggestion(plan))
 
 def exercise_tile(exercise):
@@ -256,8 +258,8 @@ def exercise_tile(exercise):
 @app.route('/bugun')
 @login_required
 def go_on():
-    """Open the daily session where the patient stopped"""
-    url = daily_session.start_url()
+    """Open the daily session where the patient stopped, or at the exercise they tapped"""
+    url = daily_session.start_url(request.args.get('egzersiz'))
     return redirect(url) if url else render_template('index.html', steps=None)
 
 @app.route('/bugun/bir-daha', methods=['POST'])

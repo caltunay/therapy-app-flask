@@ -25,13 +25,16 @@
     {% endif %}
     <ol class="steps">
         {% for step in steps %}
-        <li class="{% if step.is_finished %}is-done{% elif step == left[0] %}is-next{% endif %}">
-            <span class="step-emoji" aria-hidden="true">{{ step.emoji }}</span>
-            <span class="step-name">{{ step.name }}
-                {% if step.is_finished %}<small>✓ Bitti</small>
-                {% elif step.done %}<small>{{ step.done }} / {{ step.count }}</small>{% endif %}
-            </span>
-            <a href="{{ url_for('swap_step', number=loop.index) }}" aria-label="{{ step.name }}: değiştir">Değiştir</a>
+        <li class="{% if step.is_finished %}is-done{% elif step.is_next %}is-next{% endif %}">
+            {# A finished exercise has nothing left to open. An a without href is not a link. #}
+            <a class="step-open" {% if not step.is_finished %}href="{{ url_for('go_on', egzersiz=step.exercise) }}"{% endif %}>
+                <span class="step-emoji" aria-hidden="true">{{ step.emoji }}</span>
+                <span class="step-name">{{ step.name }}
+                    {% if step.is_finished %}<small>✓ Bitti</small>
+                    {% elif step.done %}<small>{{ step.done }} / {{ step.count }}</small>{% endif %}
+                </span>
+            </a>
+            <a class="step-swap" href="{{ url_for('swap_step', number=loop.index) }}" aria-label="{{ step.name }}: değiştir">Değiştir</a>
         </li>
         {% endfor %}
     </ol>

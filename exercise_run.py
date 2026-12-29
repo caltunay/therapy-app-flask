@@ -40,7 +40,7 @@ class ExerciseRun:
             step = daily_session.find_step(self.exercise)
             # An old page or another device. The step knows the right place.
             if not step or self.asked_number() != step['done'] + 1:
-                return redirect(url_for('go_on'))
+                return redirect(url_for('go_on', egzersiz=self.exercise))
         return self.finish() if self.is_over() else None
 
     def _finish_item_left_behind(self):
@@ -95,9 +95,8 @@ class ExerciseRun:
         """The name of the next exercise in the daily session, or None"""
         if not self.is_in_session():
             return None
-        steps = daily_session.todays_session(load_plan())['steps']
-        return next((daily_session.RUNS[step['exercise']].title for step in steps
-                     if not daily_session.is_finished(step)), None)
+        step = daily_session.next_step(daily_session.todays_session(load_plan()))
+        return daily_session.RUNS[step['exercise']].title if step else None
 
     def open_item(self, expected, data=None, hints=None, accepted=None):
         """Remember the item now on screen, with its hints if it has any.

@@ -234,14 +234,51 @@ def test_stopping_early_goes_on_the_same_day_on_any_device(client, plans, day):
     day['now'] = '2026-12-30'
     assert 'Bugüne başla' in home(client)
     # The page left open yesterday leads to today's session
-    assert client.get(page).location == '/bugun'
+    assert client.get(page).location == '/bugun?egzersiz=word_guessing'
     assert next_page(client) == '/reverse-dictionary/?bugun=1&item=1'
 
 
 @pytest.mark.parametrize('item', [1, 4, 9])
 def test_an_old_or_made_up_address_leads_to_the_right_item(client, item):
     do_item(client, next_page(client))
-    assert client.get(f'/word-guessing/?bugun=1&item={item}').location == '/bugun'
+    assert client.get(f'/word-guessing/?bugun=1&item={item}').location == '/bugun?egzersiz=word_guessing'
+
+
+def opens(client, exercise):
+    """Where a tap on this exercise on the Bugün tab leads"""
+    assert f'href="/bugun?egzersiz={exercise}"' in home(client)
+    return client.get(f'/bugun?egzersiz={exercise}').location
+
+
+def test_any_exercise_can_be_picked_and_each_keeps_its_place(client, plans):
+    pick(client, 'word_guessing', 'pronunciation_game', 'reverse_dictionary')
+    page = opens(client, 'reverse_dictionary')
+    assert page == '/reverse-dictionary/?bugun=1&item=1'
+    do_item(client, do_item(client, page))
+    # The big button goes on with the exercise opened last
+    assert next_page(client) == '/reverse-dictionary/?bugun=1&item=3'
+    do_item(client, opens(client, 'word_guessing'))
+    assert opens(client, 'reverse_dictionary') == '/reverse-dictionary/?bugun=1&item=3'
+    assert opens(client, 'word_guessing') == '/word-guessing/?bugun=1&item=2'
+    assert opens(client, 'pronunciation_game') == '/pronunciation-game/?bugun=1&item=1'
+    assert [step['done'] for step in steps(plans)] == [1, 0, 2]
+
+
+def test_after_a_picked_exercise_the_first_one_left_is_next(client):
+    pick(client, 'word_guessing', 'pronunciation_game', 'reverse_dictionary')
+    opens(client, 'reverse_dictionary')
+    assert 'Sırada: <b>Kelime Çalışması</b>' in do_step(client, 8)
+    # Finished, so it no longer opens
+    assert 'egzersiz=reverse_dictionary' not in home(client)
+    assert client.get('/bugun?egzersiz=reverse_dictionary').location == '/word-guessing/?bugun=1&item=1'
+    assert client.get('/bugun?egzersiz=x').location == '/word-guessing/?bugun=1&item=1'
+
+
+def test_a_session_saved_before_exercises_could_be_picked_goes_on(client, plans):
+    do_item(client, next_page(client))
+    del plans['u1']['daily_session']['opened']
+    assert '1 / 8' in home(client)
+    assert next_page(client) == '/word-guessing/?bugun=1&item=2'
 
 
 def test_a_swap_counts_today_and_stays(client, plans, day):
