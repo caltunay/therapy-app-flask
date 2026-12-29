@@ -553,6 +553,14 @@
     resize: none;
 }
 
+.can-speak textarea {
+    flex: 1 1 50%;
+}
+
+.can-speak #speak-button {
+    flex: 0 0 auto;
+}
+
 .exercise .is-hint {
     flex: 1 0 100%;
     gap: 12px;
@@ -641,6 +649,10 @@
 .is-short .typing textarea {
     order: -1;
     padding: 6px 14px;
+}
+
+.is-short .can-speak #speak-button {
+    order: -1;
 }
 
 .is-short .is-hint {
