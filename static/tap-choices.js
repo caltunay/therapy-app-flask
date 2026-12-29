@@ -1,7 +1,8 @@
 // Exercises where the patient taps one of a few choices. See tap_choices.py.
 // Every choice is a button with data-place inside #choices. Other buttons in there never count.
 // onTap runs on each tap, before the reply. onOver runs once, when the right choice is known.
-function setUpChoices({ onTap = function () {}, onOver = function () {} }) {
+// onWrong runs after the reply to each wrong tap. After the last one, it runs after onOver.
+function setUpChoices({ onTap = function () {}, onWrong = function () {}, onOver = function () {} }) {
     const choices = document.getElementById('choices');
     let isOver = false;
 
@@ -18,6 +19,7 @@ function setUpChoices({ onTap = function () {}, onOver = function () {} }) {
                 if (!reply.is_over) {
                     choice.classList.add('is-wrong');
                     showMessage(reply.message);
+                    onWrong();
                     return;
                 }
                 isOver = true;
@@ -30,6 +32,7 @@ function setUpChoices({ onTap = function () {}, onOver = function () {} }) {
                 document.getElementById('practice').hidden = false;
                 showEnd(reply.message, reply.is_right);
                 onOver(reply);
+                if (!reply.is_right) onWrong();
             })
             .catch(function () {
                 choice.disabled = false;

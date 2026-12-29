@@ -26,8 +26,8 @@
     play(listenUrl, listenWord, { isQuiet: true });
 
     setUpChoices({
-        // The word plays again. iPhones block sounds that start later than the tap itself.
-        onTap: function () { play(listenUrl, listenWord, { isQuiet: true }); }
+        // Quiet, because iPhones may block a sound that starts after the tap itself
+        onWrong: function () { play(listenUrl, listenWord, { isQuiet: true }); }
     });
 </script>
 {% endblock %}

@@ -21,18 +21,20 @@
 {{ super() }}
 <script src="{{ url_for('static', filename='tap-choices.js') }}"></script>
 <script>
-    const listenButton = document.querySelector('.listen');
+    let listenButton = document.querySelector('.listen');
     const listenUrl = new URL(listenButton.dataset.listen, location.href).href;
 
     // Some phones only allow sound after a tap. There the patient taps Dinle first.
     play(listenUrl, listenButton, { isQuiet: true });
 
     setUpChoices({
-        // The word plays again. iPhones block sounds that start later than the tap itself.
-        onTap: function () { play(listenUrl, listenButton); },
+        // Quiet, because iPhones may block a sound that starts after the tap itself
+        onWrong: function () { play(listenUrl, listenButton, { isQuiet: true }); },
         onOver: function () {
-            movePlayingMark(listenButton, document.querySelector('#practice [data-listen]'));
+            const practiceButton = document.querySelector('#practice [data-listen]');
+            movePlayingMark(listenButton, practiceButton);
             listenButton.hidden = true;
+            listenButton = practiceButton;
         }
     });
 </script>
