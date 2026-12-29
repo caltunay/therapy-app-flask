@@ -10,8 +10,8 @@ AWS_SECRET_ACCESS_KEY = os.getenv('AWS_SECRET_ACCESS_KEY')
 AWS_REGION = os.getenv('AWS_REGION')
 AWS_BUCKET = 'therapy-app-s3'
 
-def call_random_picker(function, access_token=None, **params):
-    """Call a Supabase function that picks one row. Returns None if there is none.
+def call_function(function, access_token=None, **params):
+    """Call a Supabase function. Returns its rows, or None if that failed.
 
     With an access token, the function runs as that patient and can read their answers.
     """
@@ -34,7 +34,11 @@ def call_random_picker(function, access_token=None, **params):
         print(f"{function} failed: {response.status_code}")
         return None
 
-    rows = response.json()
+    return response.json()
+
+def call_random_picker(function, access_token=None, **params):
+    """Call a Supabase function that picks one row. Returns None if there is none."""
+    rows = call_function(function, access_token, **params)
     return rows[0] if rows else None
 
 def get_random_entry():
@@ -90,15 +94,20 @@ def get_picture_choices(access_token, count, is_same_kind, wants_missed, current
                               is_same_kind=is_same_kind, wants_missed=wants_missed,
                               current_word=current_word)
 
-def get_image_url(s3_key):
-    """Generate a presigned URL for the S3 object"""
-    s3 = boto3.client('s3',
+def get_last_answers(access_token, exercise):
+    """The patient's last answer to each item of an exercise, by item. Empty if it cannot be loaded."""
+    return {row['item']: row for row in call_function('last_answers', access_token, exercise=exercise) or []}
+
+def s3_client():
+    return boto3.client('s3',
                     region_name=AWS_REGION,
                     aws_access_key_id=AWS_ACCESS_KEY,
                     aws_secret_access_key=AWS_SECRET_ACCESS_KEY
     )
-     
-    url = s3.generate_presigned_url('get_object',
+
+def get_image_url(s3_key):
+    """Generate a presigned URL for the S3 object"""
+    url = s3_client().generate_presigned_url('get_object',
                                     Params={'Bucket': AWS_BUCKET, 'Key':s3_key},
                                     ExpiresIn=3600
     )

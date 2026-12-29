@@ -74,16 +74,24 @@ class ExerciseRun:
         item = current_item(self.exercise)
         return item['expected'] if item else None
 
+    def is_open(self):
+        """If the patient can do this exercise now"""
+        return True
+
+    def row_length(self):
+        """How many items this row has. A step of the daily session always has item_count."""
+        return self.item_count
+
     def is_in_session(self):
         return 'bugun' in request.args
 
     def is_over(self):
-        return self.asked_number() > self.item_count
+        return self.asked_number() > self.row_length()
 
     def finish(self):
         self.open_item('')
         return render_template('exercise_done.html', title=self.title, again_url=self.url('index'),
-                               item_number=self.item_count + 1, item_count=self.item_count,
+                               item_number=self.row_length() + 1, item_count=self.row_length(),
                                next_title=self._next_title(), new_level=self._new_level())
 
     def _new_level(self):
@@ -122,7 +130,7 @@ class ExerciseRun:
         response = make_response(render_template(
             template, title=self.title, options=options,
             item_id=current_item(self.exercise)['id'], next_hint=next_hint(self.exercise),
-            item_number=number, item_count=self.item_count,
+            item_number=number, item_count=self.row_length(),
             next_url=self.url('index', **{self.number_name: number + 1}), **context))
         # Going back must load a new item. An old page no longer matches the login session.
         response.headers['Cache-Control'] = 'no-store'

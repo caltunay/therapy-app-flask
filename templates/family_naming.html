@@ -1,0 +1,8 @@
+{% extends "typing_exercise.html" %}
+
+{% block heading %}Bu kim?{% endblock %}
+
+{% block task %}
+<img class="task-picture" src="{{ image_url }}" alt="Adını söyleyeceğin kişi">
+{{ hint_list() }}
+{% endblock %}
