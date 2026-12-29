@@ -1,0 +1,25 @@
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  # The merge block on main requires a check with this exact name.
+  tests:
+    name: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          # python-Levenshtein 0.25.1 has no ready-made build for 3.13.
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt pytest==9.2.0
+      - run: python -m pytest
