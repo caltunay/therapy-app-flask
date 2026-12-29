@@ -1,7 +1,7 @@
 """The daily session: which three exercises, how far the patient is, and when a level moves.
 
-A step is saved as {'exercise', 'done', 'good', 'missed_item', 'level_was_changed'}. done counts
-finished items. good counts the ones that were right on the first try without hints. missed_item is
+A step is saved as {'exercise', 'done', 'good', 'missed_item', 'level_was_changed'}, and 'new_level'
+if it moved the level up. done counts finished items. good counts the ones that were right on the first try without hints. missed_item is
 the number of the last item with a wrong try or a hint, so opening it again does not wipe that out.
 """
 from datetime import datetime, timedelta, timezone
@@ -209,5 +209,7 @@ def _judge(plan, step):
     plan['strong_steps'].pop(exercise, None)
     if step['good'] >= up:
         plan['levels'][exercise] = levels[place + 1]
+        # The end screen celebrates it. A lower level gets no message.
+        step['new_level'] = levels[place + 1]
     elif step['good'] <= down and place > 0:
         plan['levels'][exercise] = levels[place - 1]
