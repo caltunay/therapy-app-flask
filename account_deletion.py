@@ -1,16 +1,18 @@
-"""Delete one account: its PostHog data, then its login. Saved answers go with the login.
+"""Delete one account: its PostHog data, its family photos, then its login. Saved answers go with the login.
 
-PostHog goes first. If it fails, the account still exists and the patient can try again.
+The login goes last. If anything before it fails, the account still exists and the patient can try again.
 The other way round, nobody could log in again to finish the job.
 """
 import os
 
 import click
 import requests
+from botocore.exceptions import BotoCoreError, ClientError
 from flask import Blueprint, render_template, request, session
 from flask.cli import with_appcontext
 
 from auth_service import auth_service, login_required
+from family_photos import delete_files, find_files
 
 account_deletion_bp = Blueprint('account_deletion', __name__, cli_group=None)
 
@@ -41,9 +43,11 @@ def delete_account():
         service_key = os.environ['SUPABASE_SERVICE_KEY']
         posthog_key = os.environ['POSTHOG_PERSON_API_KEY']
         check_service_key(account_id, service_key)
+        photo_files = find_files(account_id)
         delete_posthog_people([account_id], posthog_key)
+        delete_files(photo_files)
         delete_login(account_id, service_key)
-    except (KeyError, requests.RequestException) as e:
+    except (KeyError, requests.RequestException, BotoCoreError, ClientError) as e:
         # Only the error type: the full message can hold personal data
         print(f'Account not deleted: {type(e).__name__} '
               f'{getattr(getattr(e, "response", None), "status_code", "")}')

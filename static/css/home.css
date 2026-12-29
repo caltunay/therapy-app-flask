@@ -425,3 +425,177 @@
 .bars li:last-child .bar {
     background: var(--home-blue);
 }
+
+/* A wide button under the tiles */
+.home-wide {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 72px;
+    border: 2px solid var(--home-line);
+    border-radius: 18px;
+    background: var(--home-blue-pale);
+    color: var(--home-blue-dark);
+    font-size: 1.25rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.home-error {
+    margin: 0;
+    padding: 14px;
+    border-radius: 14px;
+    background: #fde8ea;
+    color: #8f1f2b;
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+/* The Ailem page */
+.family {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.family li {
+    display: flex;
+    flex-direction: column;
+    border: 2px solid var(--home-line);
+    border-radius: 18px;
+    overflow: hidden;
+}
+
+.family img {
+    width: 100%;
+    aspect-ratio: 1;
+    background: var(--home-grey);
+    object-fit: contain;
+}
+
+.family p {
+    flex: 1;
+    margin: 0;
+    padding: 10px 12px;
+    color: var(--home-muted);
+    font-size: 1.1rem;
+    overflow-wrap: anywhere;
+}
+
+.family b {
+    display: block;
+    color: var(--home-ink);
+    font-size: 1.3rem;
+}
+
+.family a {
+    display: grid;
+    place-items: center;
+    min-height: 52px;
+    border-top: 2px solid var(--home-line);
+    color: #b02a37;
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.family-form {
+    display: grid;
+    gap: 16px;
+}
+
+.family-form h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.family-form label {
+    display: grid;
+    gap: 6px;
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.family-form input,
+.family-form select {
+    width: 100%;
+    min-width: 0;
+    min-height: 60px;
+    padding: 8px 14px;
+    border: 3px solid #8a97a8;
+    border-radius: 14px;
+    background: #fff;
+    color: var(--home-ink);
+    font-size: 1.25rem;
+}
+
+/* The whole box opens the photo picker. The browser's own button is there but not seen. */
+.family-form .family-pick {
+    position: relative;
+    place-items: center;
+    align-content: center;
+    min-height: 92px;
+    padding: 14px;
+    border: 3px dashed #8a97a8;
+    border-radius: 18px;
+    font-size: 1.35rem;
+}
+
+.family-pick:focus-within {
+    outline: 4px solid #ffb703;
+}
+
+.family-pick input {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    opacity: 0;
+}
+
+.family-pick img,
+.family-large {
+    max-width: 100%;
+    max-height: 260px;
+    border-radius: 14px;
+}
+
+.family-large {
+    max-height: 45vh;
+    margin: 0 auto;
+}
+
+.home-choice {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.home-choice a,
+.home-choice button {
+    display: grid;
+    place-items: center;
+    min-height: 72px;
+    border: 3px solid #8a97a8;
+    border-radius: 18px;
+    background: #fff;
+    color: var(--home-ink);
+    font-size: 1.35rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.home-choice .is-delete {
+    border-color: #b02a37;
+    background: #b02a37;
+    color: #fff;
+}
+
+@media (min-width: 700px) {
+    .family {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}

@@ -11,6 +11,7 @@ import answers
 import bosluk
 import daily_session
 import data_services
+import family_photos
 import image_memory
 import item_picker
 import practice_plan
@@ -51,6 +52,10 @@ def client(monkeypatch, day):
     monkeypatch.setattr(item_picker, 'get_last_answers', lambda token, exercise: [])
     for module in (word_guessing, image_memory):
         monkeypatch.setattr(module, 'get_image_url', lambda key: f'https://example.com/{key}')
+    # As long as names get
+    people = [{'id': str(uuid.uuid4()), 'name': f'{number:x}' * 30, 'relation': 'Arkadaşım'} for number in range(4)]
+    monkeypatch.setattr(family_photos, '_read_photos', lambda: people)
+    monkeypatch.setattr(family_photos, 'get_image_url', lambda key: f'https://example.com/{key}')
     client = app.test_client()
     log_in(client)
     return client
@@ -475,4 +480,5 @@ def test_the_login_cookie_stays_small(client, monkeypatch):
 
 
 def test_every_default_exists():
-    assert {exercise for row in DEFAULTS for exercise in row} == set(RUNS)
+    # The app never picks the family exercises itself, because they need the patient's own photos
+    assert {exercise for row in DEFAULTS for exercise in row} == set(RUNS) - {'family_naming', 'family_tap'}

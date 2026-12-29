@@ -1,4 +1,5 @@
 """Step-by-step hints in the word finding exercises: meaning, first syllable, full word.
+For a family photo the relation takes the place of the meaning.
 
 The hints are kept with the item on screen, and one button on the page asks for the next.
 See templates/typing_exercise.html and static/word-hints.js for the page.
@@ -8,7 +9,7 @@ from flask import abort, jsonify, request
 from answers import count_hints, current_item, is_solved
 from read_aloud import read_aloud
 
-NAMES = {'meaning': 'Anlamı', 'syllable': 'İlk hecesi', 'word': 'Kelime',
+NAMES = {'meaning': 'Anlamı', 'relation': 'Yakınlığı', 'syllable': 'İlk hecesi', 'word': 'Kelime',
          'first_word': 'İlk kelime', 'phrase': 'Tamamı'}
 # These show only the start, so dots follow
 STARTS = {'syllable', 'first_word'}
@@ -33,7 +34,7 @@ def first_syllable(text):
     return word[:second - (2 if opens_with_two else 1)]
 
 
-def hints_for(word, meaning=None, syllable=None):
+def hints_for(word, meaning=None, syllable=None, relation=None):
     """The hints for a word, in order.
 
     Leave meaning out when the exercise already shows it. A word that is one syllable long
@@ -41,6 +42,8 @@ def hints_for(word, meaning=None, syllable=None):
     """
     syllable = syllable or first_syllable(word)
     hints = [{'kind': 'meaning', 'text': meaning}] if meaning else []
+    if relation:
+        hints.append({'kind': 'relation', 'text': relation})
     if syllable != word:
         hints.append({'kind': 'syllable', 'text': syllable})
     return hints + [{'kind': 'word', 'text': word}]

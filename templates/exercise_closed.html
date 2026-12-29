@@ -1,4 +1,5 @@
-{# can_go_on says the daily session goes on with the next step #}
+{# can_go_on says the daily session goes on with the next step.
+   action_url and action_name add a button for what opens the exercise #}
 {% extends "exercise.html" %}
 
 {% block title %}{{ title }}{% endblock %}
@@ -7,6 +8,7 @@
 {% block stage %}<p class="exercise-name">{{ text }}</p>{% endblock %}
 
 {% block buttons %}
+{% if action_url %}<a class="exercise-button" href="{{ action_url }}">{{ action_name }}</a>{% endif %}
 {% if can_go_on %}
 <a class="exercise-button is-main" href="{{ url_for('go_on') }}">Devam et</a>
 {% elif is_in_session %}
