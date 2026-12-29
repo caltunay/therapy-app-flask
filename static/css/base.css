@@ -7,6 +7,11 @@ html, body {
     padding: 0;
 }
 
+/* Yazı boyu in the menu. Sizes in rem follow it. */
+.large-text {
+    font-size: 118%;
+}
+
 body {
     background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
     background-attachment: fixed;

@@ -178,8 +178,8 @@ def test_keys_never_reach_the_browser_and_posthog_stays_off(client):
         assert POSTHOG_KEY not in page
 
 
-def test_button_is_on_the_progress_and_consent_pages(client):
-    assert 'href="/hesabimi-sil"' in client.get('/ilerlemem').get_data(as_text=True)
+def test_button_is_on_the_account_and_consent_pages(client):
+    assert 'href="/hesabimi-sil"' in client.get('/menu/hesabim').get_data(as_text=True)
     with client.session_transaction() as session:
         session['consent_version'] = None
     assert 'href="/hesabimi-sil"' in client.get('/consent').get_data(as_text=True)

@@ -6,13 +6,14 @@
 {% block content %}
 <div class="row justify-content-center">
     <div class="col-md-10 col-lg-8">
+        {% if session.get('user_id') %}<a class="home-back" href="{{ url_for('menu.index') }}">← Menü</a>{% endif %}
         <div class="card shadow-sm">
             <div class="card-body fs-5">
                 <h1 class="h2 mb-4">Bilgilerinizi Nasıl Kullanıyoruz?</h1>
                 
                 <h2 class="h4">Ne kaydediyoruz?</h2>
                 <ul>
-                    <li>E-posta adresiniz.</li>
+                    <li>E-posta adresiniz ve isterseniz adınız.</li>
                     <li>Alıştırmalarda yazdığınız ve söylediğiniz cevapların metni, sonucu ve tarihi.</li>
                     <li>Seçtiğiniz egzersizler, seviyeniz ve günlük çalışmada nerede kaldığınız.</li>
                     <li>"Ailem" sayfasına eklediğiniz fotoğraflar, isimler ve yakınlıklar.</li>
@@ -43,7 +44,7 @@
                 
                 <h2 class="h4">Hesabınızı silmek</h2>
                 <p class="mb-0">
-                    "İlerlemem" sayfasının altındaki "Hesabımı sil" düğmesine basın ve şifrenizi yazın.
+                    "Menü"ye, sonra "Hesabım"a basın. En alttaki "Hesabımı sil" düğmesine basın ve şifrenizi yazın.
                     Hesabınız, cevaplarınız ve fotoğraflarınız hemen silinir. PostHog'daki bilgilerin silinmesi birkaç gün sürebilir.
                     Silinen hesap geri gelmez.
                 </p>

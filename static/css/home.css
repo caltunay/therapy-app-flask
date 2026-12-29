@@ -39,6 +39,22 @@
     font-weight: 600;
 }
 
+.topbar-menu {
+    gap: 8px;
+    border: 2px solid #fff;
+    border-radius: 14px;
+}
+
+.topbar-menu i {
+    font-size: 1.6rem;
+    line-height: 1;
+}
+
+.topbar .topbar-menu[aria-current] {
+    background: #fff;
+    color: var(--home-blue-dark);
+}
+
 /* Tabs */
 .tabs {
     position: fixed;
@@ -102,6 +118,11 @@
     color: inherit;
     font-size: 2.1rem;
     line-height: 1.15;
+}
+
+/* The shared colour for headings turns white in dark mode, but this page stays light */
+.home h2 {
+    color: inherit;
 }
 
 .home-lead {
@@ -452,6 +473,79 @@
     font-weight: 600;
 }
 
+.home-saved {
+    margin: 0;
+    padding: 14px;
+    border-radius: 14px;
+    background: #dcf5ea;
+    color: #08734f;
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.home-save {
+    min-height: 72px;
+    border: 3px solid var(--home-blue);
+    border-radius: 18px;
+    background: var(--home-blue);
+    color: #fff;
+    font-size: 1.35rem;
+    font-weight: 700;
+}
+
+/* The menu */
+.menu {
+    display: grid;
+    gap: 12px;
+}
+
+.menu a {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 88px;
+    padding: 10px 16px;
+    border: 2px solid var(--home-line);
+    border-radius: 18px;
+    background: #fff;
+    color: var(--home-ink);
+    font-size: 1.4rem;
+    line-height: 1.2;
+    text-decoration: none;
+}
+
+.menu a:active {
+    background: #cfe1ff;
+}
+
+.menu span {
+    font-size: 2.2rem;
+}
+
+.menu small {
+    display: block;
+    margin-top: 4px;
+    color: var(--home-muted);
+    font-size: 1.1rem;
+    font-weight: 400;
+}
+
+.text-size h2 {
+    margin: 0 0 12px;
+    font-size: 1.5rem;
+    font-weight: 700;
+}
+
+.home-choice [aria-pressed=true] {
+    border-color: var(--home-blue);
+    background: var(--home-blue);
+    color: #fff;
+}
+
+.account-email {
+    overflow-wrap: anywhere;
+}
+
 /* The Ailem page */
 .family {
     display: grid;
@@ -502,26 +596,26 @@
     font-weight: 600;
 }
 
-.family-form {
+.home-form {
     display: grid;
     gap: 16px;
 }
 
-.family-form h2 {
+.home-form h2 {
     margin: 0;
     font-size: 1.5rem;
     font-weight: 700;
 }
 
-.family-form label {
+.home-form label {
     display: grid;
     gap: 6px;
     font-size: 1.2rem;
     font-weight: 600;
 }
 
-.family-form input,
-.family-form select {
+.home-form input,
+.home-form select {
     width: 100%;
     min-width: 0;
     min-height: 60px;
@@ -534,7 +628,7 @@
 }
 
 /* The whole box opens the photo picker. The browser's own button is there but not seen. */
-.family-form .family-pick {
+.home-form .family-pick {
     position: relative;
     place-items: center;
     align-content: center;
@@ -598,4 +692,8 @@
     .family {
         grid-template-columns: repeat(3, 1fr);
     }
+}
+
+.home-name {
+    overflow-wrap: anywhere;
 }
