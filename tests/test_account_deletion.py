@@ -2,6 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 import requests
+from botocore.exceptions import EndpointConnectionError
 
 import account_deletion
 import app as app_module
@@ -17,7 +18,7 @@ POSTHOG_DELETE_URL = 'https://eu.posthog.com/api/projects/7/persons/bulk_delete/
 
 
 class FakeServices:
-    """Stands in for Supabase and PostHog. Records each delete, and fails for URLs in `broken`."""
+    """Stands in for Supabase, PostHog and S3. Records each delete, and fails for URLs in `broken`."""
     def __init__(self):
         self.deletes = []
         self.broken = set()
@@ -25,6 +26,12 @@ class FakeServices:
         self.email_profiles = []
         self.login_exists = True
         self.lose_next_reply = False
+        self.photo_error = None
+
+    def find_files(self, account_id):
+        if self.photo_error:
+            raise self.photo_error
+        return [f'files of {account_id}']
 
     def sign_in(self, email, password):
         if self.sign_in_error:
@@ -65,6 +72,8 @@ def services(monkeypatch):
     monkeypatch.setattr(auth_service, 'sign_in', fake.sign_in)
     monkeypatch.setattr(account_deletion.requests, 'post', fake.respond)
     monkeypatch.setattr(account_deletion.requests, 'request', fake.request)
+    monkeypatch.setattr(account_deletion, 'find_files', fake.find_files)
+    monkeypatch.setattr(account_deletion, 'delete_files', lambda files: fake.deletes.append(files))
     monkeypatch.setattr(app_module, 'get_user_session_analytics', lambda account_id: None)
     monkeypatch.setenv('SUPABASE_SERVICE_KEY', SERVICE_KEY)
     monkeypatch.setenv('POSTHOG_PERSON_API_KEY', POSTHOG_KEY)
@@ -92,11 +101,12 @@ def is_logged_in(client):
         return 'user_id' in session
 
 
-def test_right_password_deletes_posthog_data_then_the_login(client, services):
+def test_right_password_deletes_posthog_data_and_photos_then_the_login(client, services):
     assert 'Hesabınız silindi' in delete_account(client)
     assert services.deletes == [
         (POSTHOG_DELETE_URL, {'Authorization': f'Bearer {POSTHOG_KEY}'},
          {'distinct_ids': ['account-1'], 'delete_events': True, 'delete_recordings': True}),
+        ['files of account-1'],
         (LOGIN_URL, {'apikey': SERVICE_KEY}, None),
     ]
     assert not is_logged_in(client)
@@ -129,6 +139,13 @@ def test_a_service_key_that_does_not_work_deletes_nothing(client, services, monk
     monkeypatch.setenv('SUPABASE_SERVICE_KEY', 'old-key')
     assert 'silinemedi' in delete_account(client)
     assert services.deletes == []
+
+
+def test_when_the_photos_cannot_be_reached_nothing_is_deleted(client, services):
+    services.photo_error = EndpointConnectionError(endpoint_url='https://s3')
+    assert 'silinemedi' in delete_account(client)
+    assert services.deletes == []
+    assert is_logged_in(client)
 
 
 def test_a_lost_reply_is_not_called_a_failure_when_the_login_is_gone(client, services):

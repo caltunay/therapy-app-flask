@@ -1,0 +1,105 @@
+{% extends "layout.html" %}
+
+{% block title %}Ailem - Terapi Uygulaması{% endblock %}
+
+{% block content %}
+<div class="home">
+    <a class="home-back" href="{{ url_for('exercises') }}">← Egzersizler</a>
+    <h1>Ailem</h1>
+    {% if load_failed %}
+    <p class="home-lead">Fotoğraflar şu an gösterilemiyor. Biraz sonra bir daha deneyin.</p>
+    {% else %}
+    {% if photos %}
+    <ul class="family">
+        {% for photo in photos %}
+        <li>
+            <img src="{{ photo.image_url }}" alt="" loading="lazy">
+            <p><b>{{ photo.name }}</b>{{ photo.relation }}</p>
+            <a href="{{ url_for('family_photos.delete', photo_id=photo.id) }}" aria-label="{{ photo.name }}: sil">Sil</a>
+        </li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+    {% if photos | length >= max_photos %}
+    <p class="home-lead">{{ max_photos }} fotoğraf var. Yeni eklemek için önce birini silin.</p>
+    {% else %}
+    <form class="family-form" id="family-form" method="post" enctype="multipart/form-data">
+        <h2>Yeni fotoğraf</h2>
+        <p class="home-lead">Sadece kişi ve evcil hayvan fotoğrafı ekleyin.</p>
+        {% if error %}<p class="home-error" role="alert">{{ error }}</p>{% endif %}
+        <label class="family-pick">
+            <img id="preview" alt="" hidden>
+            <span>📷 Fotoğraf seç</span>
+            {# Without HEIC in this list, iPhones send a JPEG #}
+            <input type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp" required>
+        </label>
+        <label>Adı
+            <input name="name" value="{{ form.name }}" maxlength="{{ max_name_length }}" autocomplete="off"
+                   placeholder="Ona nasıl sesleniyorsunuz?" required>
+        </label>
+        <label>Yakınlığı
+            <select name="relation" required>
+                <option value="">Seçin</option>
+                {% for relation in relations %}
+                <option {% if relation == form.relation %}selected{% endif %}>{{ relation }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <button class="home-go">Ekle</button>
+    </form>
+    <p class="home-lead">{{ photos | length }} / {{ max_photos }} fotoğraf</p>
+    {% endif %}
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const photo = document.getElementById('photo');
+    const form = document.getElementById('family-form');
+
+    // Shrinks the photo on the phone, so a slow connection only sends a small file.
+    // The server shrinks and cleans it again, so if this fails the original goes.
+    async function shrink(file) {
+        const picture = await createImageBitmap(file);
+        const scale = Math.min(1, {{ max_side }} / Math.max(picture.width, picture.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(picture.width * scale);
+        canvas.height = Math.round(picture.height * scale);
+        const context = canvas.getContext('2d');
+        // JPEG has no see-through parts, and they would turn black
+        context.fillStyle = '#fff';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(picture, 0, 0, canvas.width, canvas.height);
+        const small = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.9));
+        // Another photo may have been picked in the meantime
+        if (!small || photo.files[0] !== file) return;
+        const files = new DataTransfer();
+        files.items.add(new File([small], 'foto.jpg', { type: 'image/jpeg' }));
+        photo.files = files.files;
+    }
+
+    if (form) {
+        let shrinking = Promise.resolve();
+        photo.addEventListener('change', function () {
+            const file = photo.files[0];
+            const preview = document.getElementById('preview');
+            preview.hidden = !file;
+            if (!file) return;
+            preview.src = URL.createObjectURL(file);
+            shrinking = shrink(file).catch(function () {});
+        });
+        form.addEventListener('submit', function (event) {
+            event.preventDefault();
+            const button = form.querySelector('.home-go');
+            button.disabled = true;
+            button.textContent = 'Ekleniyor...';
+            shrinking.then(function () { form.submit(); });
+        });
+        // Going back shows the page as it was left
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) location.reload();
+        });
+    }
+</script>
+{% endblock %}

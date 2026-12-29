@@ -16,6 +16,8 @@ from word_pronunciation import word_pronunciation_bp
 from pronunciation_game import pronunciation_game_bp
 from word_guessing import word_guessing_bp
 from hear_and_tap import hear_and_tap_bp
+from family_photos import family_photos_bp
+from family_exercises import family_naming_bp, family_tap_bp
 from reverse_dictionary import reverse_dictionary_bp
 from opposites import opposites_bp
 import daily_session
@@ -44,6 +46,9 @@ app.register_blueprint(word_pronunciation_bp)
 app.register_blueprint(pronunciation_game_bp)
 app.register_blueprint(word_guessing_bp)
 app.register_blueprint(hear_and_tap_bp)
+app.register_blueprint(family_photos_bp)
+app.register_blueprint(family_naming_bp)
+app.register_blueprint(family_tap_bp)
 app.register_blueprint(reverse_dictionary_bp)
 app.register_blueprint(opposites_bp)
 
@@ -236,6 +241,8 @@ EXERCISES = [
     ('memory_bp.index', '🧠', 'Hafıza Çalışması'),
     ('image_memory_bp.index', '🖼️', 'Resim Hafızası'),
     ('reverse_dictionary.index', '📚', 'Ters Sözlük'),
+    ('family_naming.index', '👪', 'Bu Kim?'),
+    ('family_tap.index', '🔎', 'Yakınımı Bul'),
     ('opposites.index', '↔️', 'Zıt Kelimeler'),
     ('breathing_bp.index', '🫁', 'Nefes Egzersizi'),
 ]
@@ -287,12 +294,12 @@ def swap_step(number):
     if request.method == 'POST':
         # Empty means that the app chooses
         exercise = request.form.get('exercise') or None
-        if exercise and exercise not in daily_session.RUNS:
+        if exercise and (exercise not in daily_session.RUNS or not daily_session.RUNS[exercise].is_open()):
             abort(400)
         daily_session.swap(place, exercise)
         return redirect(url_for('index'))
     tiles = [{'exercise': exercise, 'is_recommended': exercise in daily_session.RECOMMENDED,
-              **exercise_tile(exercise)} for exercise in daily_session.RUNS]
+              **exercise_tile(exercise)} for exercise, run in daily_session.RUNS.items() if run.is_open()]
     return render_template('swap_step.html', number=number, tiles=tiles, picked=plan['picks'][place],
                            current=daily_session.todays_session(plan)['steps'][place]['exercise'])
 

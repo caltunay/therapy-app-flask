@@ -98,15 +98,16 @@ def get_last_answers(access_token, exercise):
     """Get the patient's last answer to each item of an exercise. None if they cannot be loaded."""
     return call_function('last_answers', access_token, exercise=exercise)
 
-def get_image_url(s3_key):
-    """Generate a presigned URL for the S3 object"""
-    s3 = boto3.client('s3',
+def s3_client():
+    return boto3.client('s3',
                     region_name=AWS_REGION,
                     aws_access_key_id=AWS_ACCESS_KEY,
                     aws_secret_access_key=AWS_SECRET_ACCESS_KEY
     )
-     
-    url = s3.generate_presigned_url('get_object',
+
+def get_image_url(s3_key):
+    """Generate a presigned URL for the S3 object"""
+    url = s3_client().generate_presigned_url('get_object',
                                     Params={'Bucket': AWS_BUCKET, 'Key':s3_key},
                                     ExpiresIn=3600
     )

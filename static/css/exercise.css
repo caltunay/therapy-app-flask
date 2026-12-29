@@ -358,7 +358,8 @@
 }
 
 /* Hints. Each kind has its own colour, shared by its button and its card. */
-.exercise [data-kind=meaning] {
+.exercise [data-kind=meaning],
+.exercise [data-kind=relation] {
     --hint-pale: #fff1c2;
     --hint-edge: #d99a00;
     --hint-number: var(--home-ink);
@@ -553,8 +554,14 @@
     resize: none;
 }
 
+/* Leaves room for Konuş, but not for Geç, which starts the next line */
 .can-speak textarea {
-    flex: 1 1 50%;
+    flex: 1 1 calc(100% - 200px);
+    padding-inline: 10px;
+}
+
+.can-speak textarea::placeholder {
+    white-space: nowrap;
 }
 
 .can-speak #speak-button {
@@ -778,6 +785,15 @@
 
 .stage-pictures #practice {
     margin-top: 14px;
+}
+
+/* Most photos of people are taller than they are wide */
+.stage-family .cells {
+    max-width: calc(var(--columns) * clamp(100px, (100dvh - var(--around)) / var(--rows), var(--largest)));
+}
+
+.stage-family .cell {
+    aspect-ratio: 1;
 }
 
 /* Zıt Kelimeler: the word and its Dinle button */

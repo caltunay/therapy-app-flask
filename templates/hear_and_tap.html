@@ -5,8 +5,8 @@
 {% block heading %}Dinle ve resmi bul{% endblock %}
 
 {% block task %}
-{{ listen_circle(url_for('hear_and_tap.listen', item=item_id)) }}
-<div class="cells is-choices" id="choices" style="--columns: 2; --rows: {{ image_urls|length // 2 }}">
+{{ listen_circle(url_for(request.blueprint ~ '.listen', item=item_id)) }}
+<div class="cells is-choices" id="choices" style="--columns: 2; --rows: {{ (image_urls|length + 1) // 2 }}">
     {% for image_url in image_urls %}
     <button type="button" class="cell" data-place="{{ loop.index0 }}"><img src="{{ image_url }}" alt="Resim {{ loop.index }}"></button>
     {% endfor %}
