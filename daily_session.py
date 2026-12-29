@@ -17,7 +17,7 @@ DEFAULTS = [
     ['word_guessing', 'reverse_dictionary'],
     ['hear_and_tap', 'pronunciation_game'],
     ['bosluk', 'word_pronunciation', 'phrases', 'memory',
-     'bosluk', 'word_pronunciation', 'phrases', 'image_memory'],
+     'bosluk', 'word_pronunciation', 'phrases', 'image_memory', 'opposites'],
 ]
 RECOMMENDED = DEFAULTS[0] + DEFAULTS[1]
 

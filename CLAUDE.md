@@ -24,6 +24,10 @@ Before adding or changing words or pictures in Resmi Bul, read `docs/agents/tap-
 
 Before adding or changing phrases in Günlük Sözler, read `docs/agents/phrases.md`.
 
+### Zıt Kelimeler pairs
+
+Before adding or changing pairs in Zıt Kelimeler, read `docs/agents/opposites.md`.
+
 ## Working rules
 
 These override any skill that says otherwise.

@@ -1,0 +1,33 @@
+{% extends "word_exercise.html" %}
+
+{% block heading %}Bunun zıddı ne?{% endblock %}
+
+{% block task %}
+{% include "_opposite_word.html" %}
+<div class="text-choices is-choices" id="choices">
+    {% for choice in choices %}
+    <button type="button" data-place="{{ loop.index0 }}">{{ choice }}</button>
+    {% endfor %}
+</div>
+{% endblock %}
+
+{% block buttons %}
+<a class="exercise-button" href="{{ next_url }}">Geç</a>
+{% endblock %}
+
+{% block scripts %}
+{{ super() }}
+<script src="{{ url_for('static', filename='tap-choices.js') }}"></script>
+<script>
+    const listenWord = document.getElementById('listen-word');
+    const listenUrl = new URL(listenWord.dataset.listen, location.href).href;
+
+    // Some phones only allow sound after a tap. There the patient taps Dinle first.
+    play(listenUrl, listenWord, { isQuiet: true });
+
+    setUpChoices({
+        // The word plays again. iPhones block sounds that start later than the tap itself.
+        onTap: function () { play(listenUrl, listenWord, { isQuiet: true }); }
+    });
+</script>
+{% endblock %}

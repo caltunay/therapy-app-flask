@@ -12,6 +12,7 @@ import bosluk
 import daily_session
 import data_services
 import image_memory
+import item_picker
 import practice_plan
 import reverse_dictionary
 import word_guessing
@@ -47,6 +48,7 @@ def client(monkeypatch, day):
     monkeypatch.setattr(bosluk, 'get_random_sentence', lambda level: {'sentence': 'Masa.'})
     monkeypatch.setattr(reverse_dictionary, 'get_clue_word',
                         lambda *args, **kwargs: {'word': 'masa', 'clue': 'Üstünde yemek yenir.', 'accepted': []})
+    monkeypatch.setattr(item_picker, 'get_last_answers', lambda token, exercise: [])
     for module in (word_guessing, image_memory):
         monkeypatch.setattr(module, 'get_image_url', lambda key: f'https://example.com/{key}')
     client = app.test_client()
@@ -119,15 +121,16 @@ def do_round(client, page, wrong_first=False):
 
 def test_the_default_is_word_finding_listening_and_one_that_changes(client, day):
     seen = []
-    for number in range(8):
+    for number in range(9):
         day['now'] = f'2026-12-{10 + number}'
         client.get('/bugun')
         seen.append(names(home(client)))
-    assert [names[0] for names in seen] == ['Kelime Çalışması', 'Ters Sözlük'] * 4
-    assert [names[1] for names in seen] == ['Resmi Bul', 'Dinleme Egzersizi'] * 4
+    assert [names[0] for names in seen] == ['Kelime Çalışması', 'Ters Sözlük'] * 4 + ['Kelime Çalışması']
+    assert [names[1] for names in seen] == ['Resmi Bul', 'Dinleme Egzersizi'] * 4 + ['Resmi Bul']
     assert [names[2] for names in seen] == [
         'Boşluk Doldurma', 'Telaffuz Çalışması', 'Günlük Sözler', 'Hafıza Çalışması',
-        'Boşluk Doldurma', 'Telaffuz Çalışması', 'Günlük Sözler', 'Resim Hafızası']
+        'Boşluk Doldurma', 'Telaffuz Çalışması', 'Günlük Sözler', 'Resim Hafızası',
+        'Zıt Kelimeler']
 
 
 def test_a_day_off_does_not_skip_an_exercise(client, day):

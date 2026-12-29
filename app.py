@@ -18,6 +18,7 @@ from word_guessing import word_guessing_bp
 from hear_and_tap import hear_and_tap_bp
 from phrases import phrases_bp
 from reverse_dictionary import reverse_dictionary_bp
+from opposites import opposites_bp
 import daily_session
 from answer_history import count_results, missed_answers, week_answers, words_found, words_won_back
 from data_services import get_random_entry, get_image_url
@@ -46,6 +47,7 @@ app.register_blueprint(word_guessing_bp)
 app.register_blueprint(hear_and_tap_bp)
 app.register_blueprint(phrases_bp)
 app.register_blueprint(reverse_dictionary_bp)
+app.register_blueprint(opposites_bp)
 
 # Context processor to make environment variables available to all templates
 @app.context_processor
@@ -237,6 +239,7 @@ EXERCISES = [
     ('memory_bp.index', '🧠', 'Hafıza Çalışması'),
     ('image_memory_bp.index', '🖼️', 'Resim Hafızası'),
     ('reverse_dictionary.index', '📚', 'Ters Sözlük'),
+    ('opposites.index', '↔️', 'Zıt Kelimeler'),
     ('breathing_bp.index', '🫁', 'Nefes Egzersizi'),
 ]
 
