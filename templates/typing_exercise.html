@@ -1,6 +1,8 @@
 {#
 An exercise where the patient types the answer. Set is_sentence for a taller answer box.
 An item opened with hints gets the hint button. Its page shows them with hint_list().
+Set can_speak for a Konuş button next to the answer box. The exercise's answer route then also
+gets recordings, and passes them to reply_to_voice in word_pronunciation.py.
 #}
 {% extends "word_exercise.html" %}
 
@@ -17,7 +19,7 @@ An item opened with hints gets the hint button. Its page shows them with hint_li
 {% block stage_class %}is-fitted{% endblock %}
 
 {% block buttons %}
-<form class="exercise-buttons typing" id="typing">
+<form class="exercise-buttons typing{% if can_speak %} can-speak{% endif %}" id="typing">
     {% if next_hint %}
     <button type="button" class="exercise-button is-hint" id="hint-button"
             data-number="{{ next_hint.number }}" data-kind="{{ next_hint.kind }}"
@@ -29,6 +31,11 @@ An item opened with hints gets the hint button. Its page shows them with hint_li
     <textarea id="typed" rows="{{ 2 if is_sentence else 1 }}" placeholder="Buraya yaz" aria-label="Cevabın"
               maxlength="300" enterkeyhint="done" autocomplete="off" autocapitalize="off"
               autocorrect="off" spellcheck="false"></textarea>
+    {% if can_speak %}
+    <button type="button" class="exercise-button" id="speak-button">
+        <i class="bi bi-mic-fill" aria-hidden="true"></i><span>Konuş</span>
+    </button>
+    {% endif %}
     <a class="exercise-button" href="{{ next_url }}">Geç</a>
     <button type="submit" class="exercise-button is-main">Kontrol et</button>
 </form>
@@ -69,19 +76,49 @@ An item opened with hints gets the hint button. Its page shows them with hint_li
         if (isChecking) return;
         isChecking = true;
         sendText(text)
-            .then(function (reply) {
-                if (!reply.is_right) {
-                    showMessage(reply.message);
-                    // On a small screen the message can push the hint out of view
-                    keepHintInView();
-                    return;
-                }
-                typed.blur();
-                showSolved(reply);
-            })
+            .then(showReply)
             .catch(showNoConnection)
             .finally(function () { isChecking = false; });
     });
+
+    function showReply(reply) {
+        if (!reply.is_right) {
+            showMessage(reply.message);
+            // On a small screen the message can push the hint out of view
+            keepHintInView();
+            return;
+        }
+        typed.blur();
+        showSolved(reply);
+    }
+    {% if can_speak %}
+
+    const speakButton = document.getElementById('speak-button');
+    setUpRecording(speakButton, {
+        onStart: function () {
+            showMessage('Seni dinliyorum...');
+            // Only Bitti works while the patient speaks
+            for (const part of typing.children) part.inert = part !== speakButton;
+        },
+        onDone: function (sound) {
+            showMessage('Bir saniye...');
+            const form = new FormData();
+            form.append('audio', sound, 'ses');
+            // The next item must wait: a late reply would bring the old one back
+            for (const part of typing.children) part.inert = true;
+            sendForReply(ANSWER_URL, { method: 'POST', body: form })
+                .then(function (reply) {
+                    speakButton.hidden = Boolean(reply.is_closed);
+                    if (!reply.message) reply.message = 'Bugün çok konuştun. Şimdi yazarak devam et.';
+                    showReply(reply);
+                })
+                .catch(showNoConnection)
+                .finally(function () {
+                    for (const part of typing.children) part.inert = false;
+                });
+        }
+    });
+    {% endif %}
 </script>
 {% if next_hint %}
 <script src="{{ url_for('static', filename='word-hints.js') }}"></script>
