@@ -9,20 +9,14 @@ from types import SimpleNamespace
 import pytest
 import requests
 
-import answers
-import bosluk
-import data_services
-import image_memory
-import read_aloud
-import reverse_dictionary
-import word_guessing
-import word_pronunciation
-import supabase_rest
-from answers import score_text
 from app import app
-from auth_service import auth_service
-from consent import CONSENT_VERSION
-from word_hints import first_syllable, hints_for
+from therapy.exercises import bosluk, image_memory, reverse_dictionary, word_guessing
+from therapy.practice import answers, voice
+from therapy.practice.answers import score_text
+from therapy.practice.word_hints import first_syllable, hints_for
+from therapy.services import data_services, read_aloud, supabase_rest
+from therapy.services.auth_service import auth_service
+from therapy.shared.consent import CONSENT_VERSION
 
 
 @pytest.fixture
@@ -130,7 +124,7 @@ def test_empty_text_is_refused(client, saved, body):
 
 
 def test_spoken_try_saves_text_and_never_audio(client, saved, monkeypatch):
-    monkeypatch.setattr(word_pronunciation, 'transcribe_audio', lambda audio: 'kasa')
+    monkeypatch.setattr(voice, 'transcribe_audio', lambda audio: 'kasa')
     client.get('/word-pronunciation/')
     speak(client, b'secret-audio')
     row = only(saved)
@@ -141,7 +135,7 @@ def test_spoken_try_saves_text_and_never_audio(client, saved, monkeypatch):
 
 def test_telaffuz_closes_after_40_voice_tries_and_typing_goes_on(client, saved, monkeypatch):
     heard = []
-    monkeypatch.setattr(word_pronunciation, 'transcribe_audio', lambda audio: heard.append(audio) or 'x')
+    monkeypatch.setattr(voice, 'transcribe_audio', lambda audio: heard.append(audio) or 'x')
     client.get('/word-pronunciation/')
     replies = [speak(client).get_json() for _ in range(41)]
     assert [reply['is_closed'] for reply in replies] == [False] * 39 + [True] * 2
@@ -180,7 +174,7 @@ def test_telaffuz_stays_open_when_tries_cannot_be_counted(client, monkeypatch):
 
 
 def test_recording_after_the_right_answer_is_refused(client, saved, monkeypatch):
-    monkeypatch.setattr(word_pronunciation, 'transcribe_audio', lambda audio: 'masa')
+    monkeypatch.setattr(voice, 'transcribe_audio', lambda audio: 'masa')
     client.get('/word-pronunciation/')
     assert speak(client).get_json()['is_right']
     assert speak(client).status_code == 400

@@ -2,10 +2,10 @@ from types import SimpleNamespace
 
 import pytest
 
-import menu
 from app import app
-from auth_service import auth_service
-from consent import CONSENT_VERSION
+from therapy.pages import menu
+from therapy.services.auth_service import auth_service
+from therapy.shared.consent import CONSENT_VERSION
 
 PASSWORD_FORM = {'password': 'old-pass', 'new_password': 'new-pass', 'confirm_password': 'new-pass'}
 

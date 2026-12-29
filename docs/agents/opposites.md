@@ -1,6 +1,6 @@
 # Adding pairs to Zıt Kelimeler
 
-In Zıt Kelimeler (opposites) the patient sees and hears a word and finds its opposite. The pairs are in `opposite_pairs.py`, and `item_picker.py` picks the next one. The decisions come from [How do the opposites and tap-the-picture exercises work?](https://github.com/caltunay/therapy-app-flask/issues/12).
+In Zıt Kelimeler (opposites) the patient sees and hears a word and finds its opposite. The pairs are in `therapy/content/opposite_pairs.py`, and `therapy/practice/item_picker.py` picks the next one. The decisions come from [How do the opposites and tap-the-picture exercises work?](https://github.com/caltunay/therapy-app-flask/issues/12).
 
 ## Rules for a pair
 

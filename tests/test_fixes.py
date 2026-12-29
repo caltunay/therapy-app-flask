@@ -4,15 +4,13 @@ import re
 
 import pytest
 
-import answers
-import bosluk
-import data_services
-import word_pronunciation
-import supabase_rest
 from app import app
-from auth_service import auth_service
-from consent import CONSENT_VERSION
-from text_utils import turkish_lower
+from therapy.exercises import bosluk, word_pronunciation
+from therapy.practice import answers, voice
+from therapy.services import data_services, supabase_rest
+from therapy.services.auth_service import auth_service
+from therapy.shared.consent import CONSENT_VERSION
+from therapy.shared.text_utils import turkish_lower
 
 
 @pytest.fixture
@@ -33,9 +31,10 @@ def test_turkish_lower():
 def test_failed_recording_is_not_scored(client, monkeypatch):
     saved = []
     monkeypatch.setattr(answers, '_save', lambda *args: saved.append(args))
+    monkeypatch.setattr(voice, 'tries_today', lambda exercise: 0)
     monkeypatch.setattr(word_pronunciation, 'tries_today', lambda exercise: 0)
     monkeypatch.setattr(word_pronunciation, 'get_word_or_sentence', lambda *args, **kwargs: 'elma')
-    monkeypatch.setattr(word_pronunciation, 'transcribe_audio', lambda audio: None)
+    monkeypatch.setattr(voice, 'transcribe_audio', lambda audio: None)
     client.get('/word-pronunciation/')
     response = client.post('/word-pronunciation/answer', data={'audio': (io.BytesIO(b'x'), 'a.webm')})
     assert response.get_json() == {'is_right': False, 'message': 'Seni duyamadım. Bir daha dene.'}

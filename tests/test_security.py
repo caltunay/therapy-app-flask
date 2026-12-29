@@ -2,10 +2,10 @@ from types import SimpleNamespace
 
 import pytest
 
-import analytics_session_duration
 from app import app
-from auth_service import auth_service
-from consent import CONSENT_VERSION
+from therapy.services import posthog
+from therapy.services.auth_service import auth_service
+from therapy.shared.consent import CONSENT_VERSION
 
 
 @pytest.fixture
@@ -39,7 +39,7 @@ def test_login_without_next_goes_home(client):
     assert log_in(client).location == '/'
 
 
-@pytest.mark.parametrize('page', ['/breathing', '/bosluk/?difficulty=zor&x=1'])
+@pytest.mark.parametrize('page', ['/breathing/', '/bosluk/?difficulty=zor&x=1'])
 def test_login_returns_to_the_page_that_required_it(client, page):
     login_url = client.get(page).location
     assert login_url.startswith('/login?next=')
@@ -56,14 +56,14 @@ def test_account_id_is_sent_as_a_query_value(monkeypatch):
         def json(self):
             return {'results': [], 'columns': []}
 
-    monkeypatch.setattr(analytics_session_duration, 'POSTHOG_QUERY_API_KEY', 'key')
-    monkeypatch.setattr(analytics_session_duration, 'POSTHOG_PROJECT_ID', '1')
-    monkeypatch.setattr(analytics_session_duration.requests, 'post',
-                        lambda url, headers, data, timeout: calls.append(data) or Response())
+    monkeypatch.setattr(posthog, 'POSTHOG_QUERY_API_KEY', 'key')
+    monkeypatch.setattr(posthog, 'POSTHOG_PROJECT_ID', '1')
+    monkeypatch.setattr(posthog.requests, 'post',
+                        lambda url, headers, json, timeout: calls.append(json) or Response())
     account_id = "x' OR 1=1 --"
-    assert analytics_session_duration.get_user_session_analytics(account_id) == []
+    assert posthog.get_user_session_analytics(account_id) == []
 
-    query = analytics_session_duration.json.loads(calls[0])['query']
+    query = calls[0]['query']
     assert query['values'] == {'account_id': account_id}
     assert 'WHERE distinct_id = {account_id}\n' in query['query']
     assert account_id not in query['query']

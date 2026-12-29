@@ -5,9 +5,8 @@ from types import SimpleNamespace
 import httpx
 import pytest
 
-import data_services
-import supabase_rest
-from auth_service import AuthService
+from therapy.services import data_services, supabase_rest
+from therapy.services.auth_service import AuthService
 
 KEY = 'sb_publishable_test'
 

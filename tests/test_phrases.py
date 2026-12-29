@@ -2,14 +2,12 @@ import io
 
 import pytest
 
-import answers
-import item_picker
-import phrases
-import word_pronunciation
 from app import app
-from consent import CONSENT_VERSION
-from phrase_list import GROUPS, PHRASES
-from phrases import simplify
+from therapy.content.phrase_list import GROUPS, PHRASES
+from therapy.exercises import phrases, shared_routes, word_pronunciation
+from therapy.exercises.phrases import simplify
+from therapy.practice import answers, item_picker, voice
+from therapy.shared.consent import CONSENT_VERSION
 
 PAGE = '/phrases/'
 PHRASE = 'Su istiyorum.'
@@ -29,8 +27,10 @@ def saved(monkeypatch):
 def client(monkeypatch, saved):
     monkeypatch.setattr(phrases, 'pick_next', lambda *args, **kwargs: PHRASE)
     monkeypatch.setattr(phrases, 'tries_today', lambda exercise: 0)
+    monkeypatch.setattr(voice, 'tries_today', lambda exercise: 0)
     monkeypatch.setattr(word_pronunciation, 'tries_today', lambda exercise: 0)
     monkeypatch.setattr(phrases, 'read_aloud', lambda text: text)
+    monkeypatch.setattr(shared_routes, 'read_aloud', lambda text: text)
     client = app.test_client()
     with client.session_transaction() as session:
         session.update(user_id='u1', access_token='token-1', consent_version=CONSENT_VERSION)
@@ -143,7 +143,7 @@ def test_close_is_measured_against_the_nearest_version(client, saved):
 
 
 def test_saying_the_phrase(client, saved, monkeypatch):
-    monkeypatch.setattr(word_pronunciation, 'transcribe_audio', lambda audio: 'su verir misiniz')
+    monkeypatch.setattr(voice, 'transcribe_audio', lambda audio: 'su verir misiniz')
     client.get(f'{PAGE}?level=zor')
     assert speak(client)['is_right']
     assert saved[-1]['try_text'] == 'su verir misiniz'

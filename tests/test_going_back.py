@@ -6,20 +6,13 @@ from io import BytesIO
 
 import pytest
 
-import answers
-import bosluk
-import data_services
-import family_exercises
-import family_photos
-import hear_and_tap
-import image_memory
-import item_picker
-import past_items
-import reverse_dictionary
-import word_guessing
-import word_pronunciation
 from app import app
-from consent import CONSENT_VERSION
+from therapy.exercises import (
+    bosluk, hear_and_tap, image_memory, phrases, reverse_dictionary, word_guessing, word_pronunciation
+)
+from therapy.practice import answers, item_picker, past_items, voice
+from therapy.services import data_services, family_photo_store
+from therapy.shared.consent import CONSENT_VERSION
 
 PAGES = ['/word-guessing/', '/hear-and-tap/', '/pronunciation-game/', '/phrases/', '/bosluk/',
          '/word-pronunciation/', '/reverse-dictionary/', '/bu-kim/', '/yakinimi-bul/', '/opposites/']
@@ -61,11 +54,12 @@ def client(monkeypatch, saved):
         monkeypatch.setattr(module, name, new_word)
     monkeypatch.setattr(hear_and_tap, 'get_picture_choices', new_pictures)
     monkeypatch.setattr(item_picker, 'get_last_answers', lambda token, exercise: [])
+    monkeypatch.setattr(voice, 'tries_today', lambda exercise: 0)
     monkeypatch.setattr(word_pronunciation, 'tries_today', lambda exercise: 0)
-    monkeypatch.setattr('phrases.tries_today', lambda exercise: 0)
-    for module in (word_guessing, hear_and_tap, image_memory, family_photos):
+    monkeypatch.setattr(phrases, 'tries_today', lambda exercise: 0)
+    for module in (word_guessing, hear_and_tap, image_memory, family_photo_store):
         monkeypatch.setattr(module, 'get_image_url', lambda key: f'https://example.com/{key}')
-    monkeypatch.setattr(family_photos, '_read_photos', lambda: [
+    monkeypatch.setattr(family_photo_store, '_read_photos', lambda: [
         {'id': f'p{number}', 'name': f'Kişi {number}', 'relation': 'Kızım'} for number in range(9)])
     client = app.test_client()
     with client.session_transaction() as session:
@@ -219,7 +213,7 @@ def test_a_deleted_family_photo_gives_another_one(client, monkeypatch):
     first = open_page(client, '/bu-kim/')
     name = item_of(client, '/bu-kim/')['expected']
     left = [{'id': 'p10', 'name': 'Ayşe', 'relation': 'Kızım'}]
-    monkeypatch.setattr(family_photos, '_read_photos', lambda: left)
+    monkeypatch.setattr(family_photo_store, '_read_photos', lambda: left)
     assert name != 'Ayşe'
     open_page(client, address_of(first))
     assert item_of(client, '/bu-kim/')['expected'] == 'Ayşe'
@@ -229,8 +223,9 @@ def test_telaffuz_closed_for_today_still_shows_solved_words(client, monkeypatch)
     first = open_page(client, '/word-pronunciation/')
     second = open_page(client, next_of(first))
     expected = item_of(client, '/word-pronunciation/')['expected']
-    monkeypatch.setattr(word_pronunciation, 'transcribe_audio', lambda audio: expected)
+    monkeypatch.setattr(voice, 'transcribe_audio', lambda audio: expected)
     client.post('/word-pronunciation/answer', data={'audio': (BytesIO(b'x'), 'ses')})
+    monkeypatch.setattr(voice, 'tries_today', lambda exercise: 40)
     monkeypatch.setattr(word_pronunciation, 'tries_today', lambda exercise: 40)
     assert so_far(open_page(client, address_of(second)))['reply']['is_right']
     assert 'Bugünlük bu kadar' in open_page(client, address_of(first))
@@ -249,7 +244,7 @@ def test_another_account_does_not_get_the_items(client):
 def test_logging_out_removes_the_items(client, monkeypatch):
     open_page(client, '/bu-kim/')
     assert client.get_cookie('past_family_naming', path='/bu-kim')
-    monkeypatch.setattr('app.auth_service.sign_out', lambda token: None)
+    monkeypatch.setattr('therapy.services.auth_service.auth_service.sign_out', lambda token: None)
     client.get('/logout')
     assert not client.get_cookie('past_family_naming', path='/bu-kim')
 

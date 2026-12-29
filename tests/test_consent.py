@@ -3,10 +3,10 @@ from types import SimpleNamespace
 
 import pytest
 
-import app as app_module
 from app import app
-from auth_service import auth_service
-from consent import CONSENT_VERSION
+from therapy.pages import progress as progress_page
+from therapy.services.auth_service import auth_service
+from therapy.shared.consent import CONSENT_VERSION
 
 SIGNUP_FORM = {'email': 'a@example.com', 'password': 'abcdef', 'confirm_password': 'abcdef'}
 
@@ -41,7 +41,7 @@ class FakeAuth:
 def auth(monkeypatch):
     fake = FakeAuth()
     monkeypatch.setattr(auth_service, '_client', lambda: SimpleNamespace(auth=fake))
-    monkeypatch.setattr(app_module, 'get_user_session_analytics', lambda account_id: None)
+    monkeypatch.setattr(progress_page, 'get_user_session_analytics', lambda account_id: None)
     monkeypatch.setenv('POSTHOG_PROJECT_KEY', 'phc_test')
     return fake
 

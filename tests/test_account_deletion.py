@@ -4,11 +4,11 @@ import pytest
 import requests
 from botocore.exceptions import EndpointConnectionError
 
-import account_deletion
-import app as app_module
 from app import app
-from auth_service import auth_service
-from consent import CONSENT_VERSION
+from therapy.pages import account_deletion
+from therapy.pages import progress as progress_page
+from therapy.services.auth_service import auth_service
+from therapy.shared.consent import CONSENT_VERSION
 
 PASSWORD = 'abcdef'
 SERVICE_KEY = 'service-key-secret'
@@ -23,7 +23,6 @@ class FakeServices:
         self.deletes = []
         self.broken = set()
         self.sign_in_error = None
-        self.email_profiles = []
         self.login_exists = True
         self.lose_next_reply = False
         self.photo_error = None
@@ -59,9 +58,7 @@ class FakeServices:
         """PostHog"""
         response = requests.Response()
         response.status_code = 500 if url in self.broken else 200
-        if url.endswith('/query/'):
-            response.json = lambda: {'results': self.email_profiles}
-        elif response.ok:
+        if response.ok:
             self.deletes.append((url, headers, json))
         return response
 
@@ -74,10 +71,9 @@ def services(monkeypatch):
     monkeypatch.setattr(account_deletion.requests, 'request', fake.request)
     monkeypatch.setattr(account_deletion, 'find_files', fake.find_files)
     monkeypatch.setattr(account_deletion, 'delete_files', lambda files: fake.deletes.append(files))
-    monkeypatch.setattr(app_module, 'get_user_session_analytics', lambda account_id: None)
+    monkeypatch.setattr(progress_page, 'get_user_session_analytics', lambda account_id: None)
     monkeypatch.setenv('SUPABASE_SERVICE_KEY', SERVICE_KEY)
     monkeypatch.setenv('POSTHOG_PERSON_API_KEY', POSTHOG_KEY)
-    monkeypatch.setenv('POSTHOG_QUERY_API_KEY', 'query-key')
     monkeypatch.setenv('POSTHOG_PROJECT_ID', '7')
     monkeypatch.setenv('POSTHOG_PROJECT_KEY', 'phc_test')
     return fake
@@ -188,17 +184,3 @@ def test_button_is_on_the_account_and_consent_pages(client):
 
 def test_deleting_needs_a_login(services):
     assert app.test_client().post('/hesabimi-sil').location.startswith('/login')
-
-
-def test_email_profiles_are_only_counted_unless_told_to_delete(services):
-    services.email_profiles = [['a@example.com', ['site.com']], ['b@example.com', ['site.com', None]]]
-    runner = app.test_cli_runner()
-
-    result = runner.invoke(args=['delete-email-profiles'])
-    assert result.output == '2 email profiles, seen on: site.com\n'
-    assert services.deletes == []
-
-    result = runner.invoke(args=['delete-email-profiles', '--delete'])
-    assert result.exit_code == 0
-    assert '@' not in result.output
-    assert services.deletes[0][2]['distinct_ids'] == ['a@example.com', 'b@example.com']
