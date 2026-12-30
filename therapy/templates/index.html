@@ -10,26 +10,34 @@
     <a class="home-go" href="{{ url_for('exercise_list.index') }}">Egzersiz seç</a>
     {% else %}
     {% set left = steps | rejectattr('is_finished') | list %}
-    {% if session.name %}<p class="home-lead home-name">Merhaba, {{ session.name }}</p>{% endif %}
-    <h1>{{ left | length ~ ' egzersiz kaldı' if left else 'Bugün bitti. Tebrikler!' }}</h1>
+    <div class="today-top">
+        <div>
+            {% if session.name %}<p class="home-lead home-name">Merhaba, {{ session.name }}</p>{% endif %}
+            <h1>{{ left | length ~ ' egzersiz kaldı' if left else 'Bugün bitti. Tebrikler!' }}</h1>
+        </div>
+        {# One flower opens for each finished exercise #}
+        <div class="sprouts" aria-hidden="true">
+            {% for step in steps %}<span class="stem{% if step.is_finished %} is-grown{% endif %}"></span>{% endfor %}
+        </div>
+    </div>
     {% if easy_place is not none %}
     {% set easy = steps[easy_place] %}
     <div class="suggestion">
         <p><b>{{ easy.name }}</b> artık sana kolay geliyor. Değiştirelim mi?</p>
         <div>
             <form method="post" action="{{ url_for('today.keep_exercise') }}">
-                <button name="exercise" value="{{ easy.exercise }}">Kalsın</button>
+                <button class="stock" name="exercise" value="{{ easy.exercise }}">Kalsın</button>
             </form>
-            <a href="{{ url_for('today.swap_step', number=easy_place + 1) }}">Değiştir</a>
+            <a class="stock" href="{{ url_for('today.swap_step', number=easy_place + 1) }}">Değiştir</a>
         </div>
     </div>
     {% endif %}
     <ol class="steps">
         {% for step in steps %}
-        <li class="{% if step.is_finished %}is-done{% elif step.is_next %}is-next{% endif %}">
+        <li class="stock{% if step.is_finished %} is-done{% elif step.is_next %} is-next{% endif %}">
             {# A finished exercise has nothing left to open. An a without href is not a link. #}
             <a class="step-open" {% if not step.is_finished %}href="{{ url_for('today.go_on', egzersiz=step.exercise) }}"{% endif %}>
-                <span class="step-emoji" aria-hidden="true">{{ step.emoji }}</span>
+                <i class="icon bi bi-{{ step.icon }}" aria-hidden="true"></i>
                 <span class="step-name">{{ step.name }}
                     {% if step.is_finished %}<small>✓ Bitti</small>
                     {% elif step.done %}<small>{{ step.done }} / {{ step.count }}</small>{% endif %}

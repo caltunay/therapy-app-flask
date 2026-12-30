@@ -6,9 +6,9 @@
 <div class="home">
     <h1>Egzersizler</h1>
     <div class="tiles">
-        {% for endpoint, emoji, name in exercises %}
+        {% for endpoint, icon, name in exercises %}
         <a class="tile" href="{{ url_for(endpoint) }}">
-            <span aria-hidden="true">{{ emoji }}</span>{{ name }}
+            <i class="icon bi bi-{{ icon }}" aria-hidden="true"></i>{{ name }}
         </a>
         {% endfor %}
     </div>

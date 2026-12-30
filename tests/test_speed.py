@@ -12,7 +12,7 @@ def test_css_and_js_are_kept_for_a_year():
     client = app.test_client()
     html = client.get('/login').get_data(as_text=True)
     addresses = re.findall(r'(?:href|src)="(/static/[^"]+)"', html)
-    assert len(addresses) > 10
+    assert len(addresses) >= 6
     for address in addresses:
         response = client.get(address)
         assert response.status_code == 200

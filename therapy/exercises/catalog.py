@@ -20,26 +20,27 @@ daily_session.RUNS.update({run.exercise: run for run in [
     family_exercises.tap_run, reverse_dictionary.run, opposites.run,
 ]})
 
-# (page, emoji, name) for each tile on the Egzersizler tab
+# (page, icon, name) for each tile on the Egzersizler tab. The icon is a Bootstrap icon and its
+# colour, which stands for what is practised: words, listening, speaking or memory. See .icon in home.css.
 EXERCISES = [
-    ('word_guessing.index', '📖', 'Kelime Çalışması'),
-    ('hear_and_tap.index', '👆', 'Resmi Bul'),
-    ('pronunciation_game.index', '👂', 'Dinleme Egzersizi'),
-    ('phrases.index', '💬', 'Günlük Sözler'),
-    ('bosluk_bp.index', '📝', 'Boşluk Doldurma'),
-    ('word_pronunciation.index', '🎤', 'Telaffuz Çalışması'),
-    ('memory_bp.index', '🧠', 'Hafıza Çalışması'),
-    ('image_memory_bp.index', '🖼️', 'Resim Hafızası'),
-    ('reverse_dictionary.index', '📚', 'Ters Sözlük'),
-    ('family_naming.index', '👪', 'Bu Kim?'),
-    ('family_tap.index', '🔎', 'Yakınımı Bul'),
-    ('opposites.index', '↔️', 'Zıt Kelimeler'),
-    ('breathing_bp.index', '🫁', 'Nefes Egzersizi'),
+    ('word_guessing.index', 'book-fill is-words', 'Kelime Çalışması'),
+    ('hear_and_tap.index', 'hand-index-thumb-fill is-listening', 'Resmi Bul'),
+    ('pronunciation_game.index', 'ear-fill is-listening', 'Dinleme Egzersizi'),
+    ('phrases.index', 'chat-dots-fill is-speaking', 'Günlük Sözler'),
+    ('bosluk_bp.index', 'input-cursor-text is-words', 'Boşluk Doldurma'),
+    ('word_pronunciation.index', 'mic-fill is-speaking', 'Telaffuz Çalışması'),
+    ('memory_bp.index', 'grid-3x3-gap-fill is-memory', 'Hafıza Çalışması'),
+    ('image_memory_bp.index', 'images is-memory', 'Resim Hafızası'),
+    ('reverse_dictionary.index', 'journal-bookmark-fill is-words', 'Ters Sözlük'),
+    ('family_naming.index', 'people-fill is-speaking', 'Bu Kim?'),
+    ('family_tap.index', 'person-bounding-box is-listening', 'Yakınımı Bul'),
+    ('opposites.index', 'arrow-left-right is-words', 'Zıt Kelimeler'),
+    ('breathing_bp.index', 'lungs-fill is-memory', 'Nefes Egzersizi'),
 ]
 
 
 def exercise_tile(exercise):
-    """The emoji and name of an exercise that can be part of the daily session"""
+    """The icon and name of an exercise that can be part of the daily session"""
     blueprint = daily_session.RUNS[exercise].blueprint
-    return next({'emoji': emoji, 'name': name} for endpoint, emoji, name in EXERCISES
+    return next({'icon': icon, 'name': name} for endpoint, icon, name in EXERCISES
                 if endpoint == f'{blueprint}.index')

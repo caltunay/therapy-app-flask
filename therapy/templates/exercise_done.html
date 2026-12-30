@@ -6,9 +6,10 @@
 {% block heading %}{{ 'Bugünkü çalışman bitti. Tebrikler!' if is_in_session and not next_title else 'Bitti. Tebrikler!' }}{% endblock %}
 
 {% block stage %}
+<div class="sprouts" aria-hidden="true">{% for _ in range(3) %}<span class="stem is-grown"></span>{% endfor %}</div>
 <p class="exercise-name">{{ title }}</p>
 {% if new_level %}
-<p class="level-up"><span aria-hidden="true">🎉</span><b>Seviyen yükseldi!</b>Yeni seviye: {{ new_level }}</p>
+<p class="level-up"><b>Seviyen yükseldi!</b>Yeni seviye: {{ new_level }}</p>
 {% endif %}
 {% if next_title %}<p class="exercise-name">Sırada: <b>{{ next_title }}</b></p>{% endif %}
 {% endblock %}

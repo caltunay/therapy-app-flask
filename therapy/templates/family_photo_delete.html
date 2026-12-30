@@ -9,8 +9,8 @@
     {% if error %}<p class="home-error" role="alert">{{ error }}</p>{% endif %}
     <img class="family-large" src="{{ image_url }}" alt="{{ photo.name }}">
     <form class="home-choice" method="post">
-        <a href="{{ url_for('family_photos.index') }}">Vazgeç</a>
-        <button class="is-delete">Evet, sil</button>
+        <a class="home-button stock" href="{{ url_for('family_photos.index') }}">Vazgeç</a>
+        <button class="home-button stock is-delete">Evet, sil</button>
     </form>
 </div>
 {% endblock %}

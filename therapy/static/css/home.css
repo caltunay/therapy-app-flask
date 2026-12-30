@@ -1,48 +1,53 @@
-/* Top bar, home tabs and the three home screens */
-:root {
-    --home-blue: #0d6efd;
-    --home-blue-dark: #0a3f94;
-    --home-blue-pale: #e8f1ff;
-    --home-ink: #1b2533;
-    --home-muted: #526071;
-    --home-grey: #f1f4f8;
-    --home-line: #d5dde8;
-    --tabs-height: calc(84px + env(safe-area-inset-bottom, 0px));
+/* Top bar, tabs, and every page that is not an exercise */
+
+/* Top bar: a sheet with a torn edge */
+.topbar {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--space-xs);
+    min-height: 68px;
+    padding: var(--space-xs) var(--space-md);
+    background: var(--grain) var(--color-card);
 }
 
-/* Top bar */
-.topbar {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 6px 16px;
-    background: var(--home-blue);
+.topbar::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: 0;
+    width: 100%;
+    height: 16px;
+    margin-top: -1px;
+    background: var(--tear) repeat-x;
+    pointer-events: none;
 }
 
 .topbar a {
     display: flex;
     align-items: center;
     min-height: 48px;
-    color: #fff;
-    text-decoration: none;
 }
 
 .topbar-brand {
     margin-right: auto;
-    font-size: 1.25rem;
-    font-weight: 700;
+    color: var(--color-ink);
+    font-size: 1.35rem;
+    font-weight: 600;
+    letter-spacing: -.02em;
+    text-decoration: none;
 }
 
 .topbar-link {
-    padding: 0 10px;
+    padding: 0 var(--space-sm);
     font-size: 1.1rem;
     font-weight: 600;
 }
 
 .topbar-menu {
-    gap: 8px;
-    border: 2px solid #fff;
-    border-radius: 14px;
+    --edge: 4px;
+    gap: var(--space-xs);
 }
 
 .topbar-menu i {
@@ -50,22 +55,23 @@
     line-height: 1;
 }
 
-.topbar .topbar-menu[aria-current] {
-    background: #fff;
-    color: var(--home-blue-dark);
+.topbar-menu[aria-current] {
+    --fill: var(--color-ink);
+    --edge-color: var(--color-ink);
+    color: var(--color-card);
 }
 
 /* Tabs */
 .tabs {
     position: fixed;
     inset: auto 0 0;
-    z-index: 1030;
+    z-index: 10;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     height: var(--tabs-height);
     padding-bottom: env(safe-area-inset-bottom, 0px);
-    background: #fff;
-    border-top: 2px solid var(--home-line);
+    background: var(--grain) var(--color-card);
+    border-top: 2px solid var(--color-rule);
 }
 
 .tabs a {
@@ -73,68 +79,120 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    color: var(--home-ink);
-    font-size: 1.1rem;
+    gap: var(--space-2xs);
+    color: var(--color-muted);
+    font-size: 1.05rem;
     font-weight: 600;
     line-height: 1.2;
     text-decoration: none;
 }
 
-.tabs span {
-    font-size: 1.6rem;
+.tabs a:focus-visible {
+    outline-offset: -5px;
+}
+
+.tabs i {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 36px;
+    border-radius: var(--radius-round);
+    font-size: 1.5rem;
+    line-height: 1;
 }
 
 .tabs [aria-current] {
-    background: var(--home-blue-pale);
-    box-shadow: inset 0 5px 0 var(--home-blue);
-    color: var(--home-blue-dark);
+    color: var(--color-ink);
+}
+
+.tabs [aria-current] i {
+    background: var(--color-ink);
+    color: var(--color-card);
 }
 
 /* Keeps the end of the page clear of the fixed tabs */
 .has-tabs {
-    height: auto;
     padding-bottom: var(--tabs-height);
 }
 
-.topbar a:focus-visible,
-.tabs a:focus-visible,
-.home a:focus-visible,
-.home button:focus-visible {
-    outline: 4px solid #ffb703;
-    outline-offset: -4px;
+.page {
+    flex: 1;
+    width: 100%;
+    max-width: 732px;
+    margin: 0 auto;
+    padding: var(--space-xl) var(--space-md) var(--space-lg);
 }
 
-/* Home screens */
+.site-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    column-gap: var(--space-sm);
+    padding: 0 var(--space-md) var(--space-xs);
+    color: var(--color-muted);
+    font-size: 1rem;
+}
+
+.site-footer span {
+    flex-basis: 100%;
+    text-align: center;
+}
+
+.site-footer a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: inherit;
+}
+
+/* Every page */
 .home {
     display: grid;
-    gap: 20px;
-    max-width: 700px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-lg);
+}
+
+/* Login and the other pages with one short form */
+.home.is-narrow {
+    max-width: 440px;
     margin: 0 auto;
-    color: var(--home-ink);
 }
 
 .home h1 {
-    margin: 0;
-    color: inherit;
-    font-size: 2.1rem;
-    line-height: 1.15;
+    font-size: 2.2rem;
 }
 
-/* The shared colour for headings turns white in dark mode, but this page stays light */
 .home h2 {
-    color: inherit;
+    font-size: 1.5rem;
 }
 
 .home-lead {
-    margin: 0;
-    color: var(--home-muted);
-    font-size: 1.3rem;
+    color: var(--color-muted);
+    font-size: 1.25rem;
+    line-height: 1.35;
+}
+
+.home-lead b {
+    color: var(--color-ink);
+}
+
+/* Heading with the garden beside it */
+.today-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 120px;
+    align-items: end;
+    gap: var(--space-md);
+}
+
+.today-top .home-lead {
+    margin-bottom: var(--space-2xs);
 }
 
 /* A step of the daily session: what it is, how far it is, and the way to change it */
 .steps {
     display: grid;
-    gap: 12px;
+    gap: var(--space-sm);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -143,64 +201,75 @@
 .steps li {
     display: flex;
     min-height: 84px;
-    border: 2px solid var(--home-line);
-    border-radius: 18px;
-    background: #fff;
 }
 
 .steps .is-next {
-    border: 4px solid var(--home-blue);
-    background: var(--home-blue-pale);
+    --edge-color: var(--color-ink);
 }
 
 .steps .is-done {
-    background: var(--home-grey);
+    --fill: var(--color-mint-pale);
+    --edge-color: var(--color-mint);
 }
 
-/* Two buttons side by side, each as tall as the row, with a line between them */
+/* Two buttons side by side, each as tall as the row */
 .step-open {
     display: flex;
     flex: 1;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-sm);
     min-width: 0;
-    padding: 8px 8px 8px 14px;
-    border-radius: 16px 0 0 16px;
+    padding: var(--space-xs) var(--space-2xs) var(--space-xs) var(--space-sm);
+    border-radius: var(--radius-stock);
     color: inherit;
     text-decoration: none;
 }
 
-.step-swap {
-    border-left: 2px solid var(--home-line);
-    border-radius: 0 16px 16px 0;
+/* The picture of an exercise. Its colour goes with the kind: words, listening, memory, people. */
+.icon {
+    --icon-fill: var(--color-sugar);
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: var(--icon-fill);
+    color: var(--color-ink);
+    font-size: 1.75rem;
+    line-height: 1;
 }
 
-.step-open[href]:active,
-.step-swap:active {
-    background: #cfe1ff;
+.icon.is-listening {
+    --icon-fill: var(--color-coral-pale);
 }
 
-.step-emoji {
-    font-size: 2rem;
+.icon.is-speaking {
+    --icon-fill: var(--color-mint);
+}
+
+.icon.is-memory {
+    --icon-fill: var(--color-sand);
 }
 
 .step-name {
     flex: 1;
     min-width: 0;
     font-size: 1.3rem;
-    font-weight: 700;
-    line-height: 1.2;
+    font-weight: 600;
+    line-height: 1.15;
+    overflow-wrap: break-word;
 }
 
 .step-name small {
     display: block;
-    margin-top: 2px;
-    color: var(--home-muted);
+    margin-top: var(--space-2xs);
+    color: var(--color-muted);
     font-size: 1.1rem;
 }
 
 .steps .is-done small {
-    color: #08734f;
+    color: var(--color-mint-deep);
 }
 
 .step-swap,
@@ -208,216 +277,107 @@
     display: flex;
     align-items: center;
     min-height: 56px;
-    padding: 0 10px;
-    color: var(--home-blue-dark);
     font-size: 1.1rem;
     font-weight: 600;
+}
+
+.step-swap {
+    padding: 0 var(--space-md) 0 var(--space-xs);
+    border-radius: var(--radius-stock);
 }
 
 .home-back {
+    gap: var(--space-xs);
     justify-self: start;
-    padding: 0;
+    margin: calc(-1 * var(--space-md)) 0;
 }
 
 .suggestion {
-    padding: 16px;
-    border-radius: 18px;
-    background: #fff4d6;
+    display: grid;
+    gap: var(--space-sm);
+    padding: var(--space-md);
+    border-radius: var(--radius-card);
+    background: var(--grain) var(--color-sugar);
     font-size: 1.25rem;
 }
 
-.suggestion p {
-    margin: 0 0 12px;
-}
-
-.suggestion div {
+.suggestion div,
+.home-choice {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    gap: var(--space-sm);
 }
 
-.suggestion a,
-.suggestion button {
+/* Buttons */
+.home-button,
+.home-go,
+.suggestion .stock {
     display: grid;
     place-items: center;
     width: 100%;
-    min-height: 60px;
-    border: 2px solid var(--home-ink);
-    border-radius: 14px;
-    background: #fff;
-    color: var(--home-ink);
-    font-size: 1.2rem;
-    font-weight: 700;
-    text-decoration: none;
-}
-
-.home-go {
-    display: grid;
-    place-items: center;
-    width: 100%;
-    border: 0;
-    min-height: 92px;
-    border-radius: 22px;
-    background: var(--home-blue);
-    box-shadow: 0 6px 0 var(--home-blue-dark);
-    color: #fff;
-    font-size: 1.9rem;
-    font-weight: 800;
-    text-decoration: none;
-}
-
-/* Words on the İlerlemem tab */
-.words h2 {
-    margin: 0 0 12px;
-    font-size: 1.5rem;
-    font-weight: 700;
-    line-height: 1.2;
-}
-
-.words ul {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-}
-
-.words li {
-    padding: 8px 14px;
-    border-radius: 14px;
-    background: #dcf5ea;
-    font-size: 1.25rem;
+    min-height: 68px;
+    padding: var(--space-xs) var(--space-md);
+    font-size: 1.3rem;
     font-weight: 600;
-    overflow-wrap: anywhere;
-}
-
-.words .is-rest {
-    padding-inline: 4px;
-    background: none;
-    color: var(--home-muted);
-    font-weight: 400;
-}
-
-.home-link {
-    justify-self: start;
-    padding: 12px 0;
-    color: var(--home-blue-dark);
-    font-size: 1.1rem;
-}
-
-/* The Aile için page */
-.results {
-    display: grid;
-    gap: 12px;
-}
-
-.results section {
-    padding: 14px;
-    border: 2px solid var(--home-line);
-    border-radius: 18px;
-}
-
-.results h2 {
-    margin: 0;
-    font-size: 1.25rem;
-    font-weight: 700;
-}
-
-.results p {
-    margin: 4px 0 0;
-    color: var(--home-muted);
-    font-size: 1.1rem;
-}
-
-.results dl {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 6px;
-    margin: 12px 0 0;
+    line-height: 1.15;
     text-align: center;
 }
 
-.results dl div {
-    display: flex;
-    flex-direction: column-reverse;
-    padding: 6px 2px;
-    border-radius: 12px;
-    background: var(--home-grey);
+.home-go {
+    --edge: 7px;
+    min-height: 88px;
+    border-radius: var(--radius-card);
+    font-size: 1.75rem;
 }
 
-.results dt {
-    font-size: 1rem;
-    font-weight: 400;
+.home-button[aria-pressed=true] {
+    --fill: var(--color-ink);
+    --edge-color: var(--color-ink);
+    color: var(--color-card);
 }
 
-.results dd {
-    margin: 0;
-    font-size: 1.4rem;
-    font-weight: 700;
-}
-
-/* Quiet on purpose, and far from the other buttons */
-.home-delete {
-    justify-self: start;
-    margin-top: 40px;
-    padding: 12px 0;
-    color: #b02a37;
-    font-size: 1.1rem;
+.home-button.is-delete {
+    --fill: var(--color-coral-pale);
+    --edge-color: var(--color-coral-deep);
+    color: var(--color-danger);
 }
 
 /* Exercise tiles: 2 per row on a phone, 3 on a tablet */
 .tiles {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-sm);
 }
 
 .tile {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    min-height: 132px;
-    padding: 14px 8px;
-    border: 2px solid var(--home-line);
-    border-radius: 18px;
-    background: #fff;
-    color: var(--home-ink);
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-sm);
+    min-height: 136px;
+    padding: var(--space-sm);
     font-size: 1.2rem;
     font-weight: 600;
-    line-height: 1.2;
-    text-align: center;
-    text-decoration: none;
+    line-height: 1.15;
+    text-align: left;
 }
 
 .tile[aria-current] {
-    border: 4px solid var(--home-blue);
+    --edge-color: var(--color-ink);
 }
 
 .tile small {
-    margin-top: 4px;
-    color: var(--home-blue-dark);
+    display: block;
+    margin-top: var(--space-2xs);
+    color: var(--color-muted);
     font-size: 1rem;
 }
 
-.tile span {
-    margin-bottom: 6px;
-    font-size: 2.4rem;
-}
-
-@media (min-width: 700px) {
-    .tiles {
-        grid-template-columns: repeat(3, 1fr);
-        gap: 16px;
-    }
-}
-
-/* Minutes per day */
+/* Minutes per day, as a garden. The stem is as tall as the day was long. */
 .bars {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
-    gap: 8px;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     margin: 0;
     padding: 0;
     list-style: none;
@@ -428,190 +388,226 @@
 .bar-space {
     display: flex;
     flex-direction: column;
+    align-items: center;
     justify-content: flex-end;
-    height: 190px;
-    font-weight: 700;
+    height: 240px;
+    margin-bottom: var(--space-xs);
+    border-bottom: 10px solid var(--color-leaf);
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.bars li:first-child .bar-space {
+    border-radius: 0 0 0 10px;
+}
+
+.bars li:last-child .bar-space {
+    border-radius: 0 0 10px;
 }
 
 .bar {
-    min-height: 4px;
-    border-radius: 6px 6px 0 0;
-    background: #9ec3fb;
+    --flower: var(--color-coral);
+    position: relative;
+    width: 8px;
+    margin-top: 38px;
+    background: var(--color-leaf);
+}
+
+.bar::before {
+    content: 'o';
+    position: absolute;
+    bottom: calc(100% - 10px);
+    left: 50%;
+    color: var(--flower);
+    font-size: 58px;
+    font-weight: 600;
+    line-height: 38px;
+    transform: translateX(-50%);
+}
+
+.bars li:nth-child(3n + 2) .bar {
+    --flower: var(--color-blue);
+}
+
+.bars li:nth-child(3n + 2) .bar::before {
+    content: 'x';
+}
+
+.bars li:nth-child(3n) .bar {
+    --flower: var(--color-accent-deep);
+}
+
+.bars li:nth-child(3n) .bar::before {
+    content: 'u';
+}
+
+/* A day without practice is bare soil */
+.bar[data-minutes="0"] {
+    margin-top: 0;
+}
+
+.bars li .bar[data-minutes="0"]::before {
+    content: none;
 }
 
 .bars li:last-child {
-    font-weight: 700;
-}
-
-.bars li:last-child .bar {
-    background: var(--home-blue);
-}
-
-/* A wide button under the tiles */
-.home-wide {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    min-height: 72px;
-    border: 2px solid var(--home-line);
-    border-radius: 18px;
-    background: var(--home-blue-pale);
-    color: var(--home-blue-dark);
-    font-size: 1.25rem;
-    font-weight: 700;
-    text-decoration: none;
-}
-
-.home-error {
-    margin: 0;
-    padding: 14px;
-    border-radius: 14px;
-    background: #fde8ea;
-    color: #8f1f2b;
-    font-size: 1.2rem;
     font-weight: 600;
 }
 
-.home-saved {
-    margin: 0;
-    padding: 14px;
-    border-radius: 14px;
-    background: #dcf5ea;
-    color: #08734f;
-    font-size: 1.2rem;
-    font-weight: 600;
-}
-
-.home-save {
-    min-height: 72px;
-    border: 3px solid var(--home-blue);
-    border-radius: 18px;
-    background: var(--home-blue);
-    color: #fff;
-    font-size: 1.35rem;
-    font-weight: 700;
-}
-
-/* The menu */
-.menu {
+/* Words on the İlerlemem tab, each on its own scrap of paper */
+.words {
     display: grid;
-    gap: 12px;
+    gap: var(--space-sm);
 }
 
-.menu a {
+.words ul {
     display: flex;
-    align-items: center;
-    gap: 16px;
-    min-height: 88px;
-    padding: 10px 16px;
-    border: 2px solid var(--home-line);
-    border-radius: 18px;
-    background: #fff;
-    color: var(--home-ink);
-    font-size: 1.4rem;
-    line-height: 1.2;
-    text-decoration: none;
-}
-
-.menu a:active {
-    background: #cfe1ff;
-}
-
-.menu span {
-    font-size: 2.2rem;
-}
-
-.menu small {
-    display: block;
-    margin-top: 4px;
-    color: var(--home-muted);
-    font-size: 1.1rem;
-    font-weight: 400;
-}
-
-.text-size h2 {
-    margin: 0 0 12px;
-    font-size: 1.5rem;
-    font-weight: 700;
-}
-
-.home-choice [aria-pressed=true] {
-    border-color: var(--home-blue);
-    background: var(--home-blue);
-    color: #fff;
-}
-
-.account-email {
-    overflow-wrap: anywhere;
-}
-
-/* The Ailem page */
-.family {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    flex-wrap: wrap;
+    gap: var(--space-xs);
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
-.family li {
-    display: flex;
-    flex-direction: column;
-    border: 2px solid var(--home-line);
-    border-radius: 18px;
-    overflow: hidden;
-}
-
-.family img {
-    width: 100%;
-    aspect-ratio: 1;
-    background: var(--home-grey);
-    object-fit: contain;
-}
-
-.family p {
-    flex: 1;
-    margin: 0;
-    padding: 10px 12px;
-    color: var(--home-muted);
-    font-size: 1.1rem;
+.words li {
+    padding: var(--space-xs) var(--space-md);
+    border-radius: var(--radius-input);
+    background: var(--grain) var(--color-mint);
+    font-size: 1.25rem;
+    font-weight: 600;
     overflow-wrap: anywhere;
 }
 
-.family b {
-    display: block;
-    color: var(--home-ink);
-    font-size: 1.3rem;
+.words .is-rest {
+    padding-inline: var(--space-2xs);
+    background: none;
+    color: var(--color-muted);
+    font-weight: 500;
 }
 
-.family a {
-    display: grid;
-    place-items: center;
-    min-height: 52px;
-    border-top: 2px solid var(--home-line);
-    color: #b02a37;
-    font-size: 1.1rem;
+.home-link,
+.home-delete {
+    justify-self: start;
+    padding: var(--space-sm) 0;
+    font-size: 1.15rem;
     font-weight: 600;
 }
 
-.home-form {
-    display: grid;
-    gap: 16px;
+/* Quiet on purpose, and far from the other buttons */
+.home-delete {
+    margin-top: var(--space-xl);
+    color: var(--color-danger);
 }
 
-.home-form h2 {
+/* The Aile için page */
+.results section {
+    padding: var(--space-md) 0;
+    border-top: 2px solid var(--color-rule);
+}
+
+.results h2 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    font-size: 1.3rem;
+}
+
+.results p {
+    margin-top: var(--space-xs);
+    color: var(--color-muted);
+    font-size: 1.1rem;
+}
+
+.results dl {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-xs);
+    margin: var(--space-sm) 0 0;
+}
+
+.results dl div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+}
+
+.results dt {
+    color: var(--color-muted);
+    font-size: 1rem;
+}
+
+.results dd {
     margin: 0;
-    font-size: 1.5rem;
-    font-weight: 700;
+    font-size: 1.7rem;
+    font-weight: 600;
+    line-height: 1.15;
+}
+
+/* The menu */
+.menu {
+    display: grid;
+    gap: var(--space-sm);
+}
+
+.menu a {
+    display: flex;
+    align-items: center;
+    gap: var(--space-md);
+    min-height: 88px;
+    padding: var(--space-sm);
+    font-size: 1.4rem;
+    line-height: 1.2;
+}
+
+.menu small {
+    display: block;
+    margin-top: var(--space-2xs);
+    color: var(--color-muted);
+    font-size: 1.1rem;
+    font-weight: 500;
+}
+
+.text-size {
+    display: grid;
+    gap: var(--space-sm);
+}
+
+/* Messages */
+.home-error,
+.home-saved {
+    padding: var(--space-md);
+    border-radius: var(--radius-input);
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.home-error {
+    background: var(--color-coral-pale);
+    color: var(--color-danger);
+}
+
+.home-saved {
+    background: var(--color-mint-pale);
+    color: var(--color-mint-deep);
+}
+
+/* Forms */
+.home-form {
+    display: grid;
+    gap: var(--space-md);
 }
 
 .home-form label {
     display: grid;
-    gap: 6px;
+    gap: var(--space-xs);
     font-size: 1.2rem;
     font-weight: 600;
+}
+
+.home-form label small {
+    color: var(--color-muted);
+    font-size: 1.05rem;
+    font-weight: 500;
 }
 
 .home-form input,
@@ -619,12 +615,45 @@
     width: 100%;
     min-width: 0;
     min-height: 60px;
-    padding: 8px 14px;
-    border: 3px solid #8a97a8;
-    border-radius: 14px;
-    background: #fff;
-    color: var(--home-ink);
+    padding: var(--space-xs) var(--space-md);
+    border: 2px solid var(--color-edge-strong);
+    border-radius: var(--radius-input);
+    background: var(--color-card);
+    color: var(--color-ink);
     font-size: 1.25rem;
+}
+
+.home-form ::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
+}
+
+.home-form .check {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: var(--space-sm);
+    font-size: 1.1rem;
+    font-weight: 500;
+}
+
+.home-form .check input {
+    width: 32px;
+    min-height: 32px;
+    margin: 0;
+    accent-color: var(--color-blue);
+}
+
+.home-links {
+    display: grid;
+    justify-items: start;
+    font-size: 1.15rem;
+}
+
+.home-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    font-weight: 600;
 }
 
 /* The whole box opens the photo picker. The browser's own button is there but not seen. */
@@ -632,15 +661,21 @@
     position: relative;
     place-items: center;
     align-content: center;
-    min-height: 92px;
-    padding: 14px;
-    border: 3px dashed #8a97a8;
-    border-radius: 18px;
+    min-height: 100px;
+    padding: var(--space-md);
+    border: 3px dashed var(--color-edge-strong);
+    border-radius: var(--radius-stock);
     font-size: 1.35rem;
 }
 
+.family-pick span {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+}
+
 .family-pick:focus-within {
-    outline: 4px solid #ffb703;
+    outline: 4px solid var(--color-blue);
 }
 
 .family-pick input {
@@ -654,7 +689,7 @@
 .family-large {
     max-width: 100%;
     max-height: 260px;
-    border-radius: 14px;
+    border-radius: var(--radius-input);
 }
 
 .family-large {
@@ -662,38 +697,97 @@
     margin: 0 auto;
 }
 
-.home-choice {
+/* The Ailem page */
+.family {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-sm);
+    margin: 0;
+    padding: 0;
+    list-style: none;
 }
 
-.home-choice a,
-.home-choice button {
-    display: grid;
-    place-items: center;
-    min-height: 72px;
-    border: 3px solid #8a97a8;
-    border-radius: 18px;
-    background: #fff;
-    color: var(--home-ink);
-    font-size: 1.35rem;
-    font-weight: 700;
-    text-decoration: none;
+.family li {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
 }
 
-.home-choice .is-delete {
-    border-color: #b02a37;
-    background: #b02a37;
-    color: #fff;
+.family img {
+    width: 100%;
+    aspect-ratio: 1;
+    background: var(--color-paper-3);
+    object-fit: contain;
+}
+
+.family p {
+    flex: 1;
+    padding: var(--space-sm) var(--space-md) 0;
+    color: var(--color-muted);
+    font-size: 1.1rem;
+    overflow-wrap: anywhere;
+}
+
+.family b {
+    display: block;
+    color: var(--color-ink);
+    font-size: 1.3rem;
+    line-height: 1.2;
+}
+
+.family a {
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    padding: 0 var(--space-md);
+    color: var(--color-danger);
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.account-email,
+.home-name {
+    overflow-wrap: anywhere;
+}
+
+/* Gizlilik */
+.reading {
+    max-width: 65ch;
+    font-size: 1.2rem;
+    line-height: 1.55;
+}
+
+.reading h2 {
+    margin: var(--space-xl) 0 var(--space-xs);
+}
+
+.reading ul {
+    display: grid;
+    gap: var(--space-xs);
+    margin: 0;
+    padding-left: var(--space-lg);
 }
 
 @media (min-width: 700px) {
-    .family {
-        grid-template-columns: repeat(3, 1fr);
+    .page {
+        padding-block: var(--space-2xl);
     }
-}
 
-.home-name {
-    overflow-wrap: anywhere;
+    .home h1 {
+        font-size: 2.8rem;
+    }
+
+    .today-top {
+        grid-template-columns: minmax(0, 1fr) 170px;
+    }
+
+    .tiles,
+    .family {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-md);
+    }
+
+    .bar-space {
+        height: 280px;
+    }
 }

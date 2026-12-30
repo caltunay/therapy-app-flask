@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="home">
-    <a class="home-back" href="{{ url_for('menu.index') }}">← Menü</a>
+    <a class="home-back" href="{{ url_for('menu.index') }}"><i class="bi bi-chevron-left" aria-hidden="true"></i>Menü</a>
     <h1>Ailem</h1>
     {% if load_failed %}
     <p class="home-lead">Fotoğraflar şu an gösterilemiyor. Biraz sonra bir daha deneyin.</p>
@@ -12,7 +12,7 @@
     {% if photos %}
     <ul class="family">
         {% for photo in photos %}
-        <li>
+        <li class="stock">
             <img src="{{ photo.image_url }}" alt="" loading="lazy">
             <p><b>{{ photo.name }}</b>{{ photo.relation }}</p>
             <a href="{{ url_for('family_photos.delete', photo_id=photo.id) }}" aria-label="{{ photo.name }}: sil">Sil</a>
@@ -29,7 +29,7 @@
         {% if error %}<p class="home-error" role="alert">{{ error }}</p>{% endif %}
         <label class="family-pick">
             <img id="preview" alt="" hidden>
-            <span>📷 Fotoğraf seç</span>
+            <span><i class="bi bi-camera-fill" aria-hidden="true"></i>Fotoğraf seç</span>
             {# Without HEIC in this list, iPhones send a JPEG #}
             <input type="file" id="photo" name="photo" accept="image/jpeg,image/png,image/webp" required>
         </label>

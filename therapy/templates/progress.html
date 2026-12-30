@@ -30,7 +30,7 @@
         <li>
             <div class="bar-space">
                 {{ day.minutes }}
-                <div class="bar" style="height: {{ (day.minutes / tallest * 160) | round | int }}px"></div>
+                <div class="bar" data-minutes="{{ day.minutes }}" style="height: {{ (day.minutes / tallest * 160) | round | int }}px"></div>
             </div>
             {{ day.name }}
         </li>
