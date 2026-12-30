@@ -791,3 +791,26 @@
         height: 280px;
     }
 }
+
+/* A short phone still shows the main button of Bugün above the tabs */
+@media (max-height: 700px) and (max-width: 699px) {
+    .page {
+        padding-top: var(--space-lg);
+    }
+
+    .home {
+        gap: var(--space-md);
+    }
+
+    .steps {
+        gap: var(--space-xs);
+    }
+
+    .steps li {
+        min-height: 68px;
+    }
+
+    .home-go {
+        min-height: 72px;
+    }
+}
