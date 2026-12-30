@@ -1,33 +1,12 @@
 /* The screen every exercise shares. See templates/exercise.html. */
 .exercise {
-    --right-green: #08734f;
-    --right-green-pale: #dcf5ea;
     display: flex;
     flex-direction: column;
     height: 100vh;
     height: 100dvh;
     min-height: 0;
-    background: #fff;
-    color: var(--home-ink);
     font-size: 1.25rem;
     line-height: 1.35;
-}
-
-.exercise [hidden] {
-    display: none;
-}
-
-.exercise a,
-.exercise button {
-    color: inherit;
-    text-decoration: none;
-    touch-action: manipulation;
-}
-
-.exercise a:focus-visible,
-.exercise button:focus-visible {
-    outline: 4px solid #ffb703;
-    outline-offset: 2px;
 }
 
 /* Top */
@@ -36,10 +15,11 @@
     flex: none;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: var(--space-xs);
     min-height: 68px;
-    padding: 8px 12px;
-    border-bottom: 2px solid var(--home-line);
+    padding: var(--space-xs) var(--space-sm);
+    background: var(--grain) var(--color-card);
+    border-bottom: 2px solid var(--color-rule);
 }
 
 .exercise-top a,
@@ -47,60 +27,59 @@
     display: flex;
     align-items: center;
     min-height: 52px;
-    padding: 0 12px;
+    padding: 0 var(--space-sm);
     border: 0;
     background: none;
-    color: var(--home-blue-dark);
-    font-weight: 700;
+    color: var(--color-ink);
+    font-weight: 600;
+    text-decoration: none;
 }
 
 .exercise-progress {
     display: flex;
     flex: 1;
     justify-content: center;
-    gap: 6px;
+    gap: var(--space-xs);
 }
 
 .exercise-progress i {
     flex: 1;
     max-width: 70px;
-    height: 12px;
-    border-radius: 6px;
-    background: var(--home-line);
+    height: 14px;
+    border-radius: 7px;
+    background: var(--color-paper-3);
 }
 
 .exercise-progress .is-current {
-    box-shadow: inset 0 0 0 3px var(--home-blue);
+    background: var(--color-accent);
+    box-shadow: 0 0 0 2px var(--color-ink);
 }
 
 .exercise-progress .is-done {
-    background: var(--home-blue);
+    background: var(--color-leaf);
 }
 
 .exercise-options {
+    background: var(--grain) var(--color-paper-3);
     display: grid;
     flex: none;
     grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    padding: 14px 20px;
-    background: var(--home-blue-pale);
+    gap: var(--space-xs);
+    padding: var(--space-sm) var(--space-md);
 }
 
 .exercise-options a {
     display: grid;
     place-items: center;
     min-height: 60px;
-    border: 3px solid #8a97a8;
-    border-radius: 16px;
-    background: #fff;
-    font-weight: 700;
+    font-weight: 600;
     text-align: center;
 }
 
 .exercise-options [aria-current] {
-    border-color: var(--home-blue);
-    background: var(--home-blue);
-    color: #fff;
+    --fill: var(--color-ink);
+    --edge-color: var(--color-ink);
+    color: var(--color-card);
 }
 
 /* Middle. It scrolls when it does not fit, so the bottom area never moves. */
@@ -113,18 +92,15 @@
 
 .exercise-stage {
     display: grid;
-    gap: 16px;
+    gap: var(--space-md);
     width: 100%;
     max-width: 620px;
     margin: auto;
-    padding: 16px 20px;
+    padding: var(--space-md) var(--space-md);
 }
 
 .exercise-stage h1 {
-    margin: 0;
-    color: inherit;
-    font-size: 1.75rem;
-    line-height: 1.15;
+    font-size: 1.85rem;
     text-align: center;
 }
 
@@ -137,19 +113,13 @@
 .level-up {
     display: grid;
     justify-items: center;
-    gap: 4px;
+    gap: var(--space-2xs);
     margin: 0;
-    padding: 20px 16px;
-    border-radius: 18px;
-    background: var(--right-green-pale);
-    color: var(--right-green);
+    padding: var(--space-md) var(--space-md);
+    border-radius: var(--radius-card);
+    background: var(--grain) var(--color-mint);
     text-align: center;
     animation: hint-pop .5s cubic-bezier(.2, 1.5, .4, 1);
-}
-
-.level-up span {
-    font-size: 3.5rem;
-    line-height: 1.1;
 }
 
 .level-up b {
@@ -159,8 +129,9 @@
 /* Bottom */
 .exercise-bottom {
     flex: none;
-    padding: 12px 20px calc(14px + env(safe-area-inset-bottom, 0px));
-    border-top: 2px solid var(--home-line);
+    padding: var(--space-sm) var(--space-md) calc(var(--space-sm) + env(safe-area-inset-bottom, 0px));
+    background: var(--grain) var(--color-card);
+    border-top: 2px solid var(--color-rule);
 }
 
 .exercise-bottom > div {
@@ -169,11 +140,11 @@
 }
 
 .exercise-message {
-    margin: 0 0 10px;
-    padding: 8px;
-    border-radius: 16px;
-    background: #eef1f5;
-    font-weight: 700;
+    margin: 0 0 var(--space-xs);
+    padding: var(--space-xs);
+    border-radius: var(--radius-input);
+    background: var(--color-paper-3);
+    font-weight: 600;
     text-align: center;
 }
 
@@ -183,7 +154,7 @@
 
 .exercise-buttons {
     display: flex;
-    gap: 10px;
+    gap: var(--space-xs);
 }
 
 .exercise-button {
@@ -191,33 +162,27 @@
     flex: 1 1 auto;
     align-items: center;
     justify-content: center;
-    min-height: 68px;
-    padding: 8px 18px;
-    border: 3px solid #8a97a8;
-    border-radius: 18px;
-    background: #fff;
+    min-height: 66px;
+    padding: var(--space-xs) var(--space-md);
     font-size: 1.4rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.15;
     text-align: center;
 }
 
-.exercise .exercise-button.is-main {
+.exercise-button.is-main {
     flex: 2 1 auto;
-    border-color: var(--home-blue);
-    background: var(--home-blue);
-    color: #fff;
 }
 
 .exercise-bottom.is-right {
-    border-color: var(--right-green);
-    background: var(--right-green-pale);
+    border-color: var(--color-mint-deep);
+    background: var(--grain) var(--color-mint);
 }
 
 .is-right .exercise-message {
     padding: 0;
     background: none;
-    color: var(--right-green);
+    color: var(--color-ink);
     font-size: 1.65rem;
 }
 
@@ -227,7 +192,7 @@
     --largest: 170px;
     display: grid;
     grid-template-columns: repeat(var(--columns), 1fr);
-    gap: 10px;
+    gap: var(--space-xs);
     width: 100%;
     max-width: calc(var(--columns) * clamp(76px, (100dvh - var(--around)) / var(--rows), var(--largest)));
     margin: 0 auto;
@@ -238,17 +203,13 @@
     place-items: center;
     min-width: 0;
     aspect-ratio: 1;
-    padding: 6px;
-    border: 4px solid transparent;
-    border-radius: 16px;
-    background: var(--home-blue-pale);
+    padding: var(--space-xs);
+    border-radius: var(--radius-stock);
+    background: var(--color-card);
+    box-shadow: inset 0 0 0 1.5px var(--color-edge);
     font-size: 2.1rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1;
-}
-
-.exercise .cell {
-    color: var(--home-blue-dark);
 }
 
 .cell img {
@@ -260,8 +221,10 @@
 }
 
 .cell.is-found {
-    border-color: var(--right-green);
-    background: var(--right-green-pale);
+    --fill: var(--color-mint);
+    --edge-color: var(--color-mint-deep);
+    background: var(--fill);
+    box-shadow: inset 0 0 0 4px var(--edge-color);
 }
 
 .cell.is-wrong {
@@ -278,7 +241,7 @@
 }
 
 .cells.is-choices {
-    --around: 400px;
+    --around: 410px;
 }
 
 /* Keeps room for the message, so the choices do not move under a finger when it appears */
@@ -295,7 +258,7 @@
 .breath-phase {
     margin: 0;
     font-size: 1.75rem;
-    font-weight: 700;
+    font-weight: 600;
     text-align: center;
 }
 
@@ -309,7 +272,7 @@
     width: 120px;
     height: 120px;
     border-radius: 50%;
-    background: var(--home-blue);
+    background: var(--grain) var(--color-blue);
     transition: transform 1s linear;
 }
 
@@ -319,7 +282,7 @@
 
 /* Word, sentence and speech exercises */
 .exercise-button i {
-    margin-right: 8px;
+    margin-right: var(--space-xs);
     line-height: 1;
 }
 
@@ -337,6 +300,7 @@
 }
 
 .is-fitted .task-picture {
+    border-radius: var(--radius-card);
     flex: 1 1 0;
     width: 100%;
     min-height: 60px;
@@ -347,7 +311,7 @@
 .task-text {
     margin: 0;
     font-size: 2rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.35;
     text-align: center;
     overflow-wrap: break-word;
@@ -360,28 +324,25 @@
 /* Hints. Each kind has its own colour, shared by its button and its card. */
 .exercise [data-kind=meaning],
 .exercise [data-kind=relation] {
-    --hint-pale: #fff1c2;
-    --hint-edge: #d99a00;
-    --hint-number: var(--home-ink);
+    --hint-pale: var(--color-sugar);
+    --hint-edge: var(--color-blue);
 }
 
 .exercise [data-kind=syllable],
 .exercise [data-kind=first_word] {
-    --hint-pale: #e9defc;
-    --hint-edge: #7a45c9;
-    --hint-number: #fff;
+    --hint-pale: var(--color-sand);
+    --hint-edge: var(--color-sand-deep);
 }
 
 .exercise [data-kind=word],
 .exercise [data-kind=phrase] {
-    --hint-pale: #ffdccb;
-    --hint-edge: #b8430f;
-    --hint-number: #fff;
+    --hint-pale: var(--color-coral-pale);
+    --hint-edge: var(--color-coral-deep);
 }
 
 .hints {
     display: grid;
-    gap: 6px;
+    gap: var(--space-xs);
 }
 
 .hints:empty {
@@ -391,11 +352,10 @@
 .hint {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 10px 12px 10px 16px;
-    border: 3px solid var(--hint-edge);
-    border-radius: 18px;
-    background: var(--hint-pale);
+    gap: var(--space-sm);
+    padding: var(--space-xs) var(--space-sm) var(--space-xs) var(--space-md);
+    border-radius: var(--radius-stock);
+    background: var(--grain) var(--hint-pale);
     animation: hint-pop .5s cubic-bezier(.2, 1.5, .4, 1);
 }
 
@@ -404,7 +364,7 @@
     min-width: 0;
     margin: 0;
     font-size: 1.5rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.25;
     overflow-wrap: break-word;
 }
@@ -416,43 +376,44 @@
 }
 
 .hint button {
+    --edge: 4px;
     display: grid;
     flex: none;
     place-items: center;
     width: 56px;
-    height: 56px;
-    border: 0;
-    border-radius: 50%;
-    background: #fff;
+    height: 54px;
+    padding: 0;
     font-size: 1.7rem;
     line-height: 1;
 }
 
 .hint.is-old {
-    padding: 2px 6px 2px 14px;
-    border: 0;
+    padding: 2px var(--space-xs) 2px var(--space-sm);
     border-radius: 12px;
-    background: #eef1f5;
-    color: #526071;
+    background: var(--color-paper-3);
+    color: var(--color-muted);
     animation: hint-shrink .5s ease-out;
 }
 
 .hint.is-old p {
     font-size: 1.1rem;
-    font-weight: 400;
+    font-weight: 500;
 }
 
 .hint.is-old b {
     display: inline;
-    margin-right: 6px;
-    font-weight: 700;
+    margin-right: var(--space-xs);
+    font-weight: 600;
     text-decoration: line-through 2px;
 }
 
 .hint.is-old button {
     width: 48px;
     height: 48px;
+    margin: 0;
     background: none;
+    box-shadow: none;
+    color: var(--color-blue);
     font-size: 1.3rem;
 }
 
@@ -473,19 +434,16 @@
     0% { opacity: 0; transform: translateX(60px); }
 }
 
-.exercise .listen {
+.listen {
     display: grid;
     place-items: center;
     align-content: center;
     width: 170px;
     height: 170px;
     margin: 0 auto;
-    border: 0;
     border-radius: 50%;
-    background: var(--home-blue);
-    color: #fff;
     font-size: 1.5rem;
-    font-weight: 700;
+    font-weight: 600;
 }
 
 .listen i {
@@ -494,48 +452,44 @@
 }
 
 .exercise .is-playing {
-    box-shadow: 0 0 0 6px #ffb703;
+    outline: 5px solid var(--color-accent-deep);
+    outline-offset: 3px;
 }
 
 .exercise .is-recording {
-    border-color: #b42318;
-    background: #b42318;
-    color: #fff;
+    --fill: var(--color-coral);
+    --edge-color: var(--color-coral-deep);
 }
 
 .gap {
     display: inline-block;
     min-width: 3.2em;
-    border-bottom: 5px solid var(--home-blue);
+    border-bottom: 5px solid var(--color-blue);
 }
 
 .text-choices {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 12px;
+    gap: var(--space-sm);
 }
 
 .exercise .text-choices button {
     min-height: 76px;
-    padding: 6px;
-    border: 0;
-    border-radius: 18px;
-    background: var(--home-blue-pale);
-    color: var(--home-blue-dark);
+    padding: var(--space-xs);
     font-size: 1.5rem;
-    font-weight: 700;
+    font-weight: 600;
     overflow-wrap: anywhere;
 }
 
 .exercise .text-choices .is-found {
-    background: var(--right-green-pale);
-    box-shadow: inset 0 0 0 4px var(--right-green);
-    color: var(--right-green);
+    --fill: var(--color-mint);
+    --edge-color: var(--color-mint-deep);
 }
 
 .exercise .text-choices .is-wrong {
-    background: #eef1f5;
-    color: #5f6b7a;
+    --fill: var(--color-paper-3);
+    --edge-color: var(--color-paper-3);
+    color: var(--color-muted);
     text-decoration: line-through;
 }
 
@@ -548,9 +502,11 @@
 .typing textarea {
     flex: 1 0 100%;
     min-width: 0;
-    padding: 12px 16px;
-    border: 3px solid #8a97a8;
-    border-radius: 16px;
+    padding: var(--space-sm) var(--space-md);
+    border: 2px solid var(--color-edge-strong);
+    border-radius: var(--radius-input);
+    background: var(--color-card);
+    color: var(--color-ink);
     font-size: 1.6rem;
     line-height: 1.4;
     resize: none;
@@ -559,7 +515,12 @@
 /* Leaves room for Konuş, but not for Geç, which starts the next line */
 .can-speak textarea {
     flex: 1 1 calc(100% - 200px);
-    padding-inline: 10px;
+    padding-inline: var(--space-xs);
+}
+
+.typing ::placeholder {
+    color: var(--color-muted);
+    opacity: 1;
 }
 
 .can-speak textarea::placeholder {
@@ -571,10 +532,10 @@
 }
 
 .exercise .is-hint {
+    --fill: var(--hint-pale);
+    --edge-color: var(--hint-edge);
     flex: 1 0 100%;
-    gap: 12px;
-    border-color: var(--hint-edge);
-    background: var(--hint-pale);
+    gap: var(--space-sm);
 }
 
 .exercise .is-hint i {
@@ -586,7 +547,7 @@
     margin: 0;
     border-radius: 50%;
     background: var(--hint-edge);
-    color: var(--hint-number);
+    color: var(--color-card);
     font-style: normal;
 }
 
@@ -615,12 +576,12 @@
 /* The keyboard is open, or the phone is on its side */
 .is-short .exercise-top {
     min-height: 50px;
-    padding: 0 12px;
+    padding: 0 var(--space-sm);
 }
 
 .is-short .exercise-stage {
-    gap: 8px;
-    padding: 8px 20px;
+    gap: var(--space-xs);
+    padding: var(--space-xs) var(--space-md);
 }
 
 /* The heading was read before the keyboard opened. Still there for screen readers. */
@@ -637,27 +598,27 @@
 }
 
 .is-short .exercise-bottom {
-    padding: 8px 12px;
+    padding: var(--space-xs) var(--space-sm);
 }
 
 .is-short .exercise-message {
-    margin-bottom: 6px;
-    padding: 4px;
+    margin-bottom: var(--space-xs);
+    padding: var(--space-2xs);
 }
 
 .is-short .exercise-button {
     min-height: 52px;
-    padding: 4px 12px;
+    padding: var(--space-2xs) var(--space-sm);
     font-size: 1.15rem;
 }
 
 .is-short .typing {
-    gap: 6px;
+    gap: var(--space-xs);
 }
 
 .is-short .typing textarea {
     order: -1;
-    padding: 6px 14px;
+    padding: var(--space-xs) var(--space-sm);
 }
 
 .is-short .can-speak #speak-button {
@@ -671,7 +632,7 @@
 .exercise.is-short .listen {
     grid-auto-flow: column;
     justify-content: center;
-    gap: 10px;
+    gap: var(--space-xs);
     width: 200px;
     height: 68px;
     border-radius: 34px;
@@ -691,7 +652,7 @@
 }
 
 .is-short .hint:not(.is-old) {
-    padding: 4px 8px 4px 14px;
+    padding: var(--space-2xs) var(--space-xs) var(--space-2xs) var(--space-sm);
 }
 
 .is-short .hint:not(.is-old) p {
@@ -700,7 +661,7 @@
 
 .is-short .hint:not(.is-old) b {
     display: inline;
-    margin-right: 6px;
+    margin-right: var(--space-xs);
     font-size: 1rem;
 }
 
@@ -716,7 +677,7 @@
 
     .exercise-stage {
         max-width: 720px;
-        gap: 24px;
+        gap: var(--space-lg);
     }
 
     .exercise-stage h1,
@@ -756,18 +717,14 @@
 }
 
 /* Resmi Bul: a low Dinle button leaves the room to the pictures */
-.exercise.exercise .stage-pictures .listen {
+.stage-pictures .listen {
     grid-auto-flow: column;
     justify-content: center;
-    gap: 10px;
+    gap: var(--space-xs);
     width: 200px;
     height: 68px;
-    margin-bottom: 14px;
+    margin-bottom: var(--space-sm);
     border-radius: 34px;
-}
-
-.exercise .stage-pictures .listen[hidden] {
-    display: none;
 }
 
 .stage-pictures .listen i {
@@ -786,14 +743,14 @@
 }
 
 .stage-pictures #practice {
-    margin-top: 14px;
+    margin-top: var(--space-sm);
 }
 
 /* Günlük Sözler. Each choice has its own sound button beside it. */
 .situation {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: var(--space-sm);
 }
 
 .situation .task-text {
@@ -809,49 +766,34 @@
     place-items: center;
     width: 64px;
     min-height: 64px;
-    border: 3px solid #8a97a8;
-    border-radius: 18px;
-    background: #fff;
+    padding: 0;
     font-size: 1.7rem;
     line-height: 1;
 }
 
-.exercise .situation button,
-.exercise .phrase-choices [data-listen] {
-    color: var(--home-blue-dark);
-}
-
 .phrase-choices {
     display: grid;
-    gap: 12px;
+    gap: var(--space-sm);
 }
 
 .phrase-choices > div:not([hidden]) {
     display: flex;
-    gap: 10px;
+    gap: var(--space-xs);
 }
 
 .phrase-choices [data-place] {
     flex: 1;
     min-width: 0;
     min-height: 68px;
-    padding: 8px 14px;
-    border: 4px solid transparent;
-    border-radius: 18px;
-    background: var(--home-blue-pale);
+    padding: var(--space-xs) var(--space-sm);
     font-size: 1.4rem;
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.2;
 }
 
-.exercise .phrase-choices [data-place] {
-    color: var(--home-blue-dark);
-}
-
 .exercise .phrase-choices .is-found {
-    border-color: var(--right-green);
-    background: var(--right-green-pale);
-    color: var(--right-green);
+    --fill: var(--color-mint);
+    --edge-color: var(--color-mint-deep);
 }
 
 .phrase-choices .is-wrong {
@@ -861,8 +803,8 @@
 /* Four choices on a small phone */
 @media (max-height: 740px) {
     .exercise-stage:has(.phrase-choices) {
-        gap: 10px;
-        padding: 10px 16px;
+        gap: var(--space-xs);
+        padding: var(--space-xs) var(--space-md);
     }
 
     .exercise-stage:has(.phrase-choices) h1 {
@@ -875,12 +817,12 @@
     }
 
     .phrase-choices {
-        gap: 8px;
+        gap: var(--space-xs);
     }
 
     .phrase-choices [data-place] {
         min-height: 56px;
-        padding: 2px 8px;
+        padding: 2px var(--space-xs);
         font-size: 1.2rem;
     }
 
@@ -920,7 +862,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: 16px;
+    gap: var(--space-md);
 }
 
 .word-with-sound .task-text {
@@ -934,10 +876,8 @@
     place-items: center;
     width: 68px;
     height: 68px;
-    border: 0;
+    padding: 0;
     border-radius: 50%;
-    background: var(--home-blue);
-    color: #fff;
     font-size: 2rem;
     line-height: 1;
 }

@@ -4,7 +4,7 @@
 
 {% block content %}
 <div class="home">
-    <a class="home-back" href="{{ url_for('menu.index') }}">← Menü</a>
+    <a class="home-back" href="{{ url_for('menu.index') }}"><i class="bi bi-chevron-left" aria-hidden="true"></i>Menü</a>
     <h1>Hesabım</h1>
     <p class="home-lead account-email">{{ session.user_email }}</p>
 
@@ -14,7 +14,7 @@
         <label>Adınız
             <input name="name" value="{{ session.name or '' }}" maxlength="{{ max_name_length }}" autocomplete="given-name">
         </label>
-        <button class="home-save">Adı kaydet</button>
+        <button class="home-button stock">Adı kaydet</button>
     </form>
 
     <form class="home-form" method="post" action="{{ url_for('menu.change_password') }}">
@@ -32,7 +32,7 @@
         <label>Yeni şifre, bir daha
             <input type="password" name="confirm_password" autocomplete="new-password" required>
         </label>
-        <button class="home-save">Şifreyi değiştir</button>
+        <button class="home-button stock">Şifreyi değiştir</button>
     </form>
 
     <a class="home-delete" href="{{ url_for('account_deletion.delete_account') }}">Hesabımı sil</a>

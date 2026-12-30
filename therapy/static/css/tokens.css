@@ -1,0 +1,70 @@
+/* Hallmark · shape: app screen · genre: playful · theme: Hum (by request) · redesign: full
+ * nav: kept (top bar, three tabs) · signature: a garden that grows with practice · states: empty, error, full
+ * axes: light/rounded-sans/chromatic-yellow · posture: full-palette · contrast: pass · v2.0.0 */
+/* The one place for colours, fonts and sizes. Hex, because phones from before 2022 do not know oklch. */
+:root {
+    color-scheme: light;
+
+    /* Paper */
+    --color-paper: #f7f5ec;
+    --color-paper-2: #f0ede0;
+    --color-paper-3: #e6e1d1;
+    --color-card: #fcfbf6;
+    --color-rule: #d7d4c9;
+    --color-edge: #c3b290;
+    --color-edge-strong: #8f7e62;
+
+    /* Ink */
+    --color-ink: #12161c;
+    --color-muted: #4d535a;
+
+    /* Pear is the main button, and nothing else */
+    --color-accent: #f7d21a;
+    --color-accent-deep: #c39900;
+    --color-accent-pale: #faefc2;
+
+    /* Blue is links, sound and the focus ring */
+    --color-blue: #0058ac;
+    --color-blue-deep: #00397b;
+    --color-sugar: #c9e2f3;
+
+    /* Coral is one loud thing: recording, a flower. Danger is its dark twin for text. */
+    --color-coral: #fd736f;
+    --color-coral-deep: #ac3031;
+    --color-coral-pale: #fed7d0;
+    --color-danger: #a21921;
+
+    /* Mint is growth and a right answer */
+    --color-mint: #96e3aa;
+    --color-mint-pale: #d0f2d8;
+    --color-mint-deep: #00572e;
+    --color-leaf: #348f4f;
+
+    /* Sand is the second hint */
+    --color-sand: #edd0a0;
+    --color-sand-deep: #7d5329;
+
+    /* Paper grain, and the torn edge under the top bar */
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='g' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .24 0 0 0 0 .14 0 0 0 .55 -.24'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23g)' opacity='.28'/%3E%3C/svg%3E");
+    --tear: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='480' height='16'%3E%3Cpath d='M0,0 L0,7.0 7,7.5 14,6.8 26,7.5 31,8.1 43,6.7 50,5.0 62,5.3 74,4.7 81,3.2 88,5.3 100,6.6 105,4.7 110,3.6 115,5.4 124,5.2 136,6.4 148,5.8 160,8.4 167,10.5 172,7.9 184,6.4 196,7.9 205,7.5 217,7.9 229,8.3 238,9.3 243,11.3 250,12.0 259,12.0 264,12.0 271,12.0 280,10.8 285,10.7 297,8.5 302,8.0 309,5.3 321,6.8 326,4.3 331,3.6 340,3.9 349,3.9 354,2.9 359,2.0 364,4.5 376,3.3 385,2.0 390,4.6 399,3.6 406,5.8 418,5.1 430,5.9 435,6.6 444,6.2 451,8.6 463,11.2 472,11.5 477,12.0 480,7.0 L480,0Z' transform='translate(0 2)' fill='%23c3b290' opacity='.55'/%3E%3Cpath d='M0,0 L0,7.0 7,7.5 14,6.8 26,7.5 31,8.1 43,6.7 50,5.0 62,5.3 74,4.7 81,3.2 88,5.3 100,6.6 105,4.7 110,3.6 115,5.4 124,5.2 136,6.4 148,5.8 160,8.4 167,10.5 172,7.9 184,6.4 196,7.9 205,7.5 217,7.9 229,8.3 238,9.3 243,11.3 250,12.0 259,12.0 264,12.0 271,12.0 280,10.8 285,10.7 297,8.5 302,8.0 309,5.3 321,6.8 326,4.3 331,3.6 340,3.9 349,3.9 354,2.9 359,2.0 364,4.5 376,3.3 385,2.0 390,4.6 399,3.6 406,5.8 418,5.1 430,5.9 435,6.6 444,6.2 451,8.6 463,11.2 472,11.5 477,12.0 480,7.0 L480,0Z' fill='%23fcfbf6'/%3E%3C/svg%3E");
+
+    --font: "Chillax", ui-rounded, system-ui, sans-serif;
+
+    --space-2xs: 4px;
+    --space-xs: 8px;
+    --space-sm: 12px;
+    --space-md: 16px;
+    --space-lg: 24px;
+    --space-xl: 40px;
+    --space-2xl: 64px;
+
+    --radius-card: 24px;
+    --radius-stock: 18px;
+    --radius-input: 14px;
+    --radius-round: 999px;
+
+    --ease: cubic-bezier(.22, 1, .36, 1);
+    --ease-spring: cubic-bezier(.34, 1.56, .64, 1);
+
+    --tabs-height: calc(84px + env(safe-area-inset-bottom, 0px));
+}

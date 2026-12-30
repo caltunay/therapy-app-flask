@@ -6,13 +6,13 @@
 <div class="home">
     <h1>Menü</h1>
     <nav class="menu" aria-label="Menü">
-        {% for endpoint, emoji, name, about in [
-            ('menu.account', '👤', 'Hesabım', 'Ad ve şifre'),
-            ('family_photos.index', '📷', 'Ailem', 'Fotoğraf ekle'),
-            ('auth.privacy', '🔒', 'Gizlilik', 'Bilgilerinizi nasıl kullanıyoruz?'),
+        {% for endpoint, icon, name, about in [
+            ('menu.account', 'person-fill', 'Hesabım', 'Ad ve şifre'),
+            ('family_photos.index', 'camera-fill is-listening', 'Ailem', 'Fotoğraf ekle'),
+            ('auth.privacy', 'lock-fill is-memory', 'Gizlilik', 'Bilgilerinizi nasıl kullanıyoruz?'),
         ] %}
-        <a href="{{ url_for(endpoint) }}">
-            <span aria-hidden="true">{{ emoji }}</span>
+        <a class="stock" href="{{ url_for(endpoint) }}">
+            <i class="icon bi bi-{{ icon }}" aria-hidden="true"></i>
             <b>{{ name }}<small>{{ about }}</small></b>
         </a>
         {% endfor %}
@@ -21,10 +21,10 @@
         <h2>Yazı boyu</h2>
         <form class="home-choice" method="post" action="{{ url_for('menu.change_text_size') }}">
             {% for size, label in text_sizes.items() %}
-            <button name="size" value="{{ size }}" aria-pressed="{{ 'true' if size == text_size else 'false' }}">{{ label }}</button>
+            <button class="home-button stock" name="size" value="{{ size }}" aria-pressed="{{ 'true' if size == text_size else 'false' }}">{{ label }}</button>
             {% endfor %}
         </form>
     </section>
-    <a class="home-wide" href="{{ url_for('auth.logout') }}">Çıkış yap</a>
+    <a class="home-button stock" href="{{ url_for('auth.logout') }}">Çıkış yap</a>
 </div>
 {% endblock %}

@@ -3,31 +3,17 @@
 {% block title %}Onayınız Gerekiyor{% endblock %}
 
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-8 col-lg-6">
-        <div class="card shadow-sm">
-            <div class="card-body">
-                <h2 class="card-title text-center mb-4">Onayınız Gerekiyor</h2>
-                
-                {% if error %}
-                <div class="alert alert-danger" role="alert">
-                    {{ error }}
-                </div>
-                {% endif %}
-                
-                <p>Devam etmek için kutuyu işaretleyin.</p>
-                
-                <form method="POST">
-                    {% include "_consent_checkbox.html" %}
-                    <button type="submit" class="btn btn-success w-100">Devam Et</button>
-                </form>
-                
-                <div class="text-center mt-3">
-                    <a href="{{ url_for('auth.logout') }}">Çıkış yap</a>
-                    <a class="ms-4" href="{{ url_for('account_deletion.delete_account') }}">Hesabımı sil</a>
-                </div>
-            </div>
-        </div>
+<div class="home is-narrow">
+    <h1>Onayınız Gerekiyor</h1>
+    {% if error %}<p class="home-error" role="alert">{{ error }}</p>{% endif %}
+    <p class="home-lead">Devam etmek için kutuyu işaretleyin.</p>
+    <form class="home-form" method="POST">
+        {% include "_consent_checkbox.html" %}
+        <button type="submit" class="home-button stock is-pear">Devam Et</button>
+    </form>
+    <div class="home-links">
+        <a href="{{ url_for('auth.logout') }}">Çıkış yap</a>
+        <a href="{{ url_for('account_deletion.delete_account') }}">Hesabımı sil</a>
     </div>
 </div>
 {% endblock %}

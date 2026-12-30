@@ -1,10 +1,18 @@
-/* Base styles for Therapy App */
-html, body {
-    height: 100%;
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    line-height: 1.6;
-    margin: 0;
-    padding: 0;
+/* What every page shares: the paper, the letters, and buttons cut from card stock */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    overflow-x: clip;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
 }
 
 /* Yazı boyu in the menu. Sizes in rem follow it. */
@@ -13,30 +21,237 @@ html, body {
 }
 
 body {
-    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
-    background-attachment: fixed;
+    display: flex;
+    flex-direction: column;
     min-height: 100vh;
-    position: relative;
+    min-height: 100dvh;
+    margin: 0;
+    background: var(--grain) var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font);
+    font-weight: 500;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
 }
 
-body::before {
-    content: '';
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: radial-gradient(circle at 20% 80%, rgba(156, 163, 175, 0.1) 0%, transparent 50%),
-                radial-gradient(circle at 80% 20%, rgba(209, 213, 219, 0.1) 0%, transparent 50%);
-    pointer-events: none;
-    z-index: -1;
+h1,
+h2 {
+    min-width: 0;
+    margin: 0;
+    font-weight: 600;
+    letter-spacing: -.02em;
+    line-height: 1.12;
+    overflow-wrap: break-word;
+    text-wrap: balance;
+}
+
+p {
+    margin: 0;
+}
+
+b,
+strong {
+    font-weight: 600;
+}
+
+a {
+    color: var(--color-blue);
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: .2em;
+}
+
+img {
+    max-width: 100%;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+    letter-spacing: inherit;
+}
+
+button {
+    color: inherit;
+    cursor: pointer;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+::selection {
+    background: var(--color-accent);
+    color: var(--color-ink);
+}
+
+:focus-visible {
+    outline: 4px solid var(--color-blue);
+    outline-offset: 3px;
 }
 
 /* A tap shows at once. is-waiting stays until the server answers. See static/tap-feedback.js. */
-a, button {
+a,
+button {
     touch-action: manipulation;
 }
 
-a:active, button:active, .is-waiting {
-    filter: brightness(0.88);
+a:active,
+button:active,
+.is-waiting {
+    filter: brightness(.92);
+}
+
+/* Card stock: a sheet with a solid edge below it that goes down when pressed.
+   --fill is the paper, --edge-color the side of the sheet. */
+.stock,
+.home-go,
+.tile,
+.exercise-button,
+.exercise-options a,
+button.cell,
+.text-choices button,
+.phrase-choices button,
+.situation button,
+.word-with-sound button,
+.listen,
+.hint button {
+    --fill: var(--color-card);
+    --edge-color: var(--color-edge);
+    --edge: 5px;
+    margin-bottom: var(--edge);
+    border: 0;
+    border-radius: var(--radius-stock);
+    background: var(--grain) var(--fill);
+    box-shadow: inset 0 0 0 1.5px var(--edge-color), 0 var(--edge) 0 var(--edge-color);
+    color: var(--color-ink);
+    text-decoration: none;
+    transition: transform 120ms var(--ease), box-shadow 120ms var(--ease);
+}
+
+a.stock:active,
+button.stock:active,
+.stock.is-waiting,
+.home-go:active,
+.home-go.is-waiting,
+.tile:active,
+.tile.is-waiting,
+.exercise-button:active,
+.exercise-button.is-waiting,
+.exercise-options a:active,
+.exercise-options a.is-waiting,
+button.cell:active,
+button.cell.is-waiting,
+.text-choices button:active,
+.text-choices button.is-waiting,
+.phrase-choices button:active,
+.situation button:active,
+.word-with-sound button:active,
+.listen:active,
+.hint button:active {
+    box-shadow: inset 0 0 0 1.5px var(--edge-color), 0 1px 0 var(--edge-color);
+    transform: translateY(4px);
+}
+
+/* The one main button of a page */
+.stock.is-pear,
+.home-go,
+.exercise-button.is-main {
+    --fill: var(--color-accent);
+    --edge-color: var(--color-accent-deep);
+    transition-timing-function: var(--ease-spring);
+}
+
+/* Everything that makes a sound is blue */
+.listen,
+.exercise-button[data-listen],
+.hint button,
+.situation button,
+.word-with-sound button,
+.phrase-choices [data-listen] {
+    --fill: var(--color-blue);
+    --edge-color: var(--color-blue-deep);
+    color: var(--color-card);
+}
+
+button:disabled {
+    cursor: not-allowed;
+}
+
+/* The garden: a stem for each thing practised, and a flower on it once it is done.
+   The flowers are letters. */
+.sprouts {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 32px;
+    height: 76px;
+    border-bottom: 5px solid var(--color-leaf);
+}
+
+.stem {
+    position: relative;
+    width: 6px;
+    height: 20px;
+    border-radius: 3px 3px 0 0;
+    background: var(--color-leaf);
+}
+
+/* Two leaves */
+.stem::after {
+    content: '';
+    position: absolute;
+    bottom: 5px;
+    left: 50%;
+    width: 24px;
+    height: 12px;
+    border: 5px solid var(--color-leaf);
+    border-top: 0;
+    border-radius: 0 0 12px 12px;
+    transform: translateX(-50%);
+}
+
+.stem.is-grown {
+    height: 42px;
+}
+
+.stem.is-grown::before {
+    content: 'o';
+    position: absolute;
+    bottom: calc(100% - 8px);
+    left: 50%;
+    color: var(--color-coral);
+    font-size: 40px;
+    font-weight: 600;
+    line-height: 26px;
+    transform: translateX(-50%);
+}
+
+.stem.is-grown:nth-child(2)::before {
+    content: 'x';
+    color: var(--color-blue);
+}
+
+.stem.is-grown:nth-child(3)::before {
+    content: 'u';
+    color: var(--color-accent-deep);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+}
+
+@media print {
+    .topbar,
+    .tabs,
+    footer {
+        display: none !important;
+    }
 }
